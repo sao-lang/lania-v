@@ -263,3 +263,10 @@ TransitionGroup` 输出 SSR 边界 marker。
 - Suspense 的客户端恢复协议已具备，但复杂异步组件树仍建议优先参考测试路径验收。
 - DSD 只覆盖“组件自身的 shadow root”，跨组件的嵌套 shadow 树仍由各自组件的 SSR 输出决定。
 - 部分水合只调度到自定义元素边界；island 的 props 必须可 JSON 序列化（函数/插槽不可跨网络）。
+
+## 回归验收
+
+- `tests/ssr-golden.test.ts` + `tests/fixtures/ssr-golden/`：固定文本/属性、条件与列表、Suspense 流式、island 四类样本，快照覆盖组件 IR、同步与流式 SSR 输出、hydration 扫描结果。marker 或 payload 漂移会直接产生快照 diff。
+- `tests/ssr-stream-app.test.ts`：按真实应用顺序验收 shell → fallback → patch 应用 → 自定义元素升级 hydration → 点击后的细粒度 DOM 更新，并检查 SSR 内容不被重复创建。
+- `tests/compiler-tsx-module-output.test.ts`：校验生成模块会导入所有 SSR codegen 实际引用的 runtime helper。
+- `expression-jsx` golden 样本：覆盖 `items.map(item => <li>{item}</li>)` 与 `Promise.resolve(<p>...)` 这类表达式内 JSX，确保它们在 `ssrEvaluate()` 前被降级为 `ssrJsx()` 调用，而不是把 JSX 语法带进运行时求值。

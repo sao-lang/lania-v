@@ -1,0 +1,14 @@
+import { defineComponent } from '@lania-v/runtime';
+import { Suspense } from '@lania-v/runtime/advanced';
+
+export default defineComponent(function GoldenDashboard(props: {
+  title: string;
+  load: () => Promise<string>;
+}) {
+  return (
+    <main>
+      <h1>{props.title}</h1>
+      <Suspense fallback={<p>loading dashboard</p>}>{props.load()}</Suspense>
+    </main>
+  );
+});

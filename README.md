@@ -158,6 +158,7 @@ npm run docs:preview          # 预览构建结果
 - [文档导航](docs/README.md)
 - [技术方案](docs/technical-scheme.md) — 唯一架构入口，定义主线、边界和收敛规则
 - [模块与链路总览](docs/module-architecture.md) — 模块职责、联动关系与完整链路
+- [代码精讲：细粒度更新系统](docs/update-chain-code-walkthrough.md) — 建链期与触发期的逐行链路精讲
 - [快速上手](docs/getting-started.md)
 - [运行时 API](docs/runtime-api.md)
 - [SSR / Hydration](docs/ssr-hydration.md)

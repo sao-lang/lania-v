@@ -35,6 +35,7 @@
 - 运行时主文档：`runtime-api.md`
 - SSR 主文档：`ssr-hydration.md`
 - 专题补充：`enhanced-components.md`、`fc-binding-apis.md`、`compiler-report.md`、`prop-options.md`
+- 代码精讲：`update-chain-code-walkthrough.md`（细粒度更新系统建链期与触发期的逐行链路）
 - 开发态：`hmr.md`
 - 执行与阶段：`plan.md`、`stages.md`
 - 收尾/交接：`showcase-e2e-followup.md`（FC Showcase e2e 剩余问题与排查步骤）

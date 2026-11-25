@@ -12,6 +12,7 @@ import {
   isSuspenseBoundaryComponentName,
   isTransitionPayloadComponentName,
 } from '@lania-v/shared';
+import { lowerSsrJsxExpression } from './ssr-expression';
 
 /**
  * SSR 代码生成。
@@ -59,7 +60,7 @@ const quote = (value: string): string => JSON.stringify(value);
 
 // SSR 表达式求值统一委托给 runtime helper，编译器只负责把表达式源码和上下文串起来。
 const evaluateExpression = (expression: string, contextVar = 'ctx'): string => {
-  return `ssrEvaluate(${quote(expression)}, ${contextVar})`;
+  return `ssrEvaluate(${quote(lowerSsrJsxExpression(expression))}, ${contextVar})`;
 };
 
 /**
@@ -91,17 +92,23 @@ const renderStaticAttribute = (name: string, value: string | true): string => {
 };
 
 // 动态属性统一交给 runtime 做序列化，避免这里重复处理 null/false/数组等值类型。
-const renderDynamicAttribute = (attribute: DynamicAttributeIR): string => {
-  return `ssrSerializeAttribute(${quote(attribute.name)}, ${evaluateExpression(attribute.expression)})`;
+const renderDynamicAttribute = (
+  attribute: DynamicAttributeIR,
+  contextVar: string
+): string => {
+  return `ssrSerializeAttribute(${quote(attribute.name)}, ${evaluateExpression(attribute.expression, contextVar)})`;
 };
 
-const renderElementOpen = (node: ElementIR): string => {
-  // `class` / `style` 允许同时出现静态值和动态值，因此需要单独拆开处理。
+const renderElementOpen = (node: ElementIR, contextVar: string): string => {
+  // `class` / `style` 允许同时出现静态值、对象绑定和细粒度指令，因此需要单独拆开处理。
   const dynamicClassAttribute = node.dynamicAttributes.find(
     (attribute) => attribute.name === 'class'
   );
   const dynamicStyleAttribute = node.dynamicAttributes.find(
     (attribute) => attribute.name === 'style'
+  );
+  const styleDirectives = node.directives.filter(
+    (directive) => directive.kind === 'style'
   );
   const staticClassValue =
     typeof node.staticAttributes.class === 'string'
@@ -115,9 +122,34 @@ const renderElementOpen = (node: ElementIR): string => {
     ([name]) =>
       !(
         (name === 'class' && dynamicClassAttribute) ||
-        (name === 'style' && dynamicStyleAttribute)
+        (name === 'style' &&
+          (dynamicStyleAttribute || styleDirectives.length > 0))
       )
   );
+
+  const classValues = [
+    quote(staticClassValue),
+    dynamicClassAttribute
+      ? evaluateExpression(dynamicClassAttribute.expression, contextVar)
+      : null,
+  ].filter((value): value is string => value !== null);
+  const styleValues = [
+    quote(staticStyleValue),
+    dynamicStyleAttribute
+      ? evaluateExpression(dynamicStyleAttribute.expression, contextVar)
+      : null,
+    ...styleDirectives.map((directive) => {
+      const value = evaluateExpression(directive.expression, contextVar);
+      // `style:width.px` 这类单位在运行时 slot 中由 unit 补上，SSR 保持一致。
+      const withUnit = directive.unit
+        ? `(${value} == null || ${value} === false ? ${value} : String(${value}) + ${quote(
+            directive.unit
+          )})`
+        : value;
+      return `{${quote(directive.name)}: ${withUnit}}`;
+    }),
+  ].filter((value): value is string => value !== null);
+
   const parts = [
     // 静态属性先内联进起始标签，动态 class/style 再单独通过 helper 合并，
     // 避免静态值和运行时值互相覆盖。
@@ -126,21 +158,17 @@ const renderElementOpen = (node: ElementIR): string => {
         .map(([name, value]) => renderStaticAttribute(name, value))
         .join('')}`
     ),
-    dynamicClassAttribute
-      ? `ssrSerializeAttribute("class", [${quote(staticClassValue)}, ${evaluateExpression(
-          dynamicClassAttribute.expression
-        )}])`
+    classValues.length > 1
+      ? `ssrSerializeAttribute("class", [${classValues.join(', ')}])`
       : null,
-    dynamicStyleAttribute
-      ? `ssrSerializeAttribute("style", [${quote(staticStyleValue)}, ${evaluateExpression(
-          dynamicStyleAttribute.expression
-        )}])`
+    styleValues.length > 1
+      ? `ssrSerializeAttribute("style", [${styleValues.join(', ')}])`
       : null,
     ...node.dynamicAttributes
       .filter(
         (attribute) => attribute.name !== 'class' && attribute.name !== 'style'
       )
-      .map((attribute) => renderDynamicAttribute(attribute)),
+      .map((attribute) => renderDynamicAttribute(attribute, contextVar)),
     // 起始标签的 `>` 也按字面量参与拼接，保证 open tag 整体是连续表达式。
     quote('>'),
   ].filter((part): part is string => part !== null);
@@ -273,7 +301,7 @@ const renderTemplateNode = (
 
       // 普通元素最终总是落成：开标签 + 子内容 + 闭标签。
       return [
-        renderElementOpen(node),
+        renderElementOpen(node, contextVar),
         childExpression,
         renderElementClose(node),
       ].join(' + ');
@@ -397,7 +425,7 @@ const renderTemplateNodeAsync = (
         : renderTemplateNodesAsync(node.children, contextVar);
 
       return [
-        renderElementOpen(node),
+        renderElementOpen(node, contextVar),
         childExpression,
         renderElementClose(node),
       ].join(' + ');
@@ -469,11 +497,13 @@ export const generateSSRCode = (component: ComponentIR): SSRCodegenResult => {
     component.template.roots
   );
   const contextVar = '__lania_ssr_ctx';
-  const contextInitializer =
-    expressionScopeNames.length > 0
-      ? // hoist 出来的模板 helper 名称也要并入上下文，确保表达式求值时可见。
-        `const ${contextVar} = { ...ctx, ${expressionScopeNames.join(', ')} };`
-      : `const ${contextVar} = ctx;`;
+  // hoist 出来的模板 helper，以及表达式里 JSX 降级用到的 helper，都必须进入求值上下文。
+  const contextScopeNames = [
+    ...new Set([...expressionScopeNames, 'ssrJsx', 'ssrJsxFragment']),
+  ];
+  const contextInitializer = `const ${contextVar} = { ...ctx, ${contextScopeNames.join(
+    ', '
+  )} };`;
   // 同步 render 与异步 renderStream 共用同一棵模板 IR，只是生成器不同。
   const returnExpression = renderTemplateNodes(
     component.template.roots,

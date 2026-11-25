@@ -722,3 +722,4 @@ export const generateClassComponentCode = (
 
 export * from './render';
 export * from './ssr';
+export * from './ssr-expression';

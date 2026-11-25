@@ -765,6 +765,8 @@
 
 - [x] 为 TSX 编译输出添加集成测试
 - [x] 为 SSR / Hydration 添加集成测试
+- [x] 新增 SSR golden corpus：固定 IR、SSR marker、流式输出与 hydration 扫描快照
+- [x] 新增流式 SSR 全链路集成验收：shell → fallback → patch → hydrate → 交互更新
 - [x] 为增强组件添加集成测试
 
 ### 17.3 Playground

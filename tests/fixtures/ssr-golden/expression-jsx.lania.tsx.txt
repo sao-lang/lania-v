@@ -1,0 +1,13 @@
+import { defineComponent } from '@lania-v/runtime';
+import { Suspense } from '@lania-v/runtime/advanced';
+
+export default defineComponent(function ExpressionJsx() {
+  return (
+    <section>
+      <ul>{['alpha', 'beta'].map((item) => <li data-item={item}>{item}</li>)}</ul>
+      <Suspense fallback={<p>loading</p>}>
+        {Promise.resolve(<strong>ready</strong>)}
+      </Suspense>
+    </section>
+  );
+});

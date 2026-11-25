@@ -120,9 +120,61 @@ export const ssrSerializeAttribute = (name: string, value: unknown): string => {
   return ` ${name}="${escapeHtml(String(value))}"`;
 };
 
+/**
+ * SSR 表达式里出现的 JSX 会先被编译器降级成 `ssrJsx()` 调用。
+ * 这里用一个品牌对象把“可安全输出的 HTML”与普通文本区分开：
+ * 普通文本仍然转义，JSX 产物原样输出。
+ */
+export interface SSRJsxResult {
+  readonly __laniaSSRJsxHtml: string;
+}
+
+const isSSRJsxResult = (value: unknown): value is SSRJsxResult => {
+  return (
+    typeof value === 'object' && value !== null && '__laniaSSRJsxHtml' in value
+  );
+};
+
+const normalizeJsxChild = (child: unknown): string => {
+  if (isSSRJsxResult(child)) {
+    return child.__laniaSSRJsxHtml;
+  }
+
+  if (Array.isArray(child)) {
+    return child.map(normalizeJsxChild).join('');
+  }
+
+  return ssrEscapeHtml(child);
+};
+
+/** 在 SSR 表达式求值中重建一个 JSX 元素。 */
+export const ssrJsx = (
+  tag: string,
+  props: Record<string, unknown> | null,
+  children: readonly unknown[]
+): SSRJsxResult => {
+  const attributes = props
+    ? Object.entries(props)
+        .filter(([name]) => name !== 'children')
+        .map(([name, value]) => ssrSerializeAttribute(name, value))
+        .join('')
+    : '';
+  const inner = children.map(normalizeJsxChild).join('');
+  return { __laniaSSRJsxHtml: `<${tag}${attributes}>${inner}</${tag}>` };
+};
+
+/** 在 SSR 表达式求值中重建一个 Fragment。 */
+export const ssrJsxFragment = (children: readonly unknown[]): SSRJsxResult => {
+  return { __laniaSSRJsxHtml: children.map(normalizeJsxChild).join('') };
+};
+
 const ssrNormalizeOutput = (value: unknown): string => {
   if (value == null || value === false) {
     return '';
+  }
+
+  if (isSSRJsxResult(value)) {
+    return value.__laniaSSRJsxHtml;
   }
 
   if (Array.isArray(value)) {
@@ -355,7 +407,11 @@ export const ssrRenderTextSlot = (
   slotIndex: number,
   value: unknown
 ): string => {
-  return ssrRenderBlockSlot(slotIndex, ssrEscapeHtml(value), 'text');
+  // 表达式里降级出来的 JSX 已经是可信 HTML 片段，普通文本仍按文本语义转义。
+  const output = isSSRJsxResult(value)
+    ? value.__laniaSSRJsxHtml
+    : ssrEscapeHtml(value);
+  return ssrRenderBlockSlot(slotIndex, output, 'text');
 };
 
 export const ssrRenderHtmlSlot = (

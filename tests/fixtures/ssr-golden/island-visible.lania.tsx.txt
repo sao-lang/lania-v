@@ -1,0 +1,14 @@
+import { defineComponent } from '@lania-v/runtime';
+
+function GoldenSearchBox(props: { query: string }) {
+  return <input value={props.query} />;
+}
+defineComponent(GoldenSearchBox);
+
+export default defineComponent(function GoldenShell() {
+  return (
+    <main>
+      <GoldenSearchBox client:visible query="lania" />
+    </main>
+  );
+});

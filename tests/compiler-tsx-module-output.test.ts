@@ -245,4 +245,28 @@ export default defineComponent(function ModifiersHost() {
     );
     expect(moduleCode).toContain('withEventHint(this.save, "debounce", [])');
   });
+
+  it('imports every SSR helper referenced by generated render methods', () => {
+    const moduleCode = compile(`
+import { defineComponent } from '@lania-v/runtime';
+import { Each } from '@lania-v/runtime/advanced';
+
+export default defineComponent(function SsrHelpersHost(props: { html: string }) {
+  return (
+    <section>
+      <div html={props.html} />
+      <ul><Each value={[1, 2]}>{(item) => <li>{item}</li>}</Each></ul>
+    </section>
+  );
+});
+`);
+    const runtimeBindings =
+      moduleCode.match(/const \{[\s\S]*?\} = __lania;/)?.[0] ?? '';
+
+    expect(moduleCode).toContain('ssrRenderHtmlSlot(');
+    expect(moduleCode).toContain('ssrRenderForSlot(');
+    // 生成代码会调用这两个 helper；模块顶部必须把同名绑定从 runtime 解构出来。
+    expect(runtimeBindings).toContain('ssrRenderHtmlSlot');
+    expect(runtimeBindings).toContain('ssrRenderForSlot');
+  });
 });

@@ -1,0 +1,15 @@
+import { defineComponent } from '@lania-v/runtime';
+
+export default defineComponent(function GoldenCard(props: {
+  title: string;
+  subtitle: string;
+}) {
+  return (
+    <section class="card">
+      <h1>{props.title}</h1>
+      <p data-role="subtitle" style={{ color: 'teal' }}>
+        {props.subtitle}
+      </p>
+    </section>
+  );
+});

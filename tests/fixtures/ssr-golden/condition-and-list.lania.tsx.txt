@@ -1,0 +1,19 @@
+import { defineComponent } from '@lania-v/runtime';
+import { createSignal } from '@lania-v/runtime/reactivity';
+import { Each, When } from '@lania-v/runtime/advanced';
+
+export default defineComponent(function GoldenList() {
+  const items = createSignal(['alpha', 'beta']);
+  const visible = createSignal(true);
+
+  return (
+    <section>
+      <When value={visible.value}>
+        <p>visible</p>
+      </When>
+      <ul>
+        <Each value={items.value}>{(item) => <li>{item}</li>}</Each>
+      </ul>
+    </section>
+  );
+});

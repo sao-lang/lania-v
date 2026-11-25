@@ -1,0 +1,933 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`SSR golden corpus > locks IR, SSR markers and hydration for condition-and-list 1`] = `
+{
+  "hydration": {
+    "boundaries": [],
+    "hydrated": true,
+    "slots": [
+      {
+        "content": [
+          "<p>visible</p>",
+        ],
+        "index": 0,
+        "kind": "if",
+        "metadata": {
+          "strategy": "static-template",
+        },
+      },
+      {
+        "content": [
+          "<li>alpha</li>",
+          "<li>beta</li>",
+        ],
+        "index": 1,
+        "kind": "for",
+        "metadata": null,
+      },
+    ],
+  },
+  "ir": {
+    "dependencyMaps": {
+      "signalToSlotMap": {
+        "items": [
+          1,
+        ],
+        "visible": [
+          0,
+        ],
+      },
+      "signalToUpdaterMap": {
+        "items": [
+          "updateListSlot1",
+        ],
+        "visible": [
+          "updateIfSlot0",
+        ],
+      },
+      "storePathReads": {},
+    },
+    "name": "GoldenList",
+    "renderPlan": {
+      "boundaryBindings": [],
+      "conditionBindings": [
+        {
+          "children": [
+            {
+              "children": [
+                {
+                  "path": [
+                    0,
+                    0,
+                  ],
+                  "type": "TextIR",
+                  "value": "visible",
+                },
+              ],
+              "directives": [],
+              "dynamicAttributes": [],
+              "events": [],
+              "path": [
+                0,
+              ],
+              "staticAttributes": {},
+              "tagName": "p",
+              "type": "ElementIR",
+            },
+          ],
+          "expression": "this.visible.value",
+          "fallbackChildren": undefined,
+          "fallbackHoistName": undefined,
+          "fallbackTemplateHtml": undefined,
+          "hoistName": "__when_slot_0_0_0_928b0844",
+          "mode": undefined,
+          "path": [
+            0,
+            0,
+          ],
+          "slotIndex": 0,
+          "templateHtml": "<p>visible</p>",
+        },
+      ],
+      "listBindings": [
+        {
+          "expression": "({ __lania_for: "slots", items: (this.items.value ?? []), template: __each_item_0_1_0_1, bindings: [{ kind: "text", slotIndex: 0, path: [0, 0], evaluate: (item) => (item), name: undefined, unit: undefined, modifiers: [], directiveKind: undefined }] })",
+          "fallbackHoistName": undefined,
+          "fallbackTemplateHtml": undefined,
+          "itemBindingsExpression": "[{ kind: "text", slotIndex: 0, path: [0, 0], evaluate: (item) => (item), name: undefined, unit: undefined, modifiers: [], directiveKind: undefined }]",
+          "itemTemplateHoistName": "__each_item_0_1_0_1",
+          "itemTemplateHtml": "<li>__LANIA_SLOT_0__</li>",
+          "keyedItemHoistName": undefined,
+          "keyedItemTemplateHtml": undefined,
+          "path": [
+            0,
+            1,
+            0,
+          ],
+          "slotIndex": 1,
+        },
+      ],
+      "runtimeUpdaters": [
+        {
+          "dependencies": [
+            "visible",
+          ],
+          "expression": "this.visible.value",
+          "kind": "condition",
+          "name": "updateIfSlot0",
+          "priority": undefined,
+          "slotIndices": [
+            0,
+          ],
+        },
+        {
+          "dependencies": [
+            "items",
+          ],
+          "expression": "({ __lania_for: "slots", items: (this.items.value ?? []), template: __each_item_0_1_0_1, bindings: [{ kind: "text", slotIndex: 0, path: [0, 0], evaluate: (item) => (item), name: undefined, unit: undefined, modifiers: [], directiveKind: undefined }] })",
+          "kind": "single-slot",
+          "name": "updateListSlot1",
+          "priority": undefined,
+          "slotIndices": [
+            1,
+          ],
+        },
+      ],
+      "teleportBindings": [],
+      "textBindings": [],
+    },
+    "slotAllocation": {
+      "slots": [
+        {
+          "expression": "this.visible.value",
+          "path": [
+            0,
+            0,
+          ],
+          "slotIndex": 0,
+          "type": "if",
+          "updater": "updateIfSlot0",
+        },
+        {
+          "expression": "({ __lania_for: "slots", items: (this.items.value ?? []), template: __each_item_0_1_0_1, bindings: [{ kind: "text", slotIndex: 0, path: [0, 0], evaluate: (item) => (item), name: undefined, unit: undefined, modifiers: [], directiveKind: undefined }] })",
+          "path": [
+            0,
+            1,
+            0,
+          ],
+          "slotIndex": 1,
+          "type": "for",
+          "updater": "updateListSlot1",
+        },
+      ],
+      "totalSlots": 2,
+    },
+    "staticHtml": "<section><!--__LANIA_SLOT_0__--><ul><!--__LANIA_SLOT_1__--></ul></section>",
+    "updaterGeneration": {
+      "computedUpdaterNames": [],
+      "effectUpdaterNames": [],
+      "multiSlotUpdaterNames": [],
+      "singleSlotUpdaterNames": [
+        "updateListSlot1",
+      ],
+      "updaters": [
+        {
+          "dependencies": [
+            "visible",
+          ],
+          "expression": "this.visible.value",
+          "kind": "condition",
+          "name": "updateIfSlot0",
+          "phase": "update",
+          "slotIndices": [
+            0,
+          ],
+          "source": "slot",
+        },
+        {
+          "dependencies": [
+            "items",
+          ],
+          "expression": "({ __lania_for: "slots", items: (this.items.value ?? []), template: __each_item_0_1_0_1, bindings: [{ kind: "text", slotIndex: 0, path: [0, 0], evaluate: (item) => (item), name: undefined, unit: undefined, modifiers: [], directiveKind: undefined }] })",
+          "kind": "single-slot",
+          "name": "updateListSlot1",
+          "phase": "update",
+          "slotIndices": [
+            1,
+          ],
+          "source": "slot",
+        },
+      ],
+    },
+  },
+  "ssr": {
+    "streamHtml": "<section><!--__LANIA_SLOT_0_START__:if:%7B%22strategy%22%3A%22static-template%22%7D--><p>visible</p><!--__LANIA_SLOT_0_END__:if:%7B%22strategy%22%3A%22static-template%22%7D--><ul><!--__LANIA_SLOT_1_START__:for--><li>alpha</li><li>beta</li><!--__LANIA_SLOT_1_END__:for--></ul></section>",
+    "syncHtml": "<section><!--__LANIA_SLOT_0_START__:if:%7B%22strategy%22%3A%22static-template%22%7D--><p>visible</p><!--__LANIA_SLOT_0_END__:if:%7B%22strategy%22%3A%22static-template%22%7D--><ul><!--__LANIA_SLOT_1_START__:for--><li>alpha</li><li>beta</li><!--__LANIA_SLOT_1_END__:for--></ul></section>",
+  },
+}
+`;
+
+exports[`SSR golden corpus > locks IR, SSR markers and hydration for expression-jsx 1`] = `
+{
+  "hydration": {
+    "boundaries": [
+      {
+        "component": "Suspense",
+        "content": [
+          "<p>loading</p>",
+        ],
+        "id": "b1",
+        "metadata": {
+          "boundaryId": "b1",
+          "component": "Suspense",
+          "fallback": "<p>loading</p>",
+          "slotIndex": 0,
+          "status": "pending",
+          "transport": "suspense-patch-v1",
+        },
+        "payload": {
+          "boundaryIndex": 0,
+          "childrenTemplate": {
+            "html": "__LANIA_SLOT_1__",
+          },
+          "component": "Suspense",
+          "fallbackTemplate": {
+            "html": "<p>loading</p>",
+          },
+          "initialState": "idle",
+          "irKind": "BoundaryIR",
+          "metadata": {
+            "boundaryId": "b1",
+            "component": "Suspense",
+            "fallback": "<p>loading</p>",
+            "slotIndex": 0,
+            "status": "pending",
+            "transport": "suspense-patch-v1",
+          },
+          "payloadKind": "boundary",
+          "protocol": "lania.enhanced",
+          "version": "0.1-draft",
+        },
+      },
+    ],
+    "hydrated": true,
+    "slots": [
+      {
+        "content": [
+          "<li data-item="alpha">alpha</li>",
+          "<li data-item="beta">beta</li>",
+        ],
+        "index": 0,
+        "kind": "for",
+        "metadata": null,
+      },
+      {
+        "content": [
+          "<strong>ready</strong>",
+        ],
+        "index": 1,
+        "kind": "text",
+        "metadata": null,
+      },
+    ],
+  },
+  "ir": {
+    "dependencyMaps": {
+      "signalToSlotMap": {},
+      "signalToUpdaterMap": {},
+      "storePathReads": {},
+    },
+    "name": "ExpressionJsx",
+    "renderPlan": {
+      "boundaryBindings": [
+        {
+          "children": [
+            {
+              "expression": "Promise.resolve(<strong>ready</strong>)",
+              "path": [
+                0,
+              ],
+              "slotIndex": 1,
+              "type": "ExpressionIR",
+            },
+          ],
+          "componentName": "Suspense",
+          "fallbackHoistName": "__boundary_fallback_slot_0_1_1",
+          "fallbackTemplateHtml": "<p>loading</p>",
+          "hoistName": "__boundary_slot_0_1_1",
+          "path": [
+            0,
+            1,
+          ],
+          "payloadExpression": "{ "protocol": "lania.enhanced", "version": "0.1-draft", "payloadKind": "boundary", "component": "Suspense", "irKind": "BoundaryIR", "boundaryIndex": 0, "initialState": "idle", "childrenTemplate": { "html": "__LANIA_SLOT_1__" }, "fallbackTemplate": { "html": "<p>loading</p>" }, "metadata": { "fallback": "<p>loading</p>" } }",
+          "slotIndex": 1,
+          "templateHtml": "__LANIA_SLOT_1__",
+        },
+      ],
+      "conditionBindings": [],
+      "listBindings": [
+        {
+          "expression": "['alpha', 'beta'].map((item) => <li data-item={item}>{item}</li>)",
+          "fallbackHoistName": undefined,
+          "fallbackTemplateHtml": undefined,
+          "itemBindingsExpression": undefined,
+          "itemTemplateHoistName": undefined,
+          "itemTemplateHtml": undefined,
+          "keyedItemHoistName": undefined,
+          "keyedItemTemplateHtml": undefined,
+          "path": [
+            0,
+            0,
+            0,
+          ],
+          "slotIndex": 0,
+        },
+      ],
+      "runtimeUpdaters": [
+        {
+          "dependencies": [],
+          "expression": "['alpha', 'beta'].map((item) => <li data-item={item}>{item}</li>)",
+          "kind": "single-slot",
+          "name": "updateListSlot0",
+          "priority": undefined,
+          "slotIndices": [
+            0,
+          ],
+        },
+        {
+          "dependencies": [],
+          "expression": "{ "protocol": "lania.enhanced", "version": "0.1-draft", "payloadKind": "boundary", "component": "Suspense", "irKind": "BoundaryIR", "boundaryIndex": 0, "initialState": "idle", "childrenTemplate": { "html": "__LANIA_SLOT_1__" }, "fallbackTemplate": { "html": "<p>loading</p>" }, "metadata": { "fallback": "<p>loading</p>" } }",
+          "kind": "single-slot",
+          "name": "updateBoundarySlot1",
+          "priority": undefined,
+          "slotIndices": [
+            1,
+          ],
+        },
+      ],
+      "teleportBindings": [],
+      "textBindings": [],
+    },
+    "slotAllocation": {
+      "slots": [
+        {
+          "expression": "['alpha', 'beta'].map((item) => <li data-item={item}>{item}</li>)",
+          "path": [
+            0,
+            0,
+            0,
+          ],
+          "slotIndex": 0,
+          "type": "for",
+          "updater": "updateListSlot0",
+        },
+        {
+          "expression": "{ "protocol": "lania.enhanced", "version": "0.1-draft", "payloadKind": "boundary", "component": "Suspense", "irKind": "BoundaryIR", "boundaryIndex": 0, "initialState": "idle", "childrenTemplate": { "html": "__LANIA_SLOT_1__" }, "fallbackTemplate": { "html": "<p>loading</p>" }, "metadata": { "fallback": "<p>loading</p>" } }",
+          "path": [
+            0,
+            1,
+          ],
+          "slotIndex": 1,
+          "type": "boundary",
+          "updater": "updateBoundarySlot1",
+        },
+      ],
+      "totalSlots": 2,
+    },
+    "staticHtml": "<section><ul><!--__LANIA_SLOT_0__--></ul><!--__LANIA_SLOT_1__--></section>",
+    "updaterGeneration": {
+      "computedUpdaterNames": [],
+      "effectUpdaterNames": [],
+      "multiSlotUpdaterNames": [],
+      "singleSlotUpdaterNames": [
+        "updateBoundarySlot1",
+        "updateListSlot0",
+      ],
+      "updaters": [
+        {
+          "dependencies": [],
+          "expression": "['alpha', 'beta'].map((item) => <li data-item={item}>{item}</li>)",
+          "kind": "single-slot",
+          "name": "updateListSlot0",
+          "phase": "update",
+          "slotIndices": [
+            0,
+          ],
+          "source": "slot",
+        },
+        {
+          "dependencies": [],
+          "expression": "{ "protocol": "lania.enhanced", "version": "0.1-draft", "payloadKind": "boundary", "component": "Suspense", "irKind": "BoundaryIR", "boundaryIndex": 0, "initialState": "idle", "childrenTemplate": { "html": "__LANIA_SLOT_1__" }, "fallbackTemplate": { "html": "<p>loading</p>" }, "metadata": { "fallback": "<p>loading</p>" } }",
+          "kind": "single-slot",
+          "name": "updateBoundarySlot1",
+          "phase": "update",
+          "slotIndices": [
+            1,
+          ],
+          "source": "slot",
+        },
+      ],
+    },
+  },
+  "ssr": {
+    "streamHtml": "<section><ul><!--__LANIA_SLOT_0_START__:for--><li data-item="alpha">alpha</li><li data-item="beta">beta</li><!--__LANIA_SLOT_0_END__:for--></ul><!--__LANIA_BOUNDARY_b1_START__:Suspense:%7B%22protocol%22%3A%22lania.enhanced%22%2C%22version%22%3A%220.1-draft%22%2C%22payloadKind%22%3A%22boundary%22%2C%22component%22%3A%22Suspense%22%2C%22irKind%22%3A%22BoundaryIR%22%2C%22boundaryIndex%22%3A0%2C%22initialState%22%3A%22idle%22%2C%22childrenTemplate%22%3A%7B%22html%22%3A%22__LANIA_SLOT_1__%22%7D%2C%22fallbackTemplate%22%3A%7B%22html%22%3A%22%3Cp%3Eloading%3C%2Fp%3E%22%7D%2C%22metadata%22%3A%7B%22fallback%22%3A%22%3Cp%3Eloading%3C%2Fp%3E%22%2C%22boundaryId%22%3A%22b1%22%2C%22slotIndex%22%3A0%2C%22component%22%3A%22Suspense%22%2C%22status%22%3A%22pending%22%2C%22transport%22%3A%22suspense-patch-v1%22%7D%7D--><p>loading</p><!--__LANIA_BOUNDARY_b1_END__:Suspense:%7B%22protocol%22%3A%22lania.enhanced%22%2C%22version%22%3A%220.1-draft%22%2C%22payloadKind%22%3A%22boundary%22%2C%22component%22%3A%22Suspense%22%2C%22irKind%22%3A%22BoundaryIR%22%2C%22boundaryIndex%22%3A0%2C%22initialState%22%3A%22idle%22%2C%22childrenTemplate%22%3A%7B%22html%22%3A%22__LANIA_SLOT_1__%22%7D%2C%22fallbackTemplate%22%3A%7B%22html%22%3A%22%3Cp%3Eloading%3C%2Fp%3E%22%7D%2C%22metadata%22%3A%7B%22fallback%22%3A%22%3Cp%3Eloading%3C%2Fp%3E%22%2C%22boundaryId%22%3A%22b1%22%2C%22slotIndex%22%3A0%2C%22component%22%3A%22Suspense%22%2C%22status%22%3A%22pending%22%2C%22transport%22%3A%22suspense-patch-v1%22%7D%7D--></section><!--__LANIA_SUSPENSE_PATCH_b1_START__:%7B%22protocol%22%3A%22lania.enhanced%22%2C%22version%22%3A%220.1-draft%22%2C%22payloadKind%22%3A%22boundary%22%2C%22component%22%3A%22Suspense%22%2C%22irKind%22%3A%22BoundaryIR%22%2C%22boundaryIndex%22%3A0%2C%22initialState%22%3A%22idle%22%2C%22childrenTemplate%22%3A%7B%22html%22%3A%22__LANIA_SLOT_1__%22%7D%2C%22fallbackTemplate%22%3A%7B%22html%22%3A%22%3Cp%3Eloading%3C%2Fp%3E%22%7D%2C%22metadata%22%3A%7B%22fallback%22%3A%22%3Cp%3Eloading%3C%2Fp%3E%22%2C%22boundaryId%22%3A%22b1%22%2C%22slotIndex%22%3A0%2C%22component%22%3A%22Suspense%22%2C%22status%22%3A%22resolved%22%7D%7D--><!--__LANIA_SLOT_1_START__:text--><strong>ready</strong><!--__LANIA_SLOT_1_END__:text--><!--__LANIA_SUSPENSE_PATCH_b1_END__:%7B%22protocol%22%3A%22lania.enhanced%22%2C%22version%22%3A%220.1-draft%22%2C%22payloadKind%22%3A%22boundary%22%2C%22component%22%3A%22Suspense%22%2C%22irKind%22%3A%22BoundaryIR%22%2C%22boundaryIndex%22%3A0%2C%22initialState%22%3A%22idle%22%2C%22childrenTemplate%22%3A%7B%22html%22%3A%22__LANIA_SLOT_1__%22%7D%2C%22fallbackTemplate%22%3A%7B%22html%22%3A%22%3Cp%3Eloading%3C%2Fp%3E%22%7D%2C%22metadata%22%3A%7B%22fallback%22%3A%22%3Cp%3Eloading%3C%2Fp%3E%22%2C%22boundaryId%22%3A%22b1%22%2C%22slotIndex%22%3A0%2C%22component%22%3A%22Suspense%22%2C%22status%22%3A%22resolved%22%7D%7D-->",
+    "syncHtml": "<section><ul><!--__LANIA_SLOT_0_START__:for--><li data-item="alpha">alpha</li><li data-item="beta">beta</li><!--__LANIA_SLOT_0_END__:for--></ul><!--__LANIA_BOUNDARY_b1_START__:Suspense:%7B%22protocol%22%3A%22lania.enhanced%22%2C%22version%22%3A%220.1-draft%22%2C%22payloadKind%22%3A%22boundary%22%2C%22component%22%3A%22Suspense%22%2C%22irKind%22%3A%22BoundaryIR%22%2C%22boundaryIndex%22%3A0%2C%22initialState%22%3A%22idle%22%2C%22childrenTemplate%22%3A%7B%22html%22%3A%22__LANIA_SLOT_1__%22%7D%2C%22fallbackTemplate%22%3A%7B%22html%22%3A%22%3Cp%3Eloading%3C%2Fp%3E%22%7D%2C%22metadata%22%3A%7B%22fallback%22%3A%22%3Cp%3Eloading%3C%2Fp%3E%22%2C%22boundaryId%22%3A%22b1%22%2C%22slotIndex%22%3A0%2C%22component%22%3A%22Suspense%22%2C%22status%22%3A%22resolved%22%7D%7D--><!--__LANIA_SLOT_1_START__:text-->[object Promise]<!--__LANIA_SLOT_1_END__:text--><!--__LANIA_BOUNDARY_b1_END__:Suspense:%7B%22protocol%22%3A%22lania.enhanced%22%2C%22version%22%3A%220.1-draft%22%2C%22payloadKind%22%3A%22boundary%22%2C%22component%22%3A%22Suspense%22%2C%22irKind%22%3A%22BoundaryIR%22%2C%22boundaryIndex%22%3A0%2C%22initialState%22%3A%22idle%22%2C%22childrenTemplate%22%3A%7B%22html%22%3A%22__LANIA_SLOT_1__%22%7D%2C%22fallbackTemplate%22%3A%7B%22html%22%3A%22%3Cp%3Eloading%3C%2Fp%3E%22%7D%2C%22metadata%22%3A%7B%22fallback%22%3A%22%3Cp%3Eloading%3C%2Fp%3E%22%2C%22boundaryId%22%3A%22b1%22%2C%22slotIndex%22%3A0%2C%22component%22%3A%22Suspense%22%2C%22status%22%3A%22resolved%22%7D%7D--></section>",
+  },
+}
+`;
+
+exports[`SSR golden corpus > locks IR, SSR markers and hydration for island-visible 1`] = `
+{
+  "hydration": {
+    "boundaries": [],
+    "hydrated": true,
+    "slots": [
+      {
+        "content": [
+          "<golden-search-box data-lania-island="visible" data-lania-island-name="GoldenSearchBox" data-lania-island-props="{&quot;query&quot;:&quot;lania&quot;}"><template shadowrootmode="open"><input></template></golden-search-box>",
+        ],
+        "index": 0,
+        "kind": "island",
+        "metadata": null,
+      },
+    ],
+  },
+  "ir": {
+    "dependencyMaps": {
+      "signalToSlotMap": {},
+      "signalToUpdaterMap": {},
+      "storePathReads": {},
+    },
+    "name": "GoldenShell",
+    "renderPlan": {
+      "boundaryBindings": [],
+      "conditionBindings": [],
+      "listBindings": [],
+      "runtimeUpdaters": [
+        {
+          "dependencies": [],
+          "expression": "({ component: GoldenSearchBox, props: { ...({ "query": "lania" }) } })",
+          "kind": "single-slot",
+          "name": "updateDynamicSlot0",
+          "priority": "normal",
+          "slotIndices": [
+            0,
+          ],
+        },
+      ],
+      "teleportBindings": [],
+      "textBindings": [],
+    },
+    "slotAllocation": {
+      "slots": [
+        {
+          "expression": "({ component: GoldenSearchBox, props: { ...({ "query": "lania" }) } })",
+          "path": [
+            0,
+            0,
+          ],
+          "slotIndex": 0,
+          "type": "dynamic",
+          "updater": "updateDynamicSlot0",
+        },
+      ],
+      "totalSlots": 1,
+    },
+    "staticHtml": "<main><!--__LANIA_SLOT_0__--></main>",
+    "updaterGeneration": {
+      "computedUpdaterNames": [],
+      "effectUpdaterNames": [],
+      "multiSlotUpdaterNames": [],
+      "singleSlotUpdaterNames": [
+        "updateDynamicSlot0",
+      ],
+      "updaters": [
+        {
+          "dependencies": [],
+          "expression": "({ component: GoldenSearchBox, props: { ...({ "query": "lania" }) } })",
+          "kind": "single-slot",
+          "name": "updateDynamicSlot0",
+          "phase": "update",
+          "slotIndices": [
+            0,
+          ],
+          "source": "slot",
+        },
+      ],
+    },
+  },
+  "ssr": {
+    "streamHtml": "<main><!--__LANIA_SLOT_0_START__:island--><golden-search-box data-lania-island="visible" data-lania-island-name="GoldenSearchBox" data-lania-island-props="{&quot;query&quot;:&quot;lania&quot;}"><template shadowrootmode="open"><input></input></template></golden-search-box><!--__LANIA_SLOT_0_END__:island--></main>",
+    "syncHtml": "<main><!--__LANIA_SLOT_0_START__:island--><golden-search-box data-lania-island="visible" data-lania-island-name="GoldenSearchBox" data-lania-island-props="{&quot;query&quot;:&quot;lania&quot;}"><template shadowrootmode="open"><input></input></template></golden-search-box><!--__LANIA_SLOT_0_END__:island--></main>",
+  },
+}
+`;
+
+exports[`SSR golden corpus > locks IR, SSR markers and hydration for suspense-stream 1`] = `
+{
+  "hydration": {
+    "boundaries": [
+      {
+        "component": "Suspense",
+        "content": [
+          "<p>loading dashboard</p>",
+        ],
+        "id": "b1",
+        "metadata": {
+          "boundaryId": "b1",
+          "component": "Suspense",
+          "fallback": "<p>loading dashboard</p>",
+          "slotIndex": 0,
+          "status": "pending",
+          "transport": "suspense-patch-v1",
+        },
+        "payload": {
+          "boundaryIndex": 0,
+          "childrenTemplate": {
+            "html": "__LANIA_SLOT_1__",
+          },
+          "component": "Suspense",
+          "fallbackTemplate": {
+            "html": "<p>loading dashboard</p>",
+          },
+          "initialState": "idle",
+          "irKind": "BoundaryIR",
+          "metadata": {
+            "boundaryId": "b1",
+            "component": "Suspense",
+            "fallback": "<p>loading dashboard</p>",
+            "slotIndex": 0,
+            "status": "pending",
+            "transport": "suspense-patch-v1",
+          },
+          "payloadKind": "boundary",
+          "protocol": "lania.enhanced",
+          "version": "0.1-draft",
+        },
+      },
+    ],
+    "hydrated": true,
+    "slots": [
+      {
+        "content": [
+          "Dashboard",
+        ],
+        "index": 0,
+        "kind": "text",
+        "metadata": null,
+      },
+      {
+        "content": [
+          "<p>dashboard ready</p>",
+        ],
+        "index": 1,
+        "kind": "text",
+        "metadata": null,
+      },
+    ],
+  },
+  "ir": {
+    "dependencyMaps": {
+      "signalToSlotMap": {
+        "load": [
+          1,
+        ],
+        "title": [
+          0,
+        ],
+      },
+      "signalToUpdaterMap": {
+        "load": [
+          "updateBoundarySlot1",
+        ],
+        "title": [
+          "updateSlot0",
+        ],
+      },
+      "storePathReads": {},
+    },
+    "name": "GoldenDashboard",
+    "renderPlan": {
+      "boundaryBindings": [
+        {
+          "children": [
+            {
+              "expression": "this.load()",
+              "path": [
+                0,
+              ],
+              "slotIndex": 1,
+              "type": "ExpressionIR",
+            },
+          ],
+          "componentName": "Suspense",
+          "fallbackHoistName": "__boundary_fallback_slot_0_1_1",
+          "fallbackTemplateHtml": "<p>loading dashboard</p>",
+          "hoistName": "__boundary_slot_0_1_1",
+          "path": [
+            0,
+            1,
+          ],
+          "payloadExpression": "{ "protocol": "lania.enhanced", "version": "0.1-draft", "payloadKind": "boundary", "component": "Suspense", "irKind": "BoundaryIR", "boundaryIndex": 0, "initialState": "idle", "childrenTemplate": { "html": "__LANIA_SLOT_1__" }, "fallbackTemplate": { "html": "<p>loading dashboard</p>" }, "metadata": { "fallback": "<p>loading dashboard</p>" } }",
+          "slotIndex": 1,
+          "templateHtml": "__LANIA_SLOT_1__",
+        },
+      ],
+      "conditionBindings": [],
+      "listBindings": [],
+      "runtimeUpdaters": [
+        {
+          "dependencies": [
+            "title",
+          ],
+          "expression": "this.title",
+          "kind": "single-slot",
+          "name": "updateSlot0",
+          "priority": undefined,
+          "slotIndices": [
+            0,
+          ],
+        },
+        {
+          "dependencies": [
+            "load",
+          ],
+          "expression": "{ "protocol": "lania.enhanced", "version": "0.1-draft", "payloadKind": "boundary", "component": "Suspense", "irKind": "BoundaryIR", "boundaryIndex": 0, "initialState": "idle", "childrenTemplate": { "html": "__LANIA_SLOT_1__" }, "fallbackTemplate": { "html": "<p>loading dashboard</p>" }, "metadata": { "fallback": "<p>loading dashboard</p>" } }",
+          "kind": "single-slot",
+          "name": "updateBoundarySlot1",
+          "priority": undefined,
+          "slotIndices": [
+            1,
+          ],
+        },
+      ],
+      "teleportBindings": [],
+      "textBindings": [
+        {
+          "expression": "this.title",
+          "path": [
+            0,
+            0,
+            0,
+          ],
+          "slotIndex": 0,
+        },
+      ],
+    },
+    "slotAllocation": {
+      "slots": [
+        {
+          "expression": "this.title",
+          "path": [
+            0,
+            0,
+            0,
+          ],
+          "slotIndex": 0,
+          "type": "text",
+          "updater": "updateSlot0",
+        },
+        {
+          "expression": "{ "protocol": "lania.enhanced", "version": "0.1-draft", "payloadKind": "boundary", "component": "Suspense", "irKind": "BoundaryIR", "boundaryIndex": 0, "initialState": "idle", "childrenTemplate": { "html": "__LANIA_SLOT_1__" }, "fallbackTemplate": { "html": "<p>loading dashboard</p>" }, "metadata": { "fallback": "<p>loading dashboard</p>" } }",
+          "path": [
+            0,
+            1,
+          ],
+          "slotIndex": 1,
+          "type": "boundary",
+          "updater": "updateBoundarySlot1",
+        },
+      ],
+      "totalSlots": 2,
+    },
+    "staticHtml": "<main><h1>__LANIA_SLOT_0__</h1><!--__LANIA_SLOT_1__--></main>",
+    "updaterGeneration": {
+      "computedUpdaterNames": [],
+      "effectUpdaterNames": [],
+      "multiSlotUpdaterNames": [],
+      "singleSlotUpdaterNames": [
+        "updateBoundarySlot1",
+        "updateSlot0",
+      ],
+      "updaters": [
+        {
+          "dependencies": [
+            "title",
+          ],
+          "expression": "this.title",
+          "kind": "single-slot",
+          "name": "updateSlot0",
+          "phase": "update",
+          "slotIndices": [
+            0,
+          ],
+          "source": "slot",
+        },
+        {
+          "dependencies": [
+            "load",
+          ],
+          "expression": "{ "protocol": "lania.enhanced", "version": "0.1-draft", "payloadKind": "boundary", "component": "Suspense", "irKind": "BoundaryIR", "boundaryIndex": 0, "initialState": "idle", "childrenTemplate": { "html": "__LANIA_SLOT_1__" }, "fallbackTemplate": { "html": "<p>loading dashboard</p>" }, "metadata": { "fallback": "<p>loading dashboard</p>" } }",
+          "kind": "single-slot",
+          "name": "updateBoundarySlot1",
+          "phase": "update",
+          "slotIndices": [
+            1,
+          ],
+          "source": "slot",
+        },
+      ],
+    },
+  },
+  "ssr": {
+    "streamHtml": "<main><h1><!--__LANIA_SLOT_0_START__:text-->Dashboard<!--__LANIA_SLOT_0_END__:text--></h1><!--__LANIA_BOUNDARY_b1_START__:Suspense:%7B%22protocol%22%3A%22lania.enhanced%22%2C%22version%22%3A%220.1-draft%22%2C%22payloadKind%22%3A%22boundary%22%2C%22component%22%3A%22Suspense%22%2C%22irKind%22%3A%22BoundaryIR%22%2C%22boundaryIndex%22%3A0%2C%22initialState%22%3A%22idle%22%2C%22childrenTemplate%22%3A%7B%22html%22%3A%22__LANIA_SLOT_1__%22%7D%2C%22fallbackTemplate%22%3A%7B%22html%22%3A%22%3Cp%3Eloading%20dashboard%3C%2Fp%3E%22%7D%2C%22metadata%22%3A%7B%22fallback%22%3A%22%3Cp%3Eloading%20dashboard%3C%2Fp%3E%22%2C%22boundaryId%22%3A%22b1%22%2C%22slotIndex%22%3A0%2C%22component%22%3A%22Suspense%22%2C%22status%22%3A%22pending%22%2C%22transport%22%3A%22suspense-patch-v1%22%7D%7D--><p>loading dashboard</p><!--__LANIA_BOUNDARY_b1_END__:Suspense:%7B%22protocol%22%3A%22lania.enhanced%22%2C%22version%22%3A%220.1-draft%22%2C%22payloadKind%22%3A%22boundary%22%2C%22component%22%3A%22Suspense%22%2C%22irKind%22%3A%22BoundaryIR%22%2C%22boundaryIndex%22%3A0%2C%22initialState%22%3A%22idle%22%2C%22childrenTemplate%22%3A%7B%22html%22%3A%22__LANIA_SLOT_1__%22%7D%2C%22fallbackTemplate%22%3A%7B%22html%22%3A%22%3Cp%3Eloading%20dashboard%3C%2Fp%3E%22%7D%2C%22metadata%22%3A%7B%22fallback%22%3A%22%3Cp%3Eloading%20dashboard%3C%2Fp%3E%22%2C%22boundaryId%22%3A%22b1%22%2C%22slotIndex%22%3A0%2C%22component%22%3A%22Suspense%22%2C%22status%22%3A%22pending%22%2C%22transport%22%3A%22suspense-patch-v1%22%7D%7D--></main><!--__LANIA_SUSPENSE_PATCH_b1_START__:%7B%22protocol%22%3A%22lania.enhanced%22%2C%22version%22%3A%220.1-draft%22%2C%22payloadKind%22%3A%22boundary%22%2C%22component%22%3A%22Suspense%22%2C%22irKind%22%3A%22BoundaryIR%22%2C%22boundaryIndex%22%3A0%2C%22initialState%22%3A%22idle%22%2C%22childrenTemplate%22%3A%7B%22html%22%3A%22__LANIA_SLOT_1__%22%7D%2C%22fallbackTemplate%22%3A%7B%22html%22%3A%22%3Cp%3Eloading%20dashboard%3C%2Fp%3E%22%7D%2C%22metadata%22%3A%7B%22fallback%22%3A%22%3Cp%3Eloading%20dashboard%3C%2Fp%3E%22%2C%22boundaryId%22%3A%22b1%22%2C%22slotIndex%22%3A0%2C%22component%22%3A%22Suspense%22%2C%22status%22%3A%22resolved%22%7D%7D--><!--__LANIA_SLOT_1_START__:text-->&lt;p&gt;dashboard ready&lt;/p&gt;<!--__LANIA_SLOT_1_END__:text--><!--__LANIA_SUSPENSE_PATCH_b1_END__:%7B%22protocol%22%3A%22lania.enhanced%22%2C%22version%22%3A%220.1-draft%22%2C%22payloadKind%22%3A%22boundary%22%2C%22component%22%3A%22Suspense%22%2C%22irKind%22%3A%22BoundaryIR%22%2C%22boundaryIndex%22%3A0%2C%22initialState%22%3A%22idle%22%2C%22childrenTemplate%22%3A%7B%22html%22%3A%22__LANIA_SLOT_1__%22%7D%2C%22fallbackTemplate%22%3A%7B%22html%22%3A%22%3Cp%3Eloading%20dashboard%3C%2Fp%3E%22%7D%2C%22metadata%22%3A%7B%22fallback%22%3A%22%3Cp%3Eloading%20dashboard%3C%2Fp%3E%22%2C%22boundaryId%22%3A%22b1%22%2C%22slotIndex%22%3A0%2C%22component%22%3A%22Suspense%22%2C%22status%22%3A%22resolved%22%7D%7D-->",
+    "syncHtml": "<main><h1><!--__LANIA_SLOT_0_START__:text-->Dashboard<!--__LANIA_SLOT_0_END__:text--></h1><!--__LANIA_BOUNDARY_b1_START__:Suspense:%7B%22protocol%22%3A%22lania.enhanced%22%2C%22version%22%3A%220.1-draft%22%2C%22payloadKind%22%3A%22boundary%22%2C%22component%22%3A%22Suspense%22%2C%22irKind%22%3A%22BoundaryIR%22%2C%22boundaryIndex%22%3A0%2C%22initialState%22%3A%22idle%22%2C%22childrenTemplate%22%3A%7B%22html%22%3A%22__LANIA_SLOT_1__%22%7D%2C%22fallbackTemplate%22%3A%7B%22html%22%3A%22%3Cp%3Eloading%20dashboard%3C%2Fp%3E%22%7D%2C%22metadata%22%3A%7B%22fallback%22%3A%22%3Cp%3Eloading%20dashboard%3C%2Fp%3E%22%2C%22boundaryId%22%3A%22b1%22%2C%22slotIndex%22%3A0%2C%22component%22%3A%22Suspense%22%2C%22status%22%3A%22resolved%22%7D%7D--><!--__LANIA_SLOT_1_START__:text-->[object Promise]<!--__LANIA_SLOT_1_END__:text--><!--__LANIA_BOUNDARY_b1_END__:Suspense:%7B%22protocol%22%3A%22lania.enhanced%22%2C%22version%22%3A%220.1-draft%22%2C%22payloadKind%22%3A%22boundary%22%2C%22component%22%3A%22Suspense%22%2C%22irKind%22%3A%22BoundaryIR%22%2C%22boundaryIndex%22%3A0%2C%22initialState%22%3A%22idle%22%2C%22childrenTemplate%22%3A%7B%22html%22%3A%22__LANIA_SLOT_1__%22%7D%2C%22fallbackTemplate%22%3A%7B%22html%22%3A%22%3Cp%3Eloading%20dashboard%3C%2Fp%3E%22%7D%2C%22metadata%22%3A%7B%22fallback%22%3A%22%3Cp%3Eloading%20dashboard%3C%2Fp%3E%22%2C%22boundaryId%22%3A%22b1%22%2C%22slotIndex%22%3A0%2C%22component%22%3A%22Suspense%22%2C%22status%22%3A%22resolved%22%7D%7D--></main>",
+  },
+}
+`;
+
+exports[`SSR golden corpus > locks IR, SSR markers and hydration for text-and-attributes 1`] = `
+{
+  "hydration": {
+    "boundaries": [],
+    "hydrated": true,
+    "slots": [
+      {
+        "content": [
+          "Hello <Golden>",
+        ],
+        "index": 0,
+        "kind": "text",
+        "metadata": null,
+      },
+      {
+        "content": [
+          "a & b",
+        ],
+        "index": 1,
+        "kind": "text",
+        "metadata": null,
+      },
+    ],
+  },
+  "ir": {
+    "dependencyMaps": {
+      "signalToSlotMap": {
+        "subtitle": [
+          1,
+        ],
+        "title": [
+          0,
+        ],
+      },
+      "signalToUpdaterMap": {
+        "subtitle": [
+          "updateSlot1",
+        ],
+        "title": [
+          "updateSlot0",
+        ],
+      },
+      "storePathReads": {},
+    },
+    "name": "GoldenCard",
+    "renderPlan": {
+      "boundaryBindings": [],
+      "conditionBindings": [],
+      "listBindings": [],
+      "runtimeUpdaters": [
+        {
+          "dependencies": [
+            "title",
+          ],
+          "expression": "this.title",
+          "kind": "single-slot",
+          "name": "updateSlot0",
+          "priority": undefined,
+          "slotIndices": [
+            0,
+          ],
+        },
+        {
+          "dependencies": [
+            "subtitle",
+          ],
+          "expression": "this.subtitle",
+          "kind": "single-slot",
+          "name": "updateSlot1",
+          "priority": undefined,
+          "slotIndices": [
+            1,
+          ],
+        },
+        {
+          "dependencies": [],
+          "expression": "'teal'",
+          "kind": "single-slot",
+          "name": "updateDirective_style_0_1_color",
+          "priority": undefined,
+          "slotIndices": [
+            2,
+          ],
+        },
+      ],
+      "teleportBindings": [],
+      "textBindings": [
+        {
+          "expression": "this.title",
+          "path": [
+            0,
+            0,
+            0,
+          ],
+          "slotIndex": 0,
+        },
+        {
+          "expression": "this.subtitle",
+          "path": [
+            0,
+            1,
+            0,
+          ],
+          "slotIndex": 1,
+        },
+      ],
+    },
+    "slotAllocation": {
+      "slots": [
+        {
+          "expression": "this.title",
+          "path": [
+            0,
+            0,
+            0,
+          ],
+          "slotIndex": 0,
+          "type": "text",
+          "updater": "updateSlot0",
+        },
+        {
+          "expression": "this.subtitle",
+          "path": [
+            0,
+            1,
+            0,
+          ],
+          "slotIndex": 1,
+          "type": "text",
+          "updater": "updateSlot1",
+        },
+        {
+          "directiveKind": "style",
+          "expression": "'teal'",
+          "modifiers": [],
+          "name": "color",
+          "path": [
+            0,
+            1,
+          ],
+          "slotIndex": 2,
+          "type": "style",
+          "unit": undefined,
+          "updater": "updateDirective_style_0_1_color",
+        },
+      ],
+      "totalSlots": 3,
+    },
+    "staticHtml": "<section class="card"><h1>__LANIA_SLOT_0__</h1><p data-role="subtitle">__LANIA_SLOT_1__</p></section>",
+    "updaterGeneration": {
+      "computedUpdaterNames": [],
+      "effectUpdaterNames": [],
+      "multiSlotUpdaterNames": [],
+      "singleSlotUpdaterNames": [
+        "updateDirective_style_0_1_color",
+        "updateSlot0",
+        "updateSlot1",
+      ],
+      "updaters": [
+        {
+          "dependencies": [
+            "title",
+          ],
+          "expression": "this.title",
+          "kind": "single-slot",
+          "name": "updateSlot0",
+          "phase": "update",
+          "slotIndices": [
+            0,
+          ],
+          "source": "slot",
+        },
+        {
+          "dependencies": [
+            "subtitle",
+          ],
+          "expression": "this.subtitle",
+          "kind": "single-slot",
+          "name": "updateSlot1",
+          "phase": "update",
+          "slotIndices": [
+            1,
+          ],
+          "source": "slot",
+        },
+        {
+          "dependencies": [],
+          "expression": "'teal'",
+          "kind": "single-slot",
+          "name": "updateDirective_style_0_1_color",
+          "phase": "update",
+          "slotIndices": [
+            2,
+          ],
+          "source": "slot",
+        },
+      ],
+    },
+  },
+  "ssr": {
+    "streamHtml": "<section class="card"><h1><!--__LANIA_SLOT_0_START__:text-->Hello &lt;Golden&gt;<!--__LANIA_SLOT_0_END__:text--></h1><p data-role="subtitle" style="color: teal;"><!--__LANIA_SLOT_1_START__:text-->a &amp; b<!--__LANIA_SLOT_1_END__:text--></p></section>",
+    "syncHtml": "<section class="card"><h1><!--__LANIA_SLOT_0_START__:text-->Hello &lt;Golden&gt;<!--__LANIA_SLOT_0_END__:text--></h1><p data-role="subtitle" style="color: teal;"><!--__LANIA_SLOT_1_START__:text-->a &amp; b<!--__LANIA_SLOT_1_END__:text--></p></section>",
+  },
+}
+`;
