@@ -43,3 +43,10 @@ graphify-out
 .tmp-cat
 .tmp-dshhome
 .pnpm-store
+
+# conductor 本地状态（运行痕迹，不进版本库）
+.conductor/session.json
+.conductor/ledgers/
+.conductor/baselines/
+.conductor/archive/
+.conductor/execution-state.json

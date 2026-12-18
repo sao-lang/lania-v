@@ -70,7 +70,7 @@ setup 区的语句不会在每次更新时重跑；模板区的表达式才会�
 - 依赖为空且可求值的表达式会被优化成静态值。
 
 ```ts
-const state = createAtom({ list: [{ name: 'a' }] });
+const state = createStore({ list: [{ name: 'a' }] });
 
 state.value.list[0].name; // 稳定路径，可精确订阅
 state.value.list[index].name; // 动态下标 → 截断到 list

@@ -1,13 +1,10 @@
 import {
   batch,
-  createDeferred,
   createEffect,
   createMemo,
-  createResource,
   createSignal,
   readonly,
   untrack,
-  useTransition,
   watch,
 } from '@lania-v/runtime/reactivity';
 import {
@@ -42,7 +39,7 @@ import {
   trackSignals,
 } from '@lania-v/runtime/advanced';
 import { createRef } from '@lania-v/runtime/dom';
-import { createAtom } from '@lania-v/store';
+import { createStore } from '@lania-v/store';
 import ShowcaseCard from './ShowcaseCard.lania.tsx';
 import TodoFc from './TodoFc.lania.tsx';
 
@@ -83,7 +80,7 @@ function TransitionDemoSection() {
     item.id) as never;
 
   const pushLog = (line: string) => {
-    logs.set((prev) => [line, ...prev].slice(0, 8));
+    logs.value = ((prev) => [line, ...prev].slice(0, 8))(logs.value);
   };
 
   const animateElement = (
@@ -190,13 +187,14 @@ function TransitionDemoSection() {
   };
 
   const appendItem = () => {
-    nextItemId.set((value) => value + 1);
+    nextItemId.value = ((value) => value + 1)(nextItemId.value);
     const id = `item-${nextItemId.peek()}`;
-    items.set((prev) => prev.concat({ id, label: `#${nextItemId.peek()}` }));
+    items.value = ((prev) =>
+      prev.concat({ id, label: `#${nextItemId.peek()}` }))(items.value);
   };
 
   const moveFirstItem = () => {
-    items.set((prev) => {
+    items.value = ((prev) => {
       if (prev.length <= 1) {
         return prev;
       }
@@ -207,11 +205,11 @@ function TransitionDemoSection() {
         next.splice(Math.min(1, next.length), 0, first);
       }
       return next;
-    });
+    })(items.value);
   };
 
   const removeFirstItem = () => {
-    items.set((prev) => prev.slice(1));
+    items.value = ((prev) => prev.slice(1))(items.value);
   };
 
   return (
@@ -221,7 +219,7 @@ function TransitionDemoSection() {
         <div className="row">
           <button
             className="btn"
-            onClick={() => visible.set((value) => !value)}
+            onClick={() => (visible.value = ((value) => !value)(visible.value))}
           >
             {visible.value ? '出场（leave）' : '进场（enter）'}
           </button>
@@ -366,10 +364,10 @@ function FcShowcase() {
     return host.__fcShowcaseLifecycleHistory__;
   };
   const syncLifecycleSignals = (snapshot: LifecycleHistory) => {
-    lifecycleMountCount.set(snapshot.mounts);
-    lifecycleUnmountCount.set(snapshot.unmounts);
-    lifecycleLog.set(snapshot.logs);
-    lifecycleHookLog.set(snapshot.hookLogs);
+    lifecycleMountCount.value = snapshot.mounts;
+    lifecycleUnmountCount.value = snapshot.unmounts;
+    lifecycleLog.value = snapshot.logs;
+    lifecycleHookLog.value = snapshot.hookLogs;
   };
   const refreshLifecycleLogs = () => {
     // Manual refresh avoids hook->set->update loops while still letting us inspect hook activity.
@@ -411,7 +409,12 @@ function FcShowcase() {
   const count = createSignal(0);
   const doubled = createMemo(() => count.value * 2);
   const readonlyCount = readonly(count);
-  const deferredCount = createDeferred(count, { timeoutMs: 400 });
+  const deferredCount = createSignal(count.value);
+  watch(count, (next) => {
+    setTimeout(() => {
+      deferredCount.value = next;
+    }, 400);
+  });
   const trackingFlag = createMemo(() =>
     isTracking() ? 'tracking' : 'not-tracking'
   );
@@ -427,8 +430,8 @@ function FcShowcase() {
   const batchEffectRuns = createSignal(0);
   const transitionUrgent = createSignal(0);
   const transitionDeferred = createSignal(0);
-  const { pending: transitionPendingState, start: startSchedulerTransition } =
-    useTransition();
+  const transitionPendingState = createSignal(false);
+  const startSchedulerTransition = (run: () => void) => batch(run);
   const transitionStateLog = createSignal<string[]>([]);
   const lifecycleMountCount = createSignal(0);
   const lifecycleUnmountCount = createSignal(0);
@@ -439,19 +442,19 @@ function FcShowcase() {
   const lifecycleUpdatedCount = createSignal(0);
 
   watch(count, (current, previous) => {
-    watchLog.set((prev) =>
-      [`count: ${previous} -> ${current}`, ...prev].slice(0, 5)
+    watchLog.value = ((prev) =>
+      [`count: ${previous} -> ${current}`, ...prev].slice(0, 5))(
+      watchLog.value
     );
   });
   let stopMultiWatch: (() => void) | null = watch(
     [count, batchLeft],
     (current, previous) => {
-      watchMultiLog.set((prev) =>
+      watchMultiLog.value = ((prev) =>
         [`[${previous.join(', ')}] -> [${current.join(', ')}]`, ...prev].slice(
           0,
           5
-        )
-      );
+        ))(watchMultiLog.value);
     }
   );
 
@@ -465,7 +468,7 @@ function FcShowcase() {
       linkTrackedSignals(b.deps);
       return a.value + (b.value as number);
     });
-    trackedDeps.set(tracked.deps.size);
+    trackedDeps.value = tracked.deps.size;
   };
   const resumeMultiWatch = () => {
     if (stopMultiWatch !== null) {
@@ -473,61 +476,62 @@ function FcShowcase() {
     }
 
     stopMultiWatch = watch([count, batchLeft], (current, previous) => {
-      watchMultiLog.set((prev) =>
+      watchMultiLog.value = ((prev) =>
         [`[${previous.join(', ')}] -> [${current.join(', ')}]`, ...prev].slice(
           0,
           5
-        )
-      );
+        ))(watchMultiLog.value);
     });
-    watchEnabled.set(true);
+    watchEnabled.value = true;
   };
   const pauseMultiWatch = () => {
     stopMultiWatch?.();
     stopMultiWatch = null;
-    watchEnabled.set(false);
+    watchEnabled.value = false;
   };
   const runSplitBatchDemo = () => {
-    batchLeft.set((v) => v + 1);
+    batchLeft.value = ((v) => v + 1)(batchLeft.value);
     queueMicrotask(() => {
-      batchRight.set((v) => v + 1);
+      batchRight.value = ((v) => v + 1)(batchRight.value);
     });
   };
   const runBatchedDemo = () => {
     batch(() => {
-      batchLeft.set((v) => v + 1);
-      batchRight.set((v) => v + 1);
+      batchLeft.value = ((v) => v + 1)(batchLeft.value);
+      batchRight.value = ((v) => v + 1)(batchRight.value);
     });
   };
   const resetBatchDemo = () => {
     batch(() => {
-      batchLeft.set(1);
-      batchRight.set(10);
-      batchEffectRuns.set(0);
+      batchLeft.value = 1;
+      batchRight.value = 10;
+      batchEffectRuns.value = 0;
     });
   };
   const runSchedulerTransition = () => {
-    transitionUrgent.set((v) => v + 1);
-    transitionStateLog.set((prev) =>
-      [`urgent -> ${transitionUrgent.peek()}`, ...prev].slice(0, 6)
+    transitionUrgent.value = ((v) => v + 1)(transitionUrgent.value);
+    transitionStateLog.value = ((prev) =>
+      [`urgent -> ${transitionUrgent.peek()}`, ...prev].slice(0, 6))(
+      transitionStateLog.value
     );
     startSchedulerTransition(() => {
-      transitionDeferred.set((v) => v + 1);
-      transitionStateLog.set((prev) =>
-        [`transition -> ${transitionDeferred.peek()}`, ...prev].slice(0, 6)
+      transitionDeferred.value = ((v) => v + 1)(transitionDeferred.value);
+      transitionStateLog.value = ((prev) =>
+        [`transition -> ${transitionDeferred.peek()}`, ...prev].slice(0, 6))(
+        transitionStateLog.value
       );
     });
   };
   const resetTransitionDemo = () => {
     batch(() => {
-      transitionUrgent.set(0);
-      transitionDeferred.set(0);
-      transitionStateLog.set([]);
+      transitionUrgent.value = 0;
+      transitionDeferred.value = 0;
+      transitionStateLog.value = [];
     });
   };
 
   // 2) Atom（@lania-v/store）
-  const store = createAtom({
+  const store = createStore({
     user: { name: 'lania', clicks: 0 },
     nested: { counter: 0 },
     list: [{ id: 'a' }, { id: 'b' }] as StoreListItem[],
@@ -544,11 +548,30 @@ function FcShowcase() {
 
   // 3) Resource (async + auto refetch on deps)
   const query = createSignal('hello');
-  const [result, controls] = createResource(query, async () => {
+  const result = createSignal<string | null>(null);
+  const resourceLoading = createSignal(false);
+  const resourceError = createSignal<unknown>(null);
+  let requestId = 0;
+  const refetch = async (): Promise<void> => {
+    const current = ++requestId;
     const q = query.value;
-    await sleep(350);
-    return `server(${q})@${Date.now()}`;
-  });
+    resourceLoading.value = true;
+    resourceError.value = null;
+    try {
+      await sleep(350);
+      if (current === requestId) result.value = `server(${q})@${Date.now()}`;
+    } catch (cause) {
+      if (current === requestId) resourceError.value = cause;
+    } finally {
+      if (current === requestId) resourceLoading.value = false;
+    }
+  };
+  const controls = {
+    refetch,
+    loading: readonly(resourceLoading),
+    error: readonly(resourceError),
+  };
+  watch(query, refetch);
   const contextValue = createSignal('ctx: A');
   // Declarative provider: compiler rewrites to `provideContext(this, DemoContext, contextValue)`.
   provideContext(DemoContext, contextValue);
@@ -610,26 +633,27 @@ function FcShowcase() {
   });
   const pushKeepAliveLog = (msg: string) => {
     queueMicrotask(() => {
-      keepAliveLog.set((prev) =>
-        [`${new Date().toLocaleTimeString()} ${msg}`, ...prev].slice(0, 8)
+      keepAliveLog.value = ((prev) =>
+        [`${new Date().toLocaleTimeString()} ${msg}`, ...prev].slice(0, 8))(
+        keepAliveLog.value
       );
     });
   };
   const resetEnhancedTabState = () => {
-    whenFlag.set(true);
-    whenBranchFlag.set(true);
-    whenModeDemoVisible.set(true);
-    switchCase.set(1);
-    switchMode.set('retain');
-    eachItems.setValue([
+    whenFlag.value = true;
+    whenBranchFlag.value = true;
+    whenModeDemoVisible.value = true;
+    switchCase.value = 1;
+    switchMode.value = 'retain';
+    eachItems.value = [
       { id: '1', text: 'Each item A' },
       { id: '2', text: 'Each item B' },
       { id: '3', text: 'Each item C' },
-    ]);
-    dynamicTag.set('section');
-    keepAliveKey.set('page-a');
-    keepAliveLog.setValue([]);
-    keepAliveViews.setValue({
+    ];
+    dynamicTag.value = 'section';
+    keepAliveKey.value = 'page-a';
+    keepAliveLog.value = [];
+    keepAliveViews.value = {
       pageA: (
         <div data-key="page-a">
           <p className="summary">Page A (cached)</p>
@@ -648,8 +672,8 @@ function FcShowcase() {
           <input className="input" placeholder="type in Page B" />
         </div>
       ) as any,
-    });
-    enhancedTabSession.set((value) => value + 1);
+    };
+    enhancedTabSession.value = ((value) => value + 1)(enhancedTabSession.value);
   };
   watch(tab, (nextTab, previousTabValue) => {
     if (nextTab === 'enhanced' && previousTabValue !== 'enhanced') {
@@ -665,23 +689,25 @@ function FcShowcase() {
   const throwError = createSignal(false);
   const suspenseTabSession = createSignal(0);
   const resetSuspenseTabState = () => {
-    lazyName.set('world');
-    throwError.set(false);
-    suspenseTabSession.set((value) => value + 1);
+    lazyName.value = 'world';
+    throwError.value = false;
+    suspenseTabSession.value = ((value) => value + 1)(suspenseTabSession.value);
   };
 
   // 6) Transition tab：LazyLoad 可见性日志与演示共用同一个日志面板入口
   const transitionLog = createSignal<string[]>([]);
   const pushTransitionLog = (msg: string) => {
-    transitionLog.set((prev) => [msg, ...prev].slice(0, 8));
+    transitionLog.value = ((prev) => [msg, ...prev].slice(0, 8))(
+      transitionLog.value
+    );
   };
   const resetTransitionTabState = () => {
-    transitionLog.set([]);
+    transitionLog.value = [];
   };
 
   onMount(() => {
     withLifecycleHookSync(() => {
-      lifecycleReady.set(true);
+      lifecycleReady.value = true;
       syncLifecycleSignals(recordLifecycle('onMount'));
     });
     appendHookLog('onMount');
@@ -693,7 +719,7 @@ function FcShowcase() {
   onCleanup(() => {
     const snapshot = recordLifecycle('onCleanup');
     withLifecycleHookSync(() => {
-      lifecycleReady.set(false);
+      lifecycleReady.value = false;
       syncLifecycleSignals(snapshot);
     });
     appendHookLog('onCleanup');
@@ -706,7 +732,7 @@ function FcShowcase() {
   });
   createEffect(() => {
     void batchSum.value;
-    batchEffectRuns.set(batchEffectRuns.peek() + 1);
+    batchEffectRuns.value = batchEffectRuns.peek() + 1;
   });
 
   return (
@@ -720,21 +746,21 @@ function FcShowcase() {
         <button
           className="chip"
           aria-pressed={tab.value === 'reactivity'}
-          onClick={() => tab.set('reactivity')}
+          onClick={() => (tab.value = 'reactivity')}
         >
           Reactivity
         </button>
         <button
           className="chip"
           aria-pressed={tab.value === 'store'}
-          onClick={() => tab.set('store')}
+          onClick={() => (tab.value = 'store')}
         >
           Store
         </button>
         <button
           className="chip"
           aria-pressed={tab.value === 'resource'}
-          onClick={() => tab.set('resource')}
+          onClick={() => (tab.value = 'resource')}
         >
           Resource
         </button>
@@ -742,7 +768,7 @@ function FcShowcase() {
           className="chip"
           aria-pressed={tab.value === 'enhanced'}
           onClick={() => {
-            tab.set('enhanced');
+            tab.value = 'enhanced';
             resetEnhancedTabState();
           }}
         >
@@ -752,7 +778,7 @@ function FcShowcase() {
           className="chip"
           aria-pressed={tab.value === 'suspense'}
           onClick={() => {
-            tab.set('suspense');
+            tab.value = 'suspense';
             resetSuspenseTabState();
           }}
         >
@@ -762,7 +788,7 @@ function FcShowcase() {
           className="chip"
           aria-pressed={tab.value === 'transition'}
           onClick={() => {
-            tab.set('transition');
+            tab.value = 'transition';
             resetTransitionTabState();
           }}
         >
@@ -772,7 +798,7 @@ function FcShowcase() {
           className="chip"
           aria-pressed={tab.value === 'local'}
           onClick={() => {
-            tab.set('local');
+            tab.value = 'local';
             resetTransitionTabState();
           }}
         >
@@ -792,17 +818,23 @@ function FcShowcase() {
                 <span>{doubled.value}</span>
               </p>
               <div className="row">
-                <button className="btn" onClick={() => count.set((v) => v + 1)}>
+                <button
+                  className="btn"
+                  onClick={() => (count.value = ((v) => v + 1)(count.value))}
+                >
                   +1
                 </button>
-                <button className="btn" onClick={() => count.set((v) => v - 1)}>
+                <button
+                  className="btn"
+                  onClick={() => (count.value = ((v) => v - 1)(count.value))}
+                >
                   -1
                 </button>
               </div>
             </div>
 
             <div className="item">
-              <p className="summary">readonly / createDeferred</p>
+              <p className="summary">readonly / 用户态延迟值</p>
               <p>
                 readonly(count): <span>{readonlyCount.value}</span>
               </p>
@@ -866,7 +898,7 @@ function FcShowcase() {
                   value={inputText.value}
                   onInput={(event: Event) => {
                     const target = event.target as HTMLInputElement | null;
-                    inputText.set(target?.value ?? '');
+                    inputText.value = target?.value ?? '';
                   }}
                 />
                 <button
@@ -925,7 +957,10 @@ function FcShowcase() {
                 <button className="btn" onClick={pauseMultiWatch}>
                   stop
                 </button>
-                <button className="btn" onClick={() => watchMultiLog.set([])}>
+                <button
+                  className="btn"
+                  onClick={() => (watchMultiLog.value = [])}
+                >
                   clear
                 </button>
               </div>
@@ -964,9 +999,7 @@ function FcShowcase() {
             </div>
 
             <div className="item">
-              <p className="summary">
-                useTransition + startTransition（scheduler）
-              </p>
+              <p className="summary">batch 批量写入</p>
               <p>
                 urgent: <span>{transitionUrgent.value}</span> | deferred:{' '}
                 <span>{transitionDeferred.value}</span>
@@ -1041,16 +1074,16 @@ function FcShowcase() {
 
         <When value={tab.value === 'resource'}>
           <div className="item">
-            <p className="summary">createResource（依赖追踪 + 异步刷新）</p>
+            <p className="summary">用户态异步加载（watch + fetch）</p>
             <p>query: {query.value}</p>
             <div className="row">
-              <button className="btn" onClick={() => query.set('hello')}>
+              <button className="btn" onClick={() => (query.value = 'hello')}>
                 hello
               </button>
-              <button className="btn" onClick={() => query.set('lania')}>
+              <button className="btn" onClick={() => (query.value = 'lania')}>
                 lania
               </button>
-              <button className="btn" onClick={() => query.set('zip')}>
+              <button className="btn" onClick={() => (query.value = 'zip')}>
                 zip
               </button>
               <button className="btn" onClick={() => controls.refetch()}>
@@ -1071,19 +1104,19 @@ function FcShowcase() {
             <div className="row">
               <button
                 className="btn"
-                onClick={() => contextValue.set('ctx: A')}
+                onClick={() => (contextValue.value = 'ctx: A')}
               >
                 set A
               </button>
               <button
                 className="btn"
-                onClick={() => contextValue.set('ctx: B')}
+                onClick={() => (contextValue.value = 'ctx: B')}
               >
                 set B
               </button>
               <button
                 className="btn"
-                onClick={() => contextValue.set(`ctx: ${Date.now()}`)}
+                onClick={() => (contextValue.value = `ctx: ${Date.now()}`)}
               >
                 set timestamp
               </button>
@@ -1097,7 +1130,10 @@ function FcShowcase() {
         <When value={tab.value === 'enhanced'}>
           <div className="item">
             <p className="summary">&lt;When fallback /&gt;</p>
-            <button className="btn" onClick={() => whenFlag.set((v) => !v)}>
+            <button
+              className="btn"
+              onClick={() => (whenFlag.value = ((v) => !v)(whenFlag.value))}
+            >
               toggle: {String(whenFlag.value)}
             </button>
             <When
@@ -1117,7 +1153,9 @@ function FcShowcase() {
             </p>
             <button
               className="btn"
-              onClick={() => whenBranchFlag.set((v) => !v)}
+              onClick={() =>
+                (whenBranchFlag.value = ((v) => !v)(whenBranchFlag.value))
+              }
             >
               toggle branch: {String(whenBranchFlag.value)}
             </button>
@@ -1139,7 +1177,11 @@ function FcShowcase() {
             </p>
             <button
               className="btn"
-              onClick={() => whenModeDemoVisible.set((v) => !v)}
+              onClick={() =>
+                (whenModeDemoVisible.value = ((v) => !v)(
+                  whenModeDemoVisible.value
+                ))
+              }
             >
               toggle demo: {String(whenModeDemoVisible.value)}
             </button>
@@ -1197,30 +1239,30 @@ function FcShowcase() {
               Default。
             </p>
             <div className="row">
-              <button className="btn" onClick={() => switchCase.set(1)}>
+              <button className="btn" onClick={() => (switchCase.value = 1)}>
                 set 1
               </button>
-              <button className="btn" onClick={() => switchCase.set(2)}>
+              <button className="btn" onClick={() => (switchCase.value = 2)}>
                 set 2
               </button>
-              <button className="btn" onClick={() => switchCase.set(3)}>
+              <button className="btn" onClick={() => (switchCase.value = 3)}>
                 set 3
               </button>
-              <button className="btn" onClick={() => switchCase.set(0)}>
+              <button className="btn" onClick={() => (switchCase.value = 0)}>
                 set other
               </button>
             </div>
             <div className="row" style={{ marginTop: '10px' }}>
               <button
                 className="btn"
-                onClick={() => switchMode.set('retain')}
+                onClick={() => (switchMode.value = 'retain')}
                 disabled={switchMode.value === 'retain'}
               >
                 mode=retain
               </button>
               <button
                 className="btn"
-                onClick={() => switchMode.set('remount')}
+                onClick={() => (switchMode.value = 'remount')}
                 disabled={switchMode.value === 'remount'}
               >
                 mode=remount
@@ -1360,19 +1402,22 @@ function FcShowcase() {
               <button
                 className="btn"
                 onClick={() =>
-                  eachItems.set((prev) =>
+                  (eachItems.value = ((prev) =>
                     prev.concat({
                       id: String(prev.length + 1),
                       text: `Each item ${prev.length + 1}`,
-                    })
-                  )
+                    }))(eachItems.value))
                 }
               >
                 append
               </button>
               <button
                 className="btn"
-                onClick={() => eachItems.set((prev) => prev.slice(0, -1))}
+                onClick={() =>
+                  (eachItems.value = ((prev) => prev.slice(0, -1))(
+                    eachItems.value
+                  ))
+                }
               >
                 pop
               </button>
@@ -1393,30 +1438,43 @@ function FcShowcase() {
           <div className="item">
             <p className="summary">&lt;Fragment /&gt; + &lt;Dynamic /&gt;</p>
             <div className="row">
-              <button className="btn" onClick={() => dynamicTag.set('section')}>
+              <button
+                className="btn"
+                onClick={() => (dynamicTag.value = 'section')}
+              >
                 section
               </button>
-              <button className="btn" onClick={() => dynamicTag.set('article')}>
+              <button
+                className="btn"
+                onClick={() => (dynamicTag.value = 'article')}
+              >
                 article
               </button>
-              <button className="btn" onClick={() => dynamicTag.set('button')}>
+              <button
+                className="btn"
+                onClick={() => (dynamicTag.value = 'button')}
+              >
                 button
               </button>
               <button
                 className="btn"
-                onClick={() => dynamicTag.set('x-todo-fc')}
+                onClick={() => (dynamicTag.value = 'x-todo-fc')}
               >
                 x-todo-fc (string)
               </button>
               <button
                 className="btn"
-                onClick={() => dynamicTag.setValue(TodoFc)}
+                onClick={() => {
+                  dynamicTag.value = TodoFc;
+                }}
               >
                 TodoFc (ctor)
               </button>
               <button
                 className="btn"
-                onClick={() => dynamicTag.setValue(ShowcaseCard)}
+                onClick={() => {
+                  dynamicTag.value = ShowcaseCard;
+                }}
               >
                 ShowcaseCard (ctor)
               </button>
@@ -1456,13 +1514,13 @@ function FcShowcase() {
             <div className="row">
               <button
                 className="btn"
-                onClick={() => keepAliveKey.set('page-a')}
+                onClick={() => (keepAliveKey.value = 'page-a')}
               >
                 page-a
               </button>
               <button
                 className="btn"
-                onClick={() => keepAliveKey.set('page-b')}
+                onClick={() => (keepAliveKey.value = 'page-b')}
               >
                 page-b
               </button>
@@ -1515,13 +1573,24 @@ function FcShowcase() {
               &lt;Suspense /&gt; + lazy() + &lt;LazyLoad /&gt;
             </p>
             <div className="row">
-              <button className="btn" onClick={() => lazyName.set('lania')}>
+              <button
+                className="btn"
+                onClick={() => (lazyName.value = 'lania')}
+              >
                 name=lania
               </button>
-              <button className="btn" onClick={() => lazyName.set('runtime')}>
+              <button
+                className="btn"
+                onClick={() => (lazyName.value = 'runtime')}
+              >
                 name=runtime
               </button>
-              <button className="btn" onClick={() => throwError.set((v) => !v)}>
+              <button
+                className="btn"
+                onClick={() =>
+                  (throwError.value = ((v) => !v)(throwError.value))
+                }
+              >
                 toggle error
               </button>
             </div>

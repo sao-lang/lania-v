@@ -2,57 +2,50 @@
 
 `lania-v` 把异步渲染拆成两层：
 
-- **数据层**：`createResource()` 管理请求状态；
+- **数据层**：用户态 `watch` + `fetch` 管理请求状态；
 - **渲染层**：`Suspense` / `ErrorBoundary` / `LazyLoad` / `Await` 决定等待、失败与延迟渲染时显示什么。
 
-## `createResource()`
+## 用户态数据加载
+
+框架不内置 resource 原语。用 `watch` + `fetch` 组合即可，状态仍是普通 Signal：
 
 ```ts
-import { createResource, createSignal } from '@lania-v/runtime';
+import { createSignal, watch } from '@lania-v/runtime/reactivity';
 
 const userId = createSignal('1');
+const user = createSignal<any>(null);
+const loading = createSignal(false);
+const error = createSignal<unknown>(null);
 
-const [user, { loading, error, refetch }] = createResource(userId, async () => {
-  const response = await fetch(`/api/users/${userId()}`);
-  return response.json();
-});
+let requestId = 0;
+const load = async (): Promise<void> => {
+  const current = ++requestId;
+  loading.value = true;
+  error.value = null;
+  try {
+    const response = await fetch(`/api/users/${userId.value}`);
+    const data = await response.json();
+    if (current === requestId) user.value = data;
+  } catch (cause) {
+    if (current === requestId) error.value = cause;
+  } finally {
+    if (current === requestId) loading.value = false;
+  }
+};
+
+watch(userId, load);
+load();
 ```
 
-签名：
-
-```ts
-createResource<T>(
-  key: Signal<any> | readonly Signal<any>[],
-  fetcher: () => Promise<T>,
-  options?: {
-    initialValue?: T;
-    scheduler?: Scheduler;
-  }
-): [
-  ReadonlySignal<T | undefined>,
-  {
-    loading: ReadonlySignal<boolean>;
-    error: ReadonlySignal<unknown>;
-    refetch(): Promise<T | undefined>;
-  }
-];
-```
-
-行为：
-
-- 创建时立即拉取一次；
-- 任一 key Signal 变化时重新拉取；
-- 使用递增 `requestId` 丢弃过期响应，避免慢请求覆盖新结果；
-- `refetch()` 可手动重新拉取；
-- `loading` / `error` 是只读 Signal。
+递增 `requestId` 丢弃过期响应，避免慢请求覆盖新结果。重复这套逻辑时，抽成项目内的 composable 即可。
 
 ```tsx
-<When when={loading()} fallback={<UserCard user={user()} />}>
+<When when={loading.value} fallback={<UserCard user={user.value} />}>
   <Spinner />
 </When>
 
-<When when={error()}>
-  <p>加载失败：{String(error())}</p>
+<When when={error.value}>
+  <p>加载失败：{String(error.value)}</p>
 </When>
 ```
 
@@ -236,30 +229,41 @@ LazyPanel.resolved(); // 已解析的组件或 null
 
 ## 如何选择
 
-| 场景                                | 推荐                  |
-| ----------------------------------- | --------------------- |
-| 请求数据并需要 loading / error 状态 | `createResource()`    |
-| 懒加载组件代码                      | `lazy()` + `Suspense` |
-| 局部异步内容，不想引入边界协议      | `Await`               |
-| 长列表 / 图片 / 图表进入视口再渲染  | `LazyLoad`            |
-| 捕获子树渲染错误                    | `ErrorBoundary`       |
+| 场景                                | 推荐                     |
+| ----------------------------------- | ------------------------ |
+| 请求数据并需要 loading / error 状态 | 用户态 `watch` + `fetch` |
+| 懒加载组件代码                      | `lazy()` + `Suspense`    |
+| 局部异步内容，不想引入边界协议      | `Await`                  |
+| 长列表 / 图片 / 图表进入视口再渲染  | `LazyLoad`               |
+| 捕获子树渲染错误                    | `ErrorBoundary`          |
 
 ## 完整示例
 
 ```tsx
-import {
-  createMemo,
-  createResource,
-  defineComponent,
-} from '@lania-v/runtime';
+import { createSignal, watch } from '@lania-v/runtime/reactivity';
+import { defineComponent } from '@lania-v/runtime';
 import { ErrorBoundary, When } from '@lania-v/runtime/advanced';
 
 const UserCard = defineComponent(function UserCard(props: { id: string }) {
-  const id = createMemo(() => props.id);
-  const [user, { loading, error, refetch }] = createResource(id, async () => {
-    const response = await fetch(`/api/users/${id()}`);
-    return response.json();
-  });
+  const user = createSignal<any>(null);
+  const loading = createSignal(true);
+  const error = createSignal<unknown>(null);
+
+  const load = async (): Promise<void> => {
+    loading.value = true;
+    error.value = null;
+    try {
+      const response = await fetch(`/api/users/${props.id}`);
+      user.value = await response.json();
+    } catch (cause) {
+      error.value = cause;
+    } finally {
+      loading.value = false;
+    }
+  };
+
+  watch(() => props.id, load);
+  load();
 
   return (
     <ErrorBoundary
@@ -270,13 +274,12 @@ const UserCard = defineComponent(function UserCard(props: { id: string }) {
         </div>
       )}
     >
-      <When when={!loading() && !error()} fallback={<p>loading...</p>}>
+      <When when={!loading.value && !error.value} fallback={<p>loading...</p>}>
         <article>
-          <h3>{user()?.name}</h3>
-          <button onClick={() => refetch()}>刷新</button>
+          <h3>{user.value?.name}</h3>
+          <button onClick={load}>刷新</button>
         </article>
       </When>
-      </Suspense>
     </ErrorBoundary>
   );
 });
@@ -284,6 +287,6 @@ const UserCard = defineComponent(function UserCard(props: { id: string }) {
 
 ## 下一步
 
-- [状态管理](/guide/state)：`createAtom`、`createDerivedAtom`、`createSelector`。
+- [状态管理](/guide/state)：`createStore`、`createMemo`。
 - [SSR 与部分水合](/guide/ssr)：异步边界的服务端输出与 hydration 标记。
 - [增强组件 API](/api/enhanced-components)：完整 props 参考。

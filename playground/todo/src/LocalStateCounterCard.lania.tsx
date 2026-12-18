@@ -16,10 +16,13 @@ export default defineComponent(function LocalStateCounterCard() {
         local count: <span>{localCount.value}</span>
       </p>
       <div className="row">
-        <button className="btn" onClick={() => localCount.set((v) => v + 1)}>
+        <button
+          className="btn"
+          onClick={() => (localCount.value = ((v) => v + 1)(localCount.value))}
+        >
           local +1
         </button>
-        <button className="btn" onClick={() => localCount.set(0)}>
+        <button className="btn" onClick={() => (localCount.value = 0)}>
           local reset
         </button>
       </div>
@@ -28,7 +31,7 @@ export default defineComponent(function LocalStateCounterCard() {
         value={localDraft.value}
         onInput={(event: Event) => {
           const target = event.target as HTMLInputElement | null;
-          localDraft.set(target?.value ?? '');
+          localDraft.value = target?.value ?? '';
         }}
       />
     </div>

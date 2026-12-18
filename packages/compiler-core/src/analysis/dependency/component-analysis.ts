@@ -71,8 +71,7 @@ export const analyzeComponentDependencies = (
         return false;
       }
       const callee = parsed.expression;
-      // `createStore()` 已迁出 runtime，这里只保留对旧产物的兼容识别；
-      // 新的原子状态由 `@lania-v/store` 的 `createAtom` 提供，编译器把它当信号处理。
+      // `createStore()` 是 `@lania-v/store` 的深层状态入口，编译器按 store 句柄识别。
       return (
         (ts.isIdentifier(callee) && callee.text === 'createStore') ||
         (ts.isPropertyAccessExpression(callee) &&
@@ -85,14 +84,19 @@ export const analyzeComponentDependencies = (
 
   const collectStoreBindingNames = (): Set<string> => {
     const storeNames = new Set<string>();
-    component.setupBindings.forEach((binding) => {
-      if (binding.kind !== 'field' || !binding.initializer) {
-        return;
-      }
 
-      // `const store = createStore(...)` 直接把返回句柄提升为组件字段。
-      if (isStoreLikeCall(binding.initializer)) {
-        storeNames.add(binding.name);
+    // createStore 返回 signal-like 句柄：既可能落在 setupBindings.field，
+    // 也可能被 SIGNAL_FACTORIES 收进 component.signals。两处都要识别。
+    component.setupBindings.forEach((binding) => {
+      if (binding.kind === 'field' && binding.initializer) {
+        if (isStoreLikeCall(binding.initializer)) {
+          storeNames.add(binding.name);
+        }
+      }
+    });
+    component.signals.forEach((signal) => {
+      if (signal.initializer && isStoreLikeCall(signal.initializer)) {
+        storeNames.add(signal.name);
       }
     });
 

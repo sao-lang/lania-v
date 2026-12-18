@@ -17,11 +17,9 @@ import {
   registerDirective,
   ssrRenderHtmlSlot,
   UseDirectiveSlot,
-} from '@lania-v/runtime';
-import {
-  createSignal,
   setDevEnvironmentOverride,
-} from '@lania-v/runtime/reactivity';
+} from '@lania-v/runtime';
+import { createSignal } from '@lania-v/runtime/reactivity';
 
 describe('runtime directives', () => {
   it('warns in dev mode when a named use directive is missing', () => {
@@ -199,7 +197,14 @@ describe('runtime directives', () => {
         'debounceMs:120',
       ]);
 
-      slot.write({ source: { get: () => '', set: target.set } });
+      slot.write({
+        source: {
+          get: () => '',
+          set: (next: unknown) => {
+            target.value = String(next);
+          },
+        },
+      });
       input.value = 'typed';
       input.dispatchEvent(new Event('input'));
 
@@ -250,7 +255,7 @@ describe('runtime directives', () => {
     slot.write(draft);
     expect(input.value).toBe('hello');
 
-    draft.set('');
+    draft.value = '';
     slot.write(draft);
     expect(input.value).toBe('');
     slot.destroy();

@@ -12,8 +12,8 @@ import { createSignal } from '@lania-v/runtime';
 const count = createSignal(0);
 
 count.value; // 0
-count.set(1); // 1
-count.set((value) => value + 1); // 2
+count.value = 1; // 1
+count.value = count.value + 1; // 2
 ```
 
 读取 `count.value` 时，如果当前存在依赖收集上下文，当前 Signal 会被记录为依赖。
@@ -36,8 +36,8 @@ user.set('profile.city', 'Lyon'); // 只有第二个 effect 重跑
 `set()` 接收值或 updater 函数：
 
 ```ts
-count.set(10);
-count.set((value) => value * 2);
+count.value = 10;
+count.value = count.value * 2;
 ```
 
 如果你要存的值本身就是函数，必须使用 `setValue()`，否则它会被当成 updater：
@@ -46,7 +46,7 @@ count.set((value) => value * 2);
 const handler = createSignal<() => void>(() => {});
 
 handler.setValue(() => console.log('new handler')); // 存储函数本身
-handler.set(() => console.log('updater')); // 用旧值计算新值
+handler.value = () => console.log('updater'); // 换成一个新函数
 ```
 
 ### `peek()`
@@ -165,21 +165,8 @@ const publicCount = readonly(count);
 
 publicCount.value; // 0
 publicCount.peek(); // 0
-// publicCount.set(1) // 类型错误
+// publicCount.value = 1 // 类型错误
 ```
-
-## `createDeferred()`
-
-`createDeferred()` 把高频变更合并为延迟写入：
-
-```ts
-const query = createSignal('');
-const deferredQuery = createDeferred(query, { timeoutMs: 200 });
-
-// query 连续变化时，deferredQuery 只在停止 200ms 后更新一次
-```
-
-适合搜索联想、昂贵的列表过滤等场景。
 
 ## `untrack()`
 
@@ -223,8 +210,8 @@ import {
 
 ```ts
 batch(() => {
-  first.set('Grace');
-  last.set('Hopper');
+  first.value = 'Grace';
+  last.value = 'Hopper';
 });
 // effect 只执行一次，看到的是最终值
 ```
@@ -260,26 +247,9 @@ await defaultScheduler.createTransition(() => {
 
 调度器使用 `MessageChannel` 调度，并在执行时包一层 `batch()`。需要真正的时间分片时，使用 `defaultScheduler.scheduleUnitOfWork()`。
 
-## 低优先级更新：`startTransition()`
-
-```ts
-import { startTransition, useTransition } from '@lania-v/runtime';
-
-startTransition(() => {
-  filter.set(nextFilter);
-  rows.set(nextRows);
-});
-
-// 组件内读取 pending 状态
-const { pending, start } = useTransition();
-pending(); // boolean
-```
-
-`startTransition()` 会把同步写入阶段产生的 Signal 更新调度到 `low` 优先级。批内更新稳定 flush 后，`pending` 自动回落。
-
 ## 作用域与清理
 
-组件内的 Signal 由组件实例托管。组件外创建的 Effect / Memo / Resource 需要显式归属：
+组件内的 Signal 由组件实例托管。组件外创建的 Effect / Memo 需要显式归属：
 
 ```ts
 import { createScope, createEffect, createSignal } from '@lania-v/runtime';
@@ -294,7 +264,7 @@ const scope = createScope(() => {
   return count;
 });
 
-scope.value.set(1);
+scope.value.value = 1;
 scope.dispose(); // 清理 scope 内注册的所有 effect / memo / resource
 ```
 
@@ -326,7 +296,9 @@ export default defineComponent(function Clock() {
   let timer: ReturnType<typeof setInterval> | undefined;
 
   onMount(() => {
-    timer = setInterval(() => now.set(Date.now.value), 1000);
+    timer = setInterval(() => {
+      now.value = Date.now();
+    }, 1000);
   });
 
   onCleanup(() => {

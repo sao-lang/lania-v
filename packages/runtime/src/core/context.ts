@@ -8,6 +8,7 @@
  */
 
 import { createSignal, readonly, type ReadonlySignal } from '../reactivity';
+import { isSignal } from '../reactivity/internal';
 
 export interface Context<T> {
   readonly id: symbol;
@@ -25,13 +26,8 @@ interface ContextRequestDetail<T> {
 
 const CONTEXT_REQUEST_EVENT = 'lania:context-request';
 
-const isSignalLike = <T>(value: unknown): value is ReadonlySignal<T> => {
-  return (
-    typeof value === 'function' &&
-    value !== null &&
-    'updaters' in (value as object)
-  );
-};
+const isSignalLike = <T>(value: unknown): value is ReadonlySignal<T> =>
+  isSignal(value);
 
 const toReadonlySignal = <T>(
   value: ContextValueProvider<T>

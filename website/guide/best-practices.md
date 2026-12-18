@@ -52,16 +52,16 @@ export default defineComponent(function Card(props: CardProps) {
 | -------------- | ------------------------------------------- |
 | 只影响当前组件 | 组件内 `createSignal()`                     |
 | 多个组件共享   | 提升到共同父组件，通过 props / context 传递 |
-| 复杂嵌套对象   | `createAtom()`（`@lania-v/store`）          |
-| 异步数据       | `createResource()`                          |
-| 列表选中态     | `createSelector()`                          |
+| 复杂嵌套对象   | `createStore()`（`@lania-v/store`）         |
+| 异步数据       | `watch` + `fetch`（用户态）                 |
+| 列表选中态     | `createMemo()`                              |
 | 跨页面缓存     | `KeepAlive` 或外部 store                    |
 
-### 不要把所有状态都放进 Atom
+### 不要把所有状态都放进 Store
 
 ```ts
 // 不必要
-const state = createAtom({ count: 0, visible: true });
+const state = createStore({ count: 0, visible: true });
 
 // 更直接
 const count = createSignal(0);
@@ -285,7 +285,7 @@ style={{ width: width() }}          // 会输出 width: 300;，无效
 - 列表 key 是否稳定；
 - 昂贵的派生值是否用 `createMemo()`；
 - 大列表是否使用 `Virtual`；
-- 长任务是否用 `startTransition()` / `defaultScheduler.createTransition()`。
+- 高频写入是否用 `batch()` 合并，长任务是否需要用户态切片。
 
 ### 不要把 Signal 读取放进不必要的循环
 

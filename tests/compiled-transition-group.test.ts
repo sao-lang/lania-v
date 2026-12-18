@@ -77,14 +77,14 @@ export default defineComponent(function Demo() {
     { id: 'c', label: 'C' },
   ]);
   const log = createSignal<string[]>([]);
-  const push = (line: string) => log.set((prev) => [line, ...prev]);
+  const push = (line: string) => log.value = ((prev) => [line, ...prev])(log.value);
   const keyOf = ((item: Item) => item.id) as never;
 
   return (
     <section>
-      <button onClick={() => items.set([...items.value, { id: 'd' + String(items.value.length), label: 'X' }])}>append</button>
-      <button onClick={() => items.set(items.value.slice(1))}>remove</button>
-      <button onClick={() => items.set([...items.value].reverse())}>reverse</button>
+      <button onClick={() => items.value = [...items.value, { id: 'd' + String(items.value.length), label: 'X' }]}>append</button>
+      <button onClick={() => items.value = items.value.slice(1)}>remove</button>
+      <button onClick={() => items.value = [...items.value].reverse()}>reverse</button>
       <TransitionGroup
         keys={items.value.map((item) => item.id)}
         onEnter={(_el: Element, ctx: { key: PropertyKey; phase: string }) => push('enter:' + String(ctx.key))}

@@ -1,7 +1,7 @@
 import { onMount } from '@lania-v/runtime';
 import { createSignal, untrack, watch } from '@lania-v/runtime/reactivity';
 import { Each, When } from '@lania-v/runtime/advanced';
-import { createAtom } from '@lania-v/store';
+import { createStore } from '@lania-v/store';
 import {
   ApiError,
   type ListUsersResult,
@@ -31,7 +31,7 @@ const describeError = (error: unknown): string => {
 };
 
 export default function ProfilePage(props: ProfilePageProps) {
-  const users = createAtom<{ items: UserView[] }>({ items: [] });
+  const users = createStore<{ items: UserView[] }>({ items: [] });
   const keyword = createSignal('');
   const page = createSignal(1);
   const total = createSignal(0);
@@ -66,37 +66,37 @@ export default function ProfilePage(props: ProfilePageProps) {
     pwdConfirm.value.length > 0 && pwdConfirm.value !== pwdNew.value;
 
   const resetPwdForm = () => {
-    pwdOld.set('');
-    pwdNew.set('');
-    pwdConfirm.set('');
-    pwdMessage.set('');
-    pwdError.set('');
+    pwdOld.value = '';
+    pwdNew.value = '';
+    pwdConfirm.value = '';
+    pwdMessage.value = '';
+    pwdError.value = '';
   };
 
   const togglePwdForm = () => {
     const next = !pwdOpen.value;
-    pwdOpen.set(next);
+    pwdOpen.value = next;
     if (!next) resetPwdForm();
   };
 
   const submitPasswordChange = async () => {
     if (!pwdReady() || pwdBusy.value) return;
-    pwdBusy.set(true);
-    pwdMessage.set('');
-    pwdError.set('');
+    pwdBusy.value = true;
+    pwdMessage.value = '';
+    pwdError.value = '';
     try {
       const message = await changePassword({
         oldPassword: pwdOld.value,
         newPassword: pwdNew.value,
       });
-      pwdMessage.set(message);
-      pwdOld.set('');
-      pwdNew.set('');
-      pwdConfirm.set('');
+      pwdMessage.value = message;
+      pwdOld.value = '';
+      pwdNew.value = '';
+      pwdConfirm.value = '';
     } catch (error) {
-      pwdError.set(describeError(error));
+      pwdError.value = describeError(error);
     } finally {
-      pwdBusy.set(false);
+      pwdBusy.value = false;
     }
   };
 
@@ -111,8 +111,8 @@ export default function ProfilePage(props: ProfilePageProps) {
   const loadUsers = async () => {
     const currentPage = read(page);
     const currentKeyword = read(keyword);
-    state.set('loading');
-    errorText.set('');
+    state.value = 'loading';
+    errorText.value = '';
     try {
       const result: ListUsersResult = await listUsers({
         keyword: currentKeyword || undefined,
@@ -120,40 +120,40 @@ export default function ProfilePage(props: ProfilePageProps) {
         size: PAGE_SIZE,
       });
       users.set({ items: result.items });
-      total.set(result.total);
-      state.set('ready');
+      total.value = result.total;
+      state.value = 'ready';
     } catch (error) {
-      errorText.set(describeError(error));
-      state.set('error');
+      errorText.value = describeError(error);
+      state.value = 'error';
     }
   };
 
   const loadAccount = async () => {
-    accountLoading.set(true);
-    accountError.set('');
+    accountLoading.value = true;
+    accountError.value = '';
     try {
       const account = await fetchCurrentAccount();
-      accountName.set(account.username);
-      accountMeta.set(`角色 ${account.role} · ID ${account.id}`);
+      accountName.value = account.username;
+      accountMeta.value = `角色 ${account.role} · ID ${account.id}`;
     } catch (error) {
-      accountError.set(describeError(error));
+      accountError.value = describeError(error);
     } finally {
-      accountLoading.set(false);
+      accountLoading.value = false;
     }
   };
 
   const selectUser = (item: UserView) => {
     // 列表项已是完整用户视图，点选无需再请求详情接口。
-    selectedId.set(item.id);
-    accountName.set(item.name);
-    accountMeta.set(`${item.email} · ${item.age} 岁`);
-    accountError.set('');
+    selectedId.value = item.id;
+    accountName.value = item.name;
+    accountMeta.value = `${item.email} · ${item.age} 岁`;
+    accountError.value = '';
   };
 
   const changePage = (delta: number) => {
     const next = read(page) + delta;
     if (next < 1 || next > totalPages()) return;
-    page.set(next);
+    page.value = next;
   };
 
   // 关键字 / 页码变化时重新拉取；immediate 让首次渲染就发起请求。
@@ -203,8 +203,8 @@ export default function ProfilePage(props: ProfilePageProps) {
                   source: {
                     get: () => pwdOld.value,
                     set: (value) => {
-                      pwdOld.set(String(value ?? ''));
-                      pwdError.set('');
+                      pwdOld.value = String(value ?? '');
+                      pwdError.value = '';
                     },
                   },
                 }}
@@ -217,7 +217,7 @@ export default function ProfilePage(props: ProfilePageProps) {
                 className="toggle"
                 type="button"
                 aria-pressed={pwdVisible.value}
-                onClick={() => pwdVisible.set(!pwdVisible.value)}
+                onClick={() => (pwdVisible.value = !pwdVisible.value)}
               >
                 {pwdVisible.value ? '隐藏' : '显示'}
               </button>
@@ -237,8 +237,8 @@ export default function ProfilePage(props: ProfilePageProps) {
                   source: {
                     get: () => pwdNew.value,
                     set: (value) => {
-                      pwdNew.set(String(value ?? ''));
-                      pwdError.set('');
+                      pwdNew.value = String(value ?? '');
+                      pwdError.value = '';
                     },
                   },
                 }}
@@ -271,8 +271,8 @@ export default function ProfilePage(props: ProfilePageProps) {
                   source: {
                     get: () => pwdConfirm.value,
                     set: (value) => {
-                      pwdConfirm.set(String(value ?? ''));
-                      pwdError.set('');
+                      pwdConfirm.value = String(value ?? '');
+                      pwdError.value = '';
                     },
                   },
                 }}
@@ -338,8 +338,8 @@ export default function ProfilePage(props: ProfilePageProps) {
             source: {
               get: () => keyword.value,
               set: (value) => {
-                keyword.set(String(value ?? ''));
-                page.set(1);
+                keyword.value = String(value ?? '');
+                page.value = 1;
               },
             },
           }}

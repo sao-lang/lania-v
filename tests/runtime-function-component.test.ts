@@ -30,7 +30,6 @@ import {
   useContext,
 } from '@lania-v/runtime';
 import {
-  createDeferred,
   createEffect,
   createMemo,
   createSignal,
@@ -3591,7 +3590,7 @@ describe('function reactive apis', () => {
 
     expect(doubled.value).toBe(2);
 
-    count.set(4);
+    count.value = 4;
     await flushMicrotasks();
 
     expect(doubled.value).toBe(8);
@@ -3608,7 +3607,7 @@ describe('function reactive apis', () => {
       };
     });
 
-    count.set(2);
+    count.value = 2;
     await flushMicrotasks(3);
 
     expect(events).toEqual(['run:0', 'cleanup:2', 'run:2']);
@@ -3629,8 +3628,8 @@ describe('function reactive apis', () => {
       multiEvents.push([current, previous]);
     });
 
-    count.set(3);
-    name.set('b');
+    count.value = 3;
+    name.value = 'b';
     await flushMicrotasks(3);
 
     expect(singleEvents).toEqual([[3, 1]]);
@@ -3640,17 +3639,5 @@ describe('function reactive apis', () => {
         [1, 'a'],
       ],
     ]);
-  });
-
-  it('defers value propagation with createDeferred', async () => {
-    const count = createSignal(1);
-    const deferred = createDeferred(count, { timeoutMs: 10 });
-
-    count.set(5);
-    await flushMicrotasks(3);
-    expect(deferred.value).toBe(1);
-
-    await wait(20);
-    expect(deferred.value).toBe(5);
   });
 });

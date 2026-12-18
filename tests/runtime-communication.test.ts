@@ -41,7 +41,7 @@ const CommunicationChildElement = (() => {
     }
 
     set label(value: unknown) {
-      this._label.set(value == null ? '' : String(value));
+      this._label.value = value == null ? '' : String(value);
     }
 
     get count(): Signal<number> {
@@ -49,7 +49,8 @@ const CommunicationChildElement = (() => {
     }
 
     set count(value: unknown) {
-      this._count.set(typeof value === 'number' ? value : Number(value ?? 0));
+      this._count.value =
+        typeof value === 'number' ? value : Number(value ?? 0);
     }
 
     attributeChangedCallback(
@@ -130,8 +131,8 @@ describe('communication runtime', () => {
     expect(slot.instance?.label.value).toBe('dynamic-a');
     expect(slot.instance?.count.value).toBe(2);
 
-    labelSignal.set('dynamic-b');
-    countSignal.set(3);
+    labelSignal.value = 'dynamic-b';
+    countSignal.value = 3;
     await flushMicrotasks();
 
     expect(slot.instance?.label.value).toBe('dynamic-b');
@@ -170,8 +171,8 @@ describe('communication runtime', () => {
     document.body.appendChild(wrapper);
     await flushMicrotasks();
 
-    child.label.set('ready');
-    child.count.set(7);
+    child.label.value = 'ready';
+    child.count.value = 7;
 
     const eventSlot = new EventSlot(child, 'toggle', 0);
     eventSlot.write((event) => {

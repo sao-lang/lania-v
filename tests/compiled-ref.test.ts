@@ -77,7 +77,7 @@ export default defineComponent(function ElementRef() {
   return (
     <section>
       <input ref={inputRef} value="seed" />
-      <button onClick={() => status.set(inputRef ? inputRef.value : 'missing')}>read</button>
+      <button onClick={() => status.value = inputRef ? inputRef.value : 'missing'}>read</button>
       <button onClick={() => { if (inputRef) { inputRef.value = 'updated'; } }}>write</button>
       <output>{status.value}</output>
     </section>
@@ -116,7 +116,7 @@ export default defineComponent(function LegacyRef() {
   return (
     <section>
       <input ref={inputRef} value="legacy" />
-      <button onClick={() => status.set(inputRef.current?.value ?? 'missing')}>read</button>
+      <button onClick={() => status.value = inputRef.current?.value ?? 'missing'}>read</button>
       <output>{status.value}</output>
     </section>
   );
@@ -150,7 +150,7 @@ export default defineComponent(function Parent() {
   return (
     <section>
       <Child ref={childRef} />
-      <button onClick={() => status.set(childRef ? childRef.focus() : 'missing')}>read</button>
+      <button onClick={() => status.value = childRef ? childRef.focus() : 'missing'}>read</button>
       <output>{status.value}</output>
     </section>
   );

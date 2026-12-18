@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest';
 import {
   createSignal,
   watch,
-  type Scheduler,
   type WatchStopHandle,
 } from '@lania-v/runtime/reactivity';
+import { type Scheduler } from '@lania-v/runtime/internal';
 
 const flush = async (times = 3): Promise<void> => {
   for (let index = 0; index < times; index += 1) {
@@ -28,7 +28,7 @@ describe('watch options', () => {
 
     expect(events).toEqual([[1, undefined]]);
 
-    count.set(2);
+    count.value = 2;
     await flush();
     expect(events).toEqual([
       [1, undefined],
@@ -46,51 +46,9 @@ describe('watch options', () => {
 
     expect(events).toEqual([]);
 
-    count.set(2);
+    count.value = 2;
     await flush();
     expect(events).toEqual([2]);
-  });
-
-  it('skips callbacks when the deep snapshot is unchanged', async () => {
-    const form = createSignal({ user: { name: 'Ada' } });
-    const events: Array<{ name: string }> = [];
-
-    watch(
-      form,
-      (current, previous) => {
-        events.push({ name: `${previous?.user.name}->${current.user.name}` });
-      },
-      { deep: true }
-    );
-
-    // 内容相同的新对象不触发回调。
-    form.set({ user: { name: 'Ada' } });
-    await flush();
-    expect(events).toEqual([]);
-
-    form.set({ user: { name: 'Grace' } });
-    await flush();
-    expect(events).toEqual([{ name: 'Ada->Grace' }]);
-  });
-
-  it('keeps previous snapshots for deeply nested values', async () => {
-    const state = createSignal({ user: { name: 'Ada' } });
-    const snapshots: string[] = [];
-
-    watch(
-      state,
-      (_current, previous) => {
-        snapshots.push(previous?.user.name ?? '(none)');
-      },
-      { deep: true }
-    );
-
-    state.set({ user: { name: 'Grace' } });
-    await flush();
-    state.set({ user: { name: 'Lin' } });
-    await flush();
-
-    expect(snapshots).toEqual(['Ada', 'Grace']);
   });
 
   it('accepts a scheduler as the fourth argument', async () => {
@@ -113,7 +71,7 @@ describe('watch options', () => {
       scheduler
     );
 
-    count.set(1);
+    count.value = 1;
     await flush();
 
     expect(scheduled).toEqual(['value:0', 'effect', 'value:1']);

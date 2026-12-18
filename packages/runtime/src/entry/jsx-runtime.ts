@@ -15,6 +15,7 @@
  * - 末尾的 `jsx()` 分发负责把“原生标签 / 编译产物组件 / 普通函数组件”送进各自路径。
  */
 import { DOM_EVENT_NAMES, withEventModifiers } from '../component/events';
+import { isSignal } from '../reactivity/internal';
 import type { EventModifier } from '../component/events';
 import {
   attachFunctionComponentBindingMetadata,
@@ -69,13 +70,7 @@ export type JsxElement = LaniaJsxElement;
 type JsxChild = JsxElement | readonly JsxElement[];
 
 type WritableSignalLike<T = unknown> =
-  | ((() => T) & {
-      set(value: T | ((previous: T) => T)): unknown;
-    })
-  | {
-      readonly value: T;
-      set(value: T | ((previous: T) => T)): unknown;
-    };
+  ((() => T) & { set(value: T): unknown }) | { value: T };
 
 /**
  * 统一可读写数据源：既接受可调用句柄 `() => T`，也接受
@@ -94,17 +89,14 @@ const readWritableSource = (
     return { get: () => callable(), set: (next) => callable.set(next) };
   }
 
-  if (
-    value !== null &&
-    typeof value === 'object' &&
-    'value' in value &&
-    typeof (value as { set?: unknown }).set === 'function'
-  ) {
-    const holder = value as {
-      readonly value: unknown;
-      set: (next: unknown) => unknown;
+  if (isSignal(value)) {
+    const holder = value as { value: unknown };
+    return {
+      get: () => holder.value,
+      set: (next) => {
+        holder.value = next;
+      },
     };
-    return { get: () => holder.value, set: (next) => holder.set(next) };
   }
 
   return null;

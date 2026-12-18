@@ -1,11 +1,26 @@
 /**
  * `@lania-v/runtime/reactivity` 公共入口。
  *
- * 响应式核心随 runtime 一起分发，但不从 runtime 一级入口导出，
- * 需要显式按此路径引入：
- *
- * ```ts
- * import { createSignal, createEffect } from '@lania-v/runtime/reactivity';
- * ```
+ * 只暴露用户原语；编译器契约与运行时集成走 `@lania-v/runtime/internal`。
  */
-export * from '../reactivity';
+export { batch, tick } from '../reactivity/scheduler';
+export { onCleanup } from '../reactivity/owner';
+export {
+  createEffect,
+  createMemo,
+  createSignal,
+  isSignal,
+  readonly,
+  untrack,
+  watch,
+  type ComputedAccessor,
+  type EffectCallback,
+  type EffectCleanup,
+  type ReadonlySignal,
+  type Signal,
+  type SignalSource,
+  type WatchCallback,
+  type WatchOptions,
+  type WatchSource,
+  type WatchStopHandle,
+} from '../reactivity/signal';

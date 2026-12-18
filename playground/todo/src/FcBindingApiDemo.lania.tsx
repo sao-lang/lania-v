@@ -190,7 +190,9 @@ export default defineComponent(function FcBindingApiDemo() {
   const submitLog = createSignal<string[]>([]);
 
   const pushSubmitLog = (label: string) => {
-    submitLog.set((previous) => [label, ...previous].slice(0, 6));
+    submitLog.value = ((previous) => [label, ...previous].slice(0, 6))(
+      submitLog.value
+    );
   };
 
   const buildSlotObject = () => {
@@ -236,25 +238,28 @@ export default defineComponent(function FcBindingApiDemo() {
           <div className="row">
             <button
               className="btn"
-              onClick={() => collapsed.set((value) => !value)}
+              onClick={() =>
+                (collapsed.value = ((value) => !value)(collapsed.value))
+              }
             >
               collapsed: {String(collapsed.value)}
             </button>
             <button
               className="btn"
               onClick={() =>
-                panelTitle.set((value) =>
+                (panelTitle.value = ((value) =>
                   value === 'FC Binding Panel'
                     ? 'Panel Title Updated'
-                    : 'FC Binding Panel'
-                )
+                    : 'FC Binding Panel')(panelTitle.value))
               }
             >
               toggle title
             </button>
             <button
               className="btn"
-              onClick={() => footerEnabled.set((value) => !value)}
+              onClick={() =>
+                (footerEnabled.value = ((value) => !value)(footerEnabled.value))
+              }
             >
               footer slot: {String(footerEnabled.value)}
             </button>
@@ -287,7 +292,7 @@ export default defineComponent(function FcBindingApiDemo() {
             collapsed={collapsed.value}
             status={footerEnabled.value ? 'footer-ready' : 'footer-hidden'}
             onToggle={() => {
-              collapsed.set((value) => !value);
+              collapsed.value = ((value) => !value)(collapsed.value);
               pushSubmitLog('toggle from bindHandlers');
             }}
             onSubmit={(id: string) => {

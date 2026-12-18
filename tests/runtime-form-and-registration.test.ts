@@ -7,8 +7,8 @@ import {
   createComponentElement,
   css,
   useFormValue,
+  setDevEnvironmentOverride,
 } from '@lania-v/runtime';
-import { setDevEnvironmentOverride } from '@lania-v/runtime/reactivity';
 
 afterEach(() => {
   setDevEnvironmentOverride(null);

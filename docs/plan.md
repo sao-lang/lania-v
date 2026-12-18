@@ -626,11 +626,9 @@
 
 ### 14.3 数据与异步 API
 
-- [x] 支持 `createStore`（已迁出：由 `@lania-v/store` 的 `createAtom` 承接）
+- [x] 支持 `createStore`（`@lania-v/store`：深层响应式状态 + 路径订阅）
 - [x] 新增 `packages/store`（`@lania-v/store`）：原子化状态、派生、动作、原子族、作用域快照与中间件
 - [x] 深层响应式
-- [x] 支持 `createResource`
-- [x] 支持 `createDeferred`
 - [x] 支持 `lazy`
 - [x] 支持 `createRoot`
 
@@ -946,8 +944,6 @@
 
 ### 23.2 运行时原语
 
-- [x] `createSelector()`
-- [x] `startTransition()` / `useTransition()` / `transitionPending`
 - [x] `produce()`
 - [x] `createScope()` / `getOwner()` / `runWithOwner()`
 - [x] `createUniqueId()`

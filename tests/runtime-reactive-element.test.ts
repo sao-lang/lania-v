@@ -91,7 +91,7 @@ describe('ReactiveElement', () => {
 
     expect(element.shadowRoot?.textContent).toBe('0');
 
-    element.count.set(3);
+    element.count.value = 3;
     await flushMicrotasks();
 
     expect(element.shadowRoot?.textContent).toBe('3');
@@ -116,7 +116,7 @@ describe('ReactiveElement', () => {
     await flushMicrotasks();
     document.body.removeChild(element);
 
-    element.count.set(7);
+    element.count.value = 7;
     await flushMicrotasks();
 
     expect(element.shadowRoot?.textContent).toBe('0');
@@ -146,7 +146,7 @@ describe('ReactiveElement', () => {
 
     document.body.appendChild(element);
     await flushMicrotasks();
-    element.active.set(true);
+    element.active.value = true;
     await flushMicrotasks();
 
     expect(

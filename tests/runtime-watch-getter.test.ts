@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { createSignal, watch } from '@lania-v/runtime/reactivity';
-import { createAtom } from '@lania-v/store';
+import { createStore } from '@lania-v/store';
 
 const flush = async (times = 3): Promise<void> => {
   for (let index = 0; index < times; index += 1) {
@@ -21,13 +21,13 @@ describe('watch getter sources', () => {
       }
     );
 
-    count.set(1);
+    count.value = 1;
     await flush();
     expect(events).toEqual([[1, 0]]);
   });
 
   it('subscribes to a single store path without firing on sibling fields', async () => {
-    const form = createAtom({ status: 'idle', account: '' });
+    const form = createStore({ status: 'idle', account: '' });
     const events: string[] = [];
 
     watch(
@@ -52,7 +52,7 @@ describe('watch getter sources', () => {
   });
 
   it('tracks a whole store object when the getter returns it', async () => {
-    const form = createAtom({ status: 'idle', account: '' });
+    const form = createStore({ status: 'idle', account: '' });
     const seen: Array<{ status: string; account: string }> = [];
 
     watch(
@@ -88,20 +88,20 @@ describe('watch getter sources', () => {
     );
 
     // 初始走 left 分支，改 right 不应触发。
-    right.set('R2');
+    right.value = 'R2';
     await flush();
     expect(events).toEqual([]);
 
-    flag.set(false);
+    flag.value = false;
     await flush();
     expect(events).toEqual(['R2']);
 
     // 切到 right 分支后，left 的变化不再触发，right 的才触发。
-    left.set('L2');
+    left.value = 'L2';
     await flush();
     expect(events).toEqual(['R2']);
 
-    right.set('R3');
+    right.value = 'R3';
     await flush();
     expect(events).toEqual(['R2', 'R3']);
   });
@@ -117,11 +117,11 @@ describe('watch getter sources', () => {
       }
     );
 
-    count.set(1);
+    count.value = 1;
     await flush();
     stop();
 
-    count.set(2);
+    count.value = 2;
     await flush();
     expect(events).toEqual([1]);
   });

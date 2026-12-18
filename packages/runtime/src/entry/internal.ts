@@ -37,21 +37,57 @@ export {
   withDomHost,
 } from '../component/host/function-component';
 
-// 编译器产物用它把 atom 的精确订阅直接挂到 updater 的 deps 上。
-// atom 本身是 Signal 形态（`value` getter + `updaters`），这里只做结构校验，
-// 因此不需要反向依赖 `@lania-v/store`。
-export const getAtomDependency = (
-  atom: unknown
-): { readonly value: unknown; updaters: Set<() => void> } => {
-  if (
-    atom === null ||
-    (typeof atom !== 'object' && typeof atom !== 'function') ||
-    !('updaters' in (atom as object))
-  ) {
-    throw new TypeError(
-      'getAtomDependency() expects an atom created by @lania-v/store.'
-    );
-  }
+// 响应式内部能力：编译器产物与 store 集成层使用，不属于用户 API。
+export {
+  createComputedAccessor,
+  createSignal,
+  createMemo,
+  createEffect,
+  watch,
+  getSignalDebugId,
+  getSignalUpdaters,
+  isSignal,
+  isTracking,
+  linkTrackedSignals,
+  trackSignals,
+  untrack,
+  writeSignal,
+  SIGNAL_COMMIT,
+  SIGNAL_DEBUG_ID,
+  SIGNAL_UPDATERS,
+  applyPathValue,
+  createPathView,
+  freezeDeep,
+  readPathValue,
+  batch,
+  defaultScheduler,
+  Scheduler,
+  getSignalPriority,
+  HIGH,
+  IMMEDIATE,
+  IDLE,
+  LOW,
+  NORMAL,
+  schedule,
+  scheduleEffect,
+  scheduleLifecycle,
+  scheduleSignal,
+  type ComputedAccessor,
+  type Job,
+  type JobPriority,
+  type PathViewRuntime,
+  type ReadonlySignal,
+  type SchedulerPriority,
+  type Signal,
+  type SignalSource,
+} from '../reactivity/internal';
 
-  return atom as { readonly value: unknown; updaters: Set<() => void> };
-};
+export {
+  createScope,
+  getOwner,
+  onCleanup,
+  onOwnerCleanup,
+  runWithOwner,
+  type Owner,
+  type Scope,
+} from '../reactivity/owner';

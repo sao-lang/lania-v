@@ -240,12 +240,11 @@ useFormValidity(() =>
 
 除响应式工厂外，函数体顶层的本地声明都会提升为实例字段，模板里的裸引用会改写成 `this.<name>`：
 
-| 源码                                         | 编译后                                                                                      |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `const count = createAtom(0)`                | `count = createAtom(0)`，引用变为 `this.count`                                              |
-| `const { pending, start } = useTransition()` | 临时字段 `__setup_object_0 = useTransition()`，`pending = this.__setup_object_0["pending"]` |
-| `const { a: alias, ...rest } = source`       | `alias` / `rest` 各自成为实例字段，`source` 只求值一次                                      |
-| `const [first, second] = pair()`             | `__setup_tuple_0 = pair()`，元素按索引取字段                                                |
+| 源码                                   | 编译后                                                 |
+| -------------------------------------- | ------------------------------------------------------ |
+| `const count = createStore(0)`         | `count = createStore(0)`，引用变为 `this.count`        |
+| `const { a: alias, ...rest } = source` | `alias` / `rest` 各自成为实例字段，`source` 只求值一次 |
+| `const [first, second] = pair()`       | `__setup_tuple_0 = pair()`，元素按索引取字段           |
 
 注意：
 

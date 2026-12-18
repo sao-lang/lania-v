@@ -6,6 +6,7 @@ import {
 import { isComponentHmrEnabled } from '../../dev/hmr';
 import type { PropOptionsMap } from './prop-options';
 import type { Signal } from '../../reactivity';
+import { getSignalUpdaters, isSignal } from '../../reactivity/internal';
 import { HIGH, defaultScheduler, type Scheduler } from '../../reactivity';
 import { SlotTable } from '../../dom/slot-table';
 import {
@@ -569,7 +570,7 @@ export abstract class ReactiveElement extends ReactiveElementBase {
     this._trackedSignals.add(signal);
 
     if (this._isConnectedFlag) {
-      signal.updaters.add(this._requestUpdateJob);
+      getSignalUpdaters(signal).add(this._requestUpdateJob);
     }
   }
 
@@ -670,21 +671,7 @@ export abstract class ReactiveElement extends ReactiveElementBase {
 
     for (const key of Object.keys(this)) {
       const value = (this as unknown as Record<string, unknown>)[key];
-      if (
-        value != null &&
-        typeof value === 'object' &&
-        typeof (value as { set?: unknown }).set === 'function' &&
-        (() => {
-          const updaters = (value as { updaters?: unknown }).updaters as
-            { add?: unknown; delete?: unknown } | undefined;
-          // Signal.updaters is a Set-like CompactJobSet at runtime, so use duck typing.
-          return (
-            updaters != null &&
-            typeof updaters.add === 'function' &&
-            typeof updaters.delete === 'function'
-          );
-        })()
-      ) {
+      if (isSignal(value)) {
         const signal = value as Signal<any>;
         if (driven.has(signal)) {
           continue;
@@ -697,7 +684,7 @@ export abstract class ReactiveElement extends ReactiveElementBase {
   private _bindTrackedSignals(): void {
     // tracked signals：signal.set -> schedule update（组件级）
     for (const signal of this._trackedSignals) {
-      signal.updaters.add(this._requestUpdateJob);
+      getSignalUpdaters(signal).add(this._requestUpdateJob);
     }
 
     // runtime updater：内部通常会把 job 绑定到 deps 上
@@ -708,7 +695,7 @@ export abstract class ReactiveElement extends ReactiveElementBase {
 
   private _unbindTrackedSignals(): void {
     for (const signal of this._trackedSignals) {
-      signal.updaters.delete(this._requestUpdateJob);
+      getSignalUpdaters(signal).delete(this._requestUpdateJob);
     }
 
     for (const updater of this._runtimeUpdaters) {

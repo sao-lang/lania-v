@@ -1,12 +1,10 @@
 /**
- * 中间件。
+ * Store 中间件。
  *
- * 设计原则：中间件都是**纯函数包装**，不改变 atom 的读写语义，
- * 只是在 `set` 前后插入一条链路，因此可以任意组合。
+ * 设计原则：中间件只包一层读写链路，不改变 Store 的读写语义。
  */
 import { batch, watch } from '@lania-v/runtime/reactivity';
-import type { Atom } from './atom';
-import { bindStore, getStore, type StoreSnapshot } from './store';
+import type { Store } from './store';
 
 export interface PersistOptions<T> {
   /** 存储 key。 */
@@ -39,23 +37,19 @@ const resolveStorage = (storage?: StorageLike): StorageLike | null => {
  * 持久化中间件。
  *
  * ```ts
- * const settings = persist(createAtom({ theme: 'dark' }), {
+ * const settings = persist(createStore({ theme: 'dark' }), {
  *   key: 'app.settings',
  * });
  * ```
- *
- * - 创建时同步读取一次并写入 atom；
- * - 后续每次写入回写到 storage；
- * - 存储不可用（SSR、隐私模式）时自动降级为纯内存 atom。
  */
 export const persist = <T>(
-  atom: Atom<T>,
+  store: Store<T>,
   options: PersistOptions<T>
-): Atom<T> => {
+): Store<T> => {
   const storage = resolveStorage(options.storage);
 
   if (!storage) {
-    return atom;
+    return store;
   }
 
   try {
@@ -64,24 +58,24 @@ export const persist = <T>(
     if (raw !== null) {
       const parsed = JSON.parse(raw) as unknown;
       const next = options.merge
-        ? options.merge(parsed, atom.peek())
+        ? options.merge(parsed, store.peek())
         : (parsed as T);
-      atom.set(next);
+      store.value = next;
     }
   } catch {
-    // 反序列化失败时保留初始值，不让存储问题阻断应用启动。
+    // 反序列化失败时保留初始值。
   }
 
-  watch(atom, (current) => {
+  watch(store, (current) => {
     try {
       const payload = options.pick ? options.pick(current) : current;
       storage.setItem(options.key, JSON.stringify(payload));
     } catch {
-      // 写入失败（配额/循环引用）时保持内存状态可用。
+      // 写入失败时保持内存状态可用。
     }
   });
 
-  return atom;
+  return store;
 };
 
 export interface HistoryOptions {
@@ -97,13 +91,9 @@ export interface HistoryControls {
   clear(): void;
 }
 
-/**
- * 历史记录中间件：为单个 atom 记录快照，支持 undo / redo。
- *
- * 只记录 `set` 产生的状态，因此派生值不会被重复存储。
- */
+/** 历史记录中间件：记录 store 的整体快照，支持 undo / redo。 */
 export const withHistory = <T>(
-  atom: Atom<T>,
+  store: Store<T>,
   options: HistoryOptions = {}
 ): HistoryControls => {
   const limit = options.limit ?? 50;
@@ -111,7 +101,7 @@ export const withHistory = <T>(
   const future: T[] = [];
   let applying = false;
 
-  watch(atom, (current) => {
+  watch(store, (current) => {
     if (applying) {
       return;
     }
@@ -129,7 +119,9 @@ export const withHistory = <T>(
     applying = true;
 
     try {
-      batch(() => atom.set(value));
+      batch(() => {
+        store.value = value;
+      });
     } finally {
       applying = false;
     }
@@ -149,7 +141,7 @@ export const withHistory = <T>(
         return;
       }
 
-      future.push(atom.peek());
+      future.push(store.peek());
       restore(previous);
     },
     redo(): void {
@@ -159,7 +151,7 @@ export const withHistory = <T>(
         return;
       }
 
-      past.push(atom.peek());
+      past.push(store.peek());
       restore(next);
     },
     clear(): void {
@@ -178,22 +170,18 @@ export interface DevtoolsOptions {
 
 export interface DevtoolsHooks {
   /** 监听 store 快照变化；返回停止函数。 */
-  subscribe(
-    listener: (snapshot: StoreSnapshot, label: string) => void
-  ): () => void;
+  subscribe(listener: (snapshot: unknown, label: string) => void): () => void;
   /** 主动拍一张快照。 */
-  snapshot(label?: string): StoreSnapshot;
+  snapshot(label?: string): unknown;
 }
 
-/**
- * Devtools 中间件：把写入事件投递到全局 hook 上。
- *
- * 只在 `__DEV__` / `NODE_ENV !== 'production'` 下生效，生产环境返回空实现。
- */
-export const withDevtools = (options: DevtoolsOptions = {}): DevtoolsHooks => {
+/** Devtools 中间件：把写入事件投递到全局 hook 上。 */
+export const withDevtools = <T>(
+  store: Store<T>,
+  options: DevtoolsOptions = {}
+): DevtoolsHooks => {
   const name = options.name ?? 'lania-store';
-  const listeners = new Set<(snapshot: StoreSnapshot, label: string) => void>();
-  const store = getStore();
+  const listeners = new Set<(snapshot: unknown, label: string) => void>();
   const enabled = isDevEnvironment();
 
   const emit = (label: string): void => {
@@ -248,7 +236,3 @@ const isDevEnvironment = (): boolean => {
 
   return nodeEnv !== 'production';
 };
-
-/** 便捷：在指定 store 内执行一次快照读取。 */
-export const snapshotIn = (run: () => StoreSnapshot): StoreSnapshot =>
-  bindStore(run)();

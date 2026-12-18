@@ -15,6 +15,7 @@
  * - keepalive 保活、动态指令定义和旧格式兼容也都在这一层被吸收。
  */
 import { type EventModifier } from '../../../component/events';
+import { isSignal } from '../../../reactivity/internal';
 import {
   applyBoundValue,
   createModelEventHandler,
@@ -374,21 +375,15 @@ export class ModelBindingSlot implements Slot<unknown> {
       };
     }
 
-    // `createSignal()` 返回 `{ value, set }` 对象，语义同样可读写。
-    if (
-      value !== null &&
-      typeof value === 'object' &&
-      'value' in value &&
-      typeof (value as { set?: unknown }).set === 'function'
-    ) {
-      const holder = value as {
-        readonly value: unknown;
-        set: (next: unknown) => unknown;
-      };
+    // signal-like：值语义由 `value` 读写承接。
+    if (isSignal(value)) {
+      const holder = value as { value: unknown };
       const eventName = this.resolveEventName(this.name, this.modifiers);
       return {
         get: () => holder.value,
-        set: (next) => holder.set(next),
+        set: (next) => {
+          holder.value = next;
+        },
         prop: this.name,
         modifiers: this.modifiers,
         debounceMs: parseModelDebounceModifier(this.modifiers),
@@ -412,38 +407,21 @@ export class ModelBindingSlot implements Slot<unknown> {
       parseModelDebounceModifier(mergedModifiers);
     const eventName = this.resolveEventName(prop, mergedModifiers);
 
-    if (
-      'target' in binding &&
-      typeof binding.target === 'function' &&
-      'set' in binding.target
-    ) {
-      return {
-        get: binding.target,
-        set: binding.target.set,
-        prop,
-        modifiers: mergedModifiers,
-        debounceMs,
-        eventName,
-      };
-    }
-
-    // `createSignal()` 返回 `{ value, set }` 对象而不是可调用函数，
-    // 但语义上同样是「可读可写的 target」，因此这里一并接受。
+    // signal 是 `{ get value, set value, peek }` 对象，按 value 读写。
     if (
       'target' in binding &&
       binding.target !== null &&
       typeof binding.target === 'object' &&
       'value' in binding.target &&
-      typeof (binding.target as { set?: unknown }).set === 'function'
+      typeof (binding.target as { peek?: unknown }).peek === 'function'
     ) {
-      const holder = binding.target as {
-        readonly value: unknown;
-        set: (next: unknown) => unknown;
-      };
+      const holder = binding.target as { value: unknown };
 
       return {
         get: () => holder.value,
-        set: (next) => holder.set(next),
+        set: (next) => {
+          holder.value = next;
+        },
         prop,
         modifiers: mergedModifiers,
         debounceMs,

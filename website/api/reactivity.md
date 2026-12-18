@@ -130,17 +130,13 @@ scheduler.scheduleSignal(updater, getSignalPriority());
 
 - 同一个 Signal 的多个订阅者会被合并调度；
 - 优先级由当前 `getSignalPriority()` 决定；
-- `startTransition()` 期间写入会落到 `low` 优先级。
 
 ### `Signal<T>`
 
 ```ts
-type Signal<T> = (() => T) & {
-  updaters: Set<Job>;
-  peek: () => T;
-  set: SignalSetter<T>;
-  debugId: number;
-  setValue: (value: T) => T;
+type Signal<T> = {
+  value: T; // 读建立依赖，写触发通知
+  peek: () => T; // 不建立依赖的读取
 };
 
 type SignalSetter<T> = (value: T | ((prev: T) => T)) => T;
@@ -164,7 +160,7 @@ type ReadonlySignal<T> = (() => T) & {
 };
 ```
 
-`createMemo()`、`createResource()`、`readonly()` 都返回这种形态。
+`createMemo()`、`readonly()` 都返回这种形态。
 
 ### `readonly()`
 
@@ -461,32 +457,6 @@ createEffect(() => {
 - `current` 会订阅；
 - `snapshot` 不会订阅。
 
-### `createDeferred()`
-
-```ts
-createDeferred<T>(
-  source: SignalSource<T>,
-  options?: { timeoutMs?: number },
-  scheduler?: Scheduler
-): ReadonlySignal<T>
-```
-
-把连续变更合并为延迟写入：
-
-```ts
-const query = createSignal('');
-const deferredQuery = createDeferred(query, { timeoutMs: 200 });
-```
-
-行为：
-
-1. 监听 `source`；
-2. 每次变化都清除上一个定时器；
-3. 在 `timeoutMs` 后写入最新值；
-4. 返回只读 Signal。
-
-适合搜索框、昂贵过滤等“只需要最终值”的场景。
-
 ## Scheduler
 
 ### 设计目标
@@ -599,356 +569,11 @@ await tick();
 `tick()` 不等待 `setTimeout`、动画、网络请求或 transition 的 unit-of-work。
 :::
 
-### `defaultScheduler.createTransition()`
+## 状态管理
 
-```ts
-await defaultScheduler.createTransition(() => {
-  renderLargeList();
-});
-```
+深层对象与按路径订阅由 `@lania-v/store` 的 `createStore()` 提供；派生值用 `createMemo()`，批量写入用 `batch()`。异步数据、延迟值与低优先级调度不是框架原语，用 `watch` + 用户态代码表达。
 
-把一段同步工作放进低优先级队列：
-
-- 使用 `MessageChannel` 调度；
-- 执行时包在 `batch()` 中，期间的 Signal 写入合并成一次 flush；
-- 适合把重活延后，避免阻塞当前交互。
-
-需要真正的时间分片时，使用 `defaultScheduler.scheduleUnitOfWork()`，并让 `run()` 在未完成时返回 `false`。
-
-### `createDoubleBufferState()`
-
-```ts
-const buffer = createDoubleBufferState({ x: 0 });
-
-buffer.update((current) => ({ ...current, x: 1 }));
-buffer.pending; // { x: 1 }
-buffer.current; // { x: 0 }
-buffer.commit();
-buffer.current; // { x: 1 }
-```
-
-用于“先暂存多次更新，再一次性提交”的场景。
-
-### `withSignalPriority()`
-
-```ts
-withSignalPriority('low', () => {
-  rows.set(nextRows);
-});
-```
-
-在同步执行期间临时覆盖 Signal 的默认优先级。`startTransition()` 内部就是它。
-
-### `scheduleIdle()`
-
-```ts
-scheduleIdle(() => {
-  // 浏览器空闲时执行
-});
-```
-
-优先使用 `requestIdleCallback`，不支持时退回 `idle` 队列。
-
-## Transition 状态
-
-### `startTransition()`
-
-```ts
-startTransition<T>(run: () => T): T
-```
-
-```ts
-startTransition(() => {
-  query.set(nextQuery);
-  rows.set(nextRows);
-});
-```
-
-- 同步执行 `run()`；
-- 批内 Signal 写入使用 `low` 优先级；
-- 通过 `useTransition().pending` 暴露 pending 状态；
-- 不影响依赖模型，也不引入新的渲染阶段。
-
-### `useTransition()`
-
-```ts
-const { pending, start } = useTransition();
-
-start(() => {
-  filter.set(nextFilter);
-});
-
-pending(); // boolean
-```
-
-`pending` 是全局标志：多个 transition 同时存在时使用计数管理，最后一个结束后回落。
-
-## 原子状态（`@lania-v/store`）
-
-### 为什么需要 atom
-
-多个 Signal 适合平铺状态，但嵌套对象会出现两个问题：
-
-1. 修改深层字段需要手动展开；
-2. 读取任意字段都可能订阅整个对象。
-
-`@lania-v/store` 的 `createAtom()` 用「原子 + 路径 + 版本 Signal」解决：
-
-- atom 本身是稳定的身份对象，可以组合派生与动作；
-- 读取 `atom.value.user.name` 订阅 `['user', 'name']`；
-- 写入走 `set()`，只通知受影响的路径；
-- 视图按路径缓存且只读，属性赋值会直接抛错。
-
-### `createAtom()`
-
-```ts
-createAtom<T>(initialValue: T, options?: AtomOptions<T>): Atom<T>
-```
-
-```ts
-import { createAtom } from '@lania-v/store';
-
-const state = createAtom({
-  user: { name: 'Ada', age: 36 },
-  list: [] as number[],
-});
-```
-
-#### 读取
-
-```ts
-state.value.user.name;
-state.value.list[0];
-state.value.list.length;
-```
-
-- 读取原始值订阅该路径；
-- 读取嵌套对象返回按路径缓存的只读视图；
-- 任何 `state.value.xxx = ...` 都会抛 `TypeError`。
-
-#### 写入
-
-```ts
-state.set('user.name', 'Grace'); // 点路径
-state.set(['user', 'age'], 37); // 数组路径
-state.set('user', 'age', 38); // 分段路径
-state.set('list', (list) => [...list, 1]); // updater
-```
-
-`set` 返回 atom 自身，因此可以链式调用：
-
-```ts
-state.set('user.name', 'Grace').set('user.age', 40);
-```
-
-路径更新采用不可变策略：复制根容器、复制路径上的每一层、替换目标字段。
-
-```ts
-const before = state.peek();
-state.set('user.name', 'Grace');
-state.peek() !== before; // true
-```
-
-#### `peek()` / `reset()`
-
-```ts
-state.peek(); // 当前原始对象，不建立订阅
-state.reset(); // 回到创建时的初始值
-```
-
-### `createDerivedAtom()`
-
-```ts
-createDerivedAtom<T>(read: () => T): DerivedAtom<T>
-createDerivedAtom<T, Args>(read: () => T, write: (...args: Args) => void): WritableDerivedAtom<T, Args>
-```
-
-```ts
-const price = createAtom(100);
-const count = createAtom(2);
-const total = createDerivedAtom(() => price.value * count.value);
-
-const doubled = createDerivedAtom(
-  () => count.value * 2,
-  (next: number) => count.set(next / 2)
-);
-```
-
-派生 atom 由 `createMemo` 承载缓存，依赖不变时不会重算；写函数执行后会同步刷新派生值。
-
-### `createAction()` / `createAtomFamily()`
-
-```ts
-const addTodo = createAction((text: string) => {
-  todos.set((prev) => [
-    ...prev,
-    { id: crypto.randomUUID(), text, done: false },
-  ]);
-  draft.set('');
-});
-
-const todoOf = createAtomFamily((id: string) =>
-  createDerivedAtom(() => todos.value.find((todo) => todo.id === id) ?? null)
-);
-```
-
-`createAction` 内部使用 `batch()`，多次写入合并成一帧。
-
-### 按路径订阅
-
-```ts
-import { watch } from '@lania-v/runtime';
-
-// 只在 user.name 变化时触发
-watch(
-  () => state.value.user.name,
-  (current, previous) => {
-    console.log(previous, '->', current);
-  }
-);
-```
-
-放进 `createEffect` / `createMemo` 会自动建立依赖。`watch` 的 getter 形式按值比较，写入相同值不触发；需要整体比较时可加 `{ deep: true }`。
-
-### 作用域
-
-```ts
-import { createStore, runWithStore, bindStore } from '@lania-v/store';
-
-const scope = createStore();
-const count = runWithStore(scope, () => createAtom(0, { key: 'count' }));
-
-scope.snapshot(); // { count: 0 }
-scope.hydrate({ count: 5 });
-
-const later = bindStore(() => count.set(6));
-setTimeout(later, 0);
-```
-
-未显式指定作用域时，atom 落在模块级默认 store，因此组件内外写法一致。
-
-::: tip 迁移
-`@lania-v/runtime` 的 `createStore()` / `produce()` 已移除，等价能力见 [状态管理](/guide/state#从-createstore-迁移)。
-:::
-
-## Resource
-
-### `createResource()`
-
-```ts
-createResource<T>(
-  key: Signal<any> | readonly Signal<any>[],
-  fetcher: () => Promise<T>,
-  options?: {
-    initialValue?: T;
-    scheduler?: Scheduler;
-  }
-): [ReadonlySignal<T | undefined>, ResourceControls<T>]
-
-interface ResourceControls<T> {
-  loading: ReadonlySignal<boolean>;
-  error: ReadonlySignal<unknown>;
-  refetch(): Promise<T | undefined>;
-}
-```
-
-```ts
-const userId = createSignal('1');
-
-const [user, { loading, error, refetch }] = createResource(userId, async () => {
-  const response = await fetch(`/api/users/${userId()}`);
-  return response.json();
-});
-```
-
-行为：
-
-1. 创建时立即执行一次 `fetcher()`；
-2. 任一 key Signal 变化后重新执行；
-3. 每次请求递增 `requestId`；
-4. 只有最新请求可以提交结果；
-5. `loading` 在请求开始时置为 `true`，结束时置为 `false`；
-6. `error` 记录最新请求的错误；
-7. `refetch()` 手动重新执行。
-
-#### 为什么需要显式 key
-
-资源层不做自动依赖收集。key 必须显式传入：
-
-```ts
-// 正确
-createResource(userId, fetchUser);
-
-// 错误：普通函数不是 Signal，不会触发重新拉取
-createResource(() => userId(), fetchUser);
-```
-
-在编译组件中，如果 key 来自 prop，先用 `createMemo` 转换成 Signal：
-
-```tsx
-const id = createMemo(() => props.id);
-const [user] = createResource(id, fetchUser);
-```
-
-#### 竞态处理
-
-```ts
-// 请求 A 慢，请求 B 快
-// A 返回时 requestId 已过期，不会覆盖 B 的结果
-```
-
-这是资源层最重要的保证之一。
-
-## Selector
-
-### `createSelector()`
-
-```ts
-createSelector<T, K = T>(
-  source: SignalSource<T>,
-  equals?: (key: K, value: T) => boolean
-): Selector<T, K>
-
-interface Selector<T, K = T> {
-  (key: K): boolean;
-  dispose(): void;
-}
-```
-
-问题场景：
-
-```tsx
-<Each items={items()}>
-  {(item) => <Row selected={selectedId() === item.id} />}
-</Each>
-```
-
-每个 `Row` 都订阅 `selectedId`，一次选中变化会触发整列表。
-
-`createSelector()` 为每个 key 建立独立布尔 Signal：
-
-```ts
-const isSelected = createSelector(selectedId);
-```
-
-只有“该 key 的选中态真的变化”时才更新对应 Signal。
-
-自定义比较：
-
-```ts
-const isCurrent = createSelector(
-  currentUser,
-  (key, value) => key.id === value?.id
-);
-```
-
-释放：
-
-```ts
-isSelected.dispose();
-```
-
-`createSelector` 内部使用一个运行时 `createEffect`，不会被编译器自动改写。在组件中使用时请手动 `dispose()` 或放进 `createScope()`。
+详见 [状态管理](/guide/state)。
 
 ## Owner / Scope
 
@@ -990,11 +615,6 @@ scope.dispose();
 
 - `createEffect()`
 - `createMemo()`
-- `createResource()`
-
-不自动注册的：
-
-- `createSelector()`（需要手动 `dispose()`）
 - `watch()`（需要手动调用停止函数）
 
 ### `getOwner()` / `runWithOwner()`
@@ -1162,7 +782,7 @@ const { value, deps } = trackSignals(() => count() + other());
 
 ## 常见问题
 
-### 为什么 `count.set(1)` 后立刻读 `count()` 是新值？
+### 为什么 `count.value = 1` 后立刻读 `count.value` 是新值？
 
 Signal 内部值同步更新，调度只影响订阅者。
 

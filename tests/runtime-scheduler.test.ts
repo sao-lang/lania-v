@@ -1,16 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  HIGH,
-  LOW,
-  Scheduler,
-  createDoubleBufferState,
-  defaultScheduler,
-  schedule,
-  scheduleIdle,
-  supportsRequestIdleCallback,
-  tick,
-} from '@lania-v/runtime/reactivity';
+import { tick } from '@lania-v/runtime/reactivity';
+import { HIGH, LOW, Scheduler, schedule } from '@lania-v/runtime/internal';
 
 const flushMicrotasks = async (times = 1): Promise<void> => {
   for (let index = 0; index < times; index += 1) {
@@ -123,60 +114,5 @@ describe('Scheduler', () => {
     await tick();
 
     expect(calls).toEqual(['default']);
-  });
-
-  it('supports low-priority transitions', async () => {
-    const calls: string[] = [];
-
-    await defaultScheduler.createTransition(() => {
-      calls.push('transition');
-      return 'done';
-    });
-    await flushMicrotasks();
-
-    expect(calls).toEqual(['transition']);
-  });
-
-  it('supports double-buffer state commit', () => {
-    const state = createDoubleBufferState({ count: 0 });
-
-    state.update((current) => ({
-      count: current.count + 1,
-    }));
-
-    expect(state.current.count).toBe(0);
-    expect(state.pending.count).toBe(1);
-    expect(state.commit().count).toBe(1);
-    expect(state.current.count).toBe(1);
-  });
-
-  it('slices unit of work with message channel scheduling', async () => {
-    const scheduler = new Scheduler();
-    let steps = 0;
-
-    scheduler.scheduleUnitOfWork({
-      run: () => {
-        steps += 1;
-        return steps >= 2;
-      },
-    });
-
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    await new Promise((resolve) => setTimeout(resolve, 0));
-
-    expect(steps).toBe(2);
-  });
-
-  it('exposes requestIdleCallback capability and idle scheduling fallback', async () => {
-    const calls: string[] = [];
-
-    expect(supportsRequestIdleCallback()).toBe(false);
-
-    scheduleIdle(() => {
-      calls.push('idle');
-    });
-    await flushMicrotasks();
-
-    expect(calls).toEqual(['idle']);
   });
 });

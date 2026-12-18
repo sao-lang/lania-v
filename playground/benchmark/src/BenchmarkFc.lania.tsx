@@ -22,7 +22,7 @@ export default defineComponent(function BenchmarkFc() {
   );
 
   const increment = () => {
-    count.set((value) => value + 1);
+    count.value = ((value) => value + 1)(count.value);
   };
 
   const patchMiddle = () => {
@@ -30,13 +30,13 @@ export default defineComponent(function BenchmarkFc() {
     const nextItems = patchBenchItems(items.value, nextVersion);
     const middle = nextItems[BENCH_MIDDLE_ROW_INDEX];
 
-    items.set(nextItems);
-    patchVersion.set(nextVersion);
-    middleSnapshot.set(describeBenchItem(middle));
+    items.value = nextItems;
+    patchVersion.value = nextVersion;
+    middleSnapshot.value = describeBenchItem(middle);
   };
 
   const toggle = () => {
-    toggleVisible.set((value) => !value);
+    toggleVisible.value = ((value) => !value)(toggleVisible.value);
   };
 
   return (

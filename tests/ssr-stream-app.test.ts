@@ -39,7 +39,7 @@ export default defineComponent(function StreamDashboard() {
     <section>
       <h1>Stream Dashboard</h1>
       <Suspense fallback={<p>loading dashboard</p>}>{load()}</Suspense>
-      <button onClick={() => count.set(count.value + 1)}>add</button>
+      <button onClick={() => count.value = count.value + 1}>add</button>
       <p data-count>{count.value}</p>
     </section>
   );

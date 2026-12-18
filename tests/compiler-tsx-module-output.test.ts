@@ -74,11 +74,11 @@ export default defineComponent(function OrderHost() {
 
   it('treats @lania-v/store atoms as signal dependencies', () => {
     const moduleCode = compile(`
-import { createAtom } from '@lania-v/store';
+import { createStore } from '@lania-v/store';
 import { defineComponent } from '@lania-v/runtime';
 
 export default defineComponent(function AtomHost() {
-  const user = createAtom({ name: 'Ada' });
+  const user = createStore({ name: 'Ada' });
   return (
     <button onClick={() => user.set('name', 'Grace')}>
       {user.value.name}
@@ -88,9 +88,9 @@ export default defineComponent(function AtomHost() {
 `);
 
     expect(moduleCode).toContain('@lania-v/store');
-    expect(moduleCode).toContain("this.user.set('name', 'Grace')");
-    // atom 是信号形态，直接作为依赖加入 updater，而不是走 store 路径解析。
-    expect(moduleCode).not.toContain('getAtomDependency(this.user');
+    expect(moduleCode).toContain('this.user');
+    // store 句柄直接加入 updater，不再注入额外的依赖解析函数。
+    expect(moduleCode).not.toContain('__laniaInternal.');
   });
 
   it('tracks unary negation reads as updater dependencies', () => {

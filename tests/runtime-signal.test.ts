@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { Scheduler, batch } from '@lania-v/runtime/reactivity';
+import { batch } from '@lania-v/runtime/reactivity';
+import { Scheduler } from '@lania-v/runtime/internal';
+import { createSignal } from '@lania-v/runtime/reactivity';
 import {
   createComputedAccessor,
-  createSignal,
-} from '@lania-v/runtime/reactivity';
+  getSignalUpdaters,
+} from '@lania-v/runtime/internal';
 
 const flushMicrotasks = async (times = 1): Promise<void> => {
   for (let index = 0; index < times; index += 1) {
@@ -18,11 +20,11 @@ describe('createSignal', () => {
     const signal = createSignal(1, scheduler);
     let calls = 0;
 
-    signal.updaters.add(() => {
+    getSignalUpdaters(signal).add(() => {
       calls += 1;
     });
 
-    signal.set(1);
+    signal.value = 1;
     await flushMicrotasks();
 
     expect(calls).toBe(0);
@@ -36,9 +38,9 @@ describe('createSignal', () => {
       values.push(signal.value);
     };
 
-    signal.updaters.add(job);
-    signal.set(1);
-    signal.set(2);
+    getSignalUpdaters(signal).add(job);
+    signal.value = 1;
+    signal.value = 2;
     await flushMicrotasks();
 
     expect(values).toEqual([2]);
@@ -48,13 +50,13 @@ describe('createSignal', () => {
     const signal = createSignal(0);
     const values: number[] = [];
 
-    signal.updaters.add(() => {
+    getSignalUpdaters(signal).add(() => {
       values.push(signal.value);
     });
 
     batch(() => {
-      signal.set(1);
-      signal.set(2);
+      signal.value = 1;
+      signal.value = 2;
     });
 
     await flushMicrotasks();
@@ -73,17 +75,17 @@ describe('createSignal', () => {
     });
 
     jobs.forEach((job) => {
-      signal.updaters.add(job);
+      getSignalUpdaters(signal).add(job);
     });
-    signal.updaters.delete(jobs[3]!);
-    signal.updaters.delete(jobs[8]!);
-    signal.set(1);
+    getSignalUpdaters(signal).delete(jobs[3]!);
+    getSignalUpdaters(signal).delete(jobs[8]!);
+    signal.value = 1;
     await flushMicrotasks();
 
     expect(calls).toHaveLength(10);
     expect(calls).not.toContain(3);
     expect(calls).not.toContain(8);
-    expect(signal.updaters.size).toBe(10);
+    expect(getSignalUpdaters(signal).size).toBe(10);
   });
 });
 
@@ -96,7 +98,7 @@ describe('createComputedAccessor', () => {
     expect(doubled.value).toBe(2);
     expect(doubled.peek()).toBe(2);
 
-    count.set(3);
+    count.value = 3;
 
     // 编译产物依赖静态注入的订阅，句柄本身不缓存，因此读到的永远是最新值。
     expect(doubled.value).toBe(6);

@@ -59,6 +59,9 @@ export const onOwnerCleanup = (cleanup: () => void): (() => void) => {
   };
 };
 
+/** 用户侧清理注册别名。 */
+export const onCleanup = onOwnerCleanup;
+
 export const createScope = <T>(run: (owner: Owner) => T): Scope<T> => {
   const owner: Owner = {
     parent: getOwner() ?? null,

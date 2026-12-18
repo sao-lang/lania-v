@@ -70,17 +70,15 @@ describe('compiled component runtime integration', () => {
   it('promotes object destructured setup bindings to instance fields', async () => {
     const DestructuredSetup = loadComponent(`
 import { defineComponent } from '@lania-v/runtime';
-import { createSignal, useTransition } from '@lania-v/runtime/reactivity';
+import { createSignal } from '@lania-v/runtime/reactivity';
 
 export default defineComponent(function DestructuredSetup() {
-  const { pending } = useTransition();
   const { label, nested, ...rest } = { label: 'ready', nested: { count: 2 }, extra: 7 };
   const count = createSignal(0);
   return (
     <section>
-      <button onClick={() => count.set((v) => v + 1)}>go</button>
+      <button onClick={() => count.value = ((v) => v + 1)(count.value)}>go</button>
       <p>{label}:{nested.count}:{String(rest.extra)}</p>
-      <p>{pending.value ? 'pending' : 'idle'}</p>
       <p>{count.value}</p>
     </section>
   );
@@ -90,7 +88,6 @@ export default defineComponent(function DestructuredSetup() {
     const element = mountComponent(document.body, DestructuredSetup, {});
     await flush();
     expect(element.shadowRoot?.textContent).toContain('ready:2:7');
-    expect(element.shadowRoot?.textContent).toContain('idle');
 
     element.shadowRoot?.querySelector('button')?.click();
     await flush();
@@ -156,7 +153,7 @@ export default defineComponent(function CardComposable() {
   const count = useCounter();
   return (
     <div>
-      <button onClick={() => count.set(count.value + 1)}>inc</button>
+      <button onClick={() => count.value = count.value + 1}>inc</button>
       <output>{count.value}</output>
     </div>
   );
@@ -175,10 +172,10 @@ export default defineComponent(function CardComposable() {
 
   it('updates compiled atom paths through atom.set', async () => {
     const StoreView = loadComponent(`
-import { createAtom } from '@lania-v/store';
+import { createStore } from '@lania-v/store';
 import { defineComponent } from '@lania-v/runtime';
 export default defineComponent(function StoreView() {
-  const store = createAtom({
+  const store = createStore({
     user: { name: 'Ada' },
     list: [{ title: 'a' }],
   });

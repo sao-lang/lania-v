@@ -35,24 +35,18 @@
 
 ## 运行时
 
-| 能力                       | 说明                                                    | 文档                                                         |
-| -------------------------- | ------------------------------------------------------- | ------------------------------------------------------------ |
-| `createSignal()`           | 最小响应式单元，带等值判断与 updater 订阅表             | [响应式 API](/api/reactivity#signal)                         |
-| `createMemo()`             | 派生值，惰性求值，依赖变化才重算                        | [响应式 API](/api/reactivity#memo)                           |
-| `createEffect()`           | 副作用，由调度器按队列执行                              | [响应式 API](/api/reactivity#effect)                         |
-| `watch()`                  | 监听单个或多个 source，回调拿到新旧值                   | [响应式基础](/guide/reactivity#watch)                        |
-| `readonly()` / `untrack()` | 只读视图与脱轨读取                                      | [响应式基础](/guide/reactivity)                              |
-| `createDeferred()`         | 延迟值，用于把昂贵渲染让给下一帧                        | [响应式基础](/guide/reactivity)                              |
-| Scheduler                  | 分优先级队列、微任务 flush、批处理、`tick()`            | [更新链路](/advanced/update-pipeline)                        |
-| `startTransition()`        | 低优先级更新，可被打断                                  | [响应式基础](/guide/reactivity#低优先级更新-starttransition) |
-| `createAtom()`             | 基于 Signal 的原子状态，支持路径级订阅                  | [状态管理](/guide/state)                                     |
-| `createDerivedAtom()`      | 由其他 atom 派生的只读/可写原子                         | [状态管理](/guide/state)                                     |
-| `createAction()`           | 把一组写入合并成一次提交                                | [状态管理](/guide/state)                                     |
-| `watch()` getter 源        | 按路径观察 atom 变化                                    | [状态管理](/guide/state)                                     |
-| `createSelector()`         | 从列表里选出单个匹配项，避免全量失效                    | [状态管理](/guide/state#createselector)                      |
-| `createResource()`         | 异步数据源，带 pending / error / refetch                | [异步与边界](/guide/async-and-boundaries#createresource)     |
-| Owner / Scope              | 作用域清理，组件卸载时统一释放 effect                   | [响应式 API](/api/reactivity#owner-scope)                    |
-| Context                    | `createContext()` / `provideContext()` / `useContext()` | [上下文](/guide/context)                                     |
+| 能力                       | 说明                                                    | 文档                                      |
+| -------------------------- | ------------------------------------------------------- | ----------------------------------------- |
+| `createSignal()`           | 最小响应式单元，带等值判断与 updater 订阅表             | [响应式 API](/api/reactivity#signal)      |
+| `createMemo()`             | 派生值，惰性求值，依赖变化才重算                        | [响应式 API](/api/reactivity#memo)        |
+| `createEffect()`           | 副作用，由调度器按队列执行                              | [响应式 API](/api/reactivity#effect)      |
+| `watch()`                  | 监听单个或多个 source，回调拿到新旧值                   | [响应式基础](/guide/reactivity#watch)     |
+| `readonly()` / `untrack()` | 只读视图与脱轨读取                                      | [响应式基础](/guide/reactivity)           |
+| Scheduler                  | 分优先级队列、微任务 flush、批处理、`tick()`            | [更新链路](/advanced/update-pipeline)     |
+| `createStore()`            | 深层响应式状态，支持路径级订阅                          | [状态管理](/guide/state)                  |
+| `watch()` getter 源        | 按路径观察 atom 变化                                    | [状态管理](/guide/state)                  |
+| Owner / Scope              | 作用域清理，组件卸载时统一释放 effect                   | [响应式 API](/api/reactivity#owner-scope) |
+| Context                    | `createContext()` / `provideContext()` / `useContext()` | [上下文](/guide/context)                  |
 
 ## 模板与绑定
 

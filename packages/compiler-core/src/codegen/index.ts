@@ -293,8 +293,8 @@ const createPropFields = (
         [
           // 统一通过 signal 更新，保证 prop 变更也能进入既有调度与依赖链路。
           `const previous = this.${backingField}.peek();`,
-          // 事件回调等 prop 本身可能就是函数，不能走会被当成 updater 的 `set`。
-          `this.${backingField}.setValue(value);`,
+          // 事件回调等 prop 本身可能就是函数，用 value 赋值避开 updater 语义。
+          `this.${backingField}.value = value;`,
           // `bindProps()` / `bindHandlers()` 持有的是 props 快照，需要同步写入才能读到最新值。
           `if (this.props) this.props[${JSON.stringify(prop.name)}] = value;`,
           `const __option = ${optionExpression};`,

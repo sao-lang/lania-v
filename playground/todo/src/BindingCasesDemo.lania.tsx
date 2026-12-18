@@ -113,16 +113,15 @@ export default defineComponent(function BindingCasesDemo() {
               value={htmlTitle.value}
               onInput={(event: Event) => {
                 const target = event.target as HTMLInputElement | null;
-                htmlTitle.set(target?.value || 'Raw HTML Preview');
+                htmlTitle.value = target?.value || 'Raw HTML Preview';
               }}
               placeholder="html title"
             />
             <button
               className="btn"
               onClick={() =>
-                htmlTone.set((value) =>
-                  value === 'violet' ? 'emerald' : 'violet'
-                )
+                (htmlTone.value = ((value) =>
+                  value === 'violet' ? 'emerald' : 'violet')(htmlTone.value))
               }
             >
               tone: {htmlTone.value}
@@ -150,22 +149,25 @@ export default defineComponent(function BindingCasesDemo() {
           <div className="row">
             <button
               className="btn"
-              onClick={() => classCompact.set((value) => !value)}
+              onClick={() =>
+                (classCompact.value = ((value) => !value)(classCompact.value))
+              }
             >
               compact: {String(classCompact.value)}
             </button>
             <button
               className="btn"
-              onClick={() => classReady.set((value) => !value)}
+              onClick={() =>
+                (classReady.value = ((value) => !value)(classReady.value))
+              }
             >
               ready: {String(classReady.value)}
             </button>
             <button
               className="btn"
               onClick={() =>
-                classTone.set((value) =>
-                  value === 'violet' ? 'emerald' : 'violet'
-                )
+                (classTone.value = ((value) =>
+                  value === 'violet' ? 'emerald' : 'violet')(classTone.value))
               }
             >
               tone: {classTone.value}
@@ -198,14 +200,18 @@ export default defineComponent(function BindingCasesDemo() {
           <div className="row">
             <button
               className="btn"
-              onClick={() => styleWidth.set((value) => value + 20)}
+              onClick={() =>
+                (styleWidth.value = ((value) => value + 20)(styleWidth.value))
+              }
             >
               width +20
             </button>
             <button
               className="btn"
               onClick={() =>
-                stylePadding.set((value) => (value === 18 ? 12 : 18))
+                (stylePadding.value = ((value) => (value === 18 ? 12 : 18))(
+                  stylePadding.value
+                ))
               }
             >
               padding: {stylePadding.value}
@@ -213,9 +219,8 @@ export default defineComponent(function BindingCasesDemo() {
             <button
               className="btn"
               onClick={() =>
-                styleTone.set((value) =>
-                  value === 'violet' ? 'emerald' : 'violet'
-                )
+                (styleTone.value = ((value) =>
+                  value === 'violet' ? 'emerald' : 'violet')(styleTone.value))
               }
             >
               tone: {styleTone.value}

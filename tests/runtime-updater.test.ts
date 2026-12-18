@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { Scheduler } from '@lania-v/runtime/reactivity';
+import { Scheduler } from '@lania-v/runtime/internal';
 import { createSignal } from '@lania-v/runtime/reactivity';
 import { SlotTable } from '@lania-v/runtime';
 import { IfSlot, TextSlot } from '@lania-v/runtime';
@@ -37,13 +37,13 @@ describe('SimpleUpdater', () => {
 
     updater.deps.add(signal);
     updater.attach();
-    signal.set(5);
+    signal.value = 5;
     await flushMicrotasks();
 
     expect(slot.node.data).toBe('5');
 
     updater.detach();
-    signal.set(9);
+    signal.value = 9;
     await flushMicrotasks();
 
     expect(slot.node.data).toBe('5');
@@ -65,7 +65,7 @@ describe('SimpleUpdater', () => {
 
     updater.deps.add(signal);
     updater.attach();
-    signal.set(2);
+    signal.value = 2;
     await flushMicrotasks();
 
     expect(slot.node.data).toBe('2');
@@ -123,7 +123,7 @@ describe('EffectUpdater', () => {
 
     updater.deps.add(signal);
     updater.attach();
-    signal.set(3);
+    signal.value = 3;
     await flushMicrotasks();
 
     expect(calls).toEqual(['effect:3']);

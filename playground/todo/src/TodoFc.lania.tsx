@@ -30,26 +30,28 @@ const TodoFc = defineComponent(function TodoFc() {
   const addTodo = () => {
     const text = normalizeText(draft());
     if (!text) return;
-    todos.set((prev) =>
-      prev.concat({ id: createTodoId(), text, completed: false })
-    );
-    draft.set('');
+    todos.value = ((prev) =>
+      prev.concat({ id: createTodoId(), text, completed: false }))(todos.value);
+    draft.value = '';
   };
 
   const toggleTodo = (id: string) => {
-    todos.set((prev) =>
+    todos.value = ((prev) =>
       prev.map((item) =>
         item.id === id ? { ...item, completed: !item.completed } : item
-      )
-    );
+      ))(todos.value);
   };
 
   const removeTodo = (id: string) => {
-    todos.set((prev) => prev.filter((item) => item.id !== id));
+    todos.value = ((prev) => prev.filter((item) => item.id !== id))(
+      todos.value
+    );
   };
 
   const clearCompleted = () => {
-    todos.set((prev) => prev.filter((item) => !item.completed));
+    todos.value = ((prev) => prev.filter((item) => !item.completed))(
+      todos.value
+    );
   };
 
   return (
@@ -64,7 +66,7 @@ const TodoFc = defineComponent(function TodoFc() {
           value={draft()}
           onInput={(event) => {
             const target = event.target as HTMLInputElement | null;
-            draft.set(target?.value ?? '');
+            draft.value = target?.value ?? '';
           }}
           onKeyDown={(event) => {
             const keyboardEvent = event as KeyboardEvent;
@@ -83,7 +85,7 @@ const TodoFc = defineComponent(function TodoFc() {
           className="chip"
           aria-pressed={filter() === 'all'}
           onClick={() => {
-            filter.set('all');
+            filter.value = 'all';
           }}
         >
           All
@@ -92,7 +94,7 @@ const TodoFc = defineComponent(function TodoFc() {
           className="chip"
           aria-pressed={filter() === 'active'}
           onClick={() => {
-            filter.set('active');
+            filter.value = 'active';
           }}
         >
           Active
@@ -101,7 +103,7 @@ const TodoFc = defineComponent(function TodoFc() {
           className="chip"
           aria-pressed={filter() === 'completed'}
           onClick={() => {
-            filter.set('completed');
+            filter.value = 'completed';
           }}
         >
           Completed

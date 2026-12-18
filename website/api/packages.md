@@ -69,7 +69,7 @@ import { createSignal, createEffect } from '@lania-v/runtime/reactivity';
 import { When, Each } from '@lania-v/runtime/advanced';
 ```
 
-`createStore` / `produce` 已移除；对象型状态请使用 `@lania-v/store` 的 `createAtom()`。
+对象型状态请使用 `@lania-v/store` 的 `createStore()`；单一值用 `createSignal()`。
 
 ### 为什么有 `dev` / `prod`
 
@@ -265,36 +265,28 @@ import {
 
 ## `@lania-v/store`
 
-原子化状态管理。
+深层响应式状态与中间件。
 
 ```ts
 import {
-  createAtom,
-  createDerivedAtom,
-  createAction,
-  createAtomFamily,
   createStore,
-  runWithStore,
-  bindStore,
   persist,
   withHistory,
   withDevtools,
 } from '@lania-v/store';
 ```
 
-| API                                         | 作用                                                   |
-| ------------------------------------------- | ------------------------------------------------------ |
-| `createAtom(value, options?)`               | 可读写原子，`.value` 读、`.set()` 写（支持链式与路径） |
-| `createDerivedAtom(read, write?)`           | 派生原子，读函数自动收集依赖                           |
-| `createAction(fn)`                          | 批量写入的动作                                         |
-| `createAtomFamily(key => atom)`             | 按 key 缓存原子                                        |
-| `createStore()`                             | 独立作用域                                             |
-| `runWithStore(store, fn)` / `bindStore(fn)` | 在指定作用域内读写（同步 / 异步）                      |
-| `persist(atom, options)`                    | 持久化中间件                                           |
-| `withHistory(atom)`                         | undo / redo                                            |
-| `withDevtools(options)`                     | 调试快照                                               |
+| API                              | 作用                                                |
+| -------------------------------- | --------------------------------------------------- |
+| `createStore(initial)`           | 深层响应式状态，`.value` 读、`.set(path, v)` 路径写 |
+| `store.peek()` / `store.reset()` | 无订阅读取 / 恢复初始值                             |
+| `store.snapshot()` / `hydrate()` | 整份快照 / 恢复                                     |
+| `store.dispose()`                | 清空订阅与路径版本                                  |
+| `persist(store, options)`        | 持久化中间件                                        |
+| `withHistory(store)`             | undo / redo                                         |
+| `withDevtools(store, options)`   | 调试快照                                            |
 
-`@lania-v/store/internal` 只暴露编译器产物使用的 `getAtomDependency`，不面向业务代码。
+派生值用 `createMemo()`，批量写入用 `batch()`，按 key 缓存用 `Map`——这些都不属于 store 包。
 
 ## `@lania-v/runtime/reactivity`
 
@@ -307,17 +299,17 @@ import {
   createEffect,
   watch,
   batch,
-  createResource,
-  createSelector,
-  startTransition,
-  createScope,
-  defaultScheduler,
+  tick,
+  untrack,
+  readonly,
+  isSignal,
+  onCleanup,
 } from '@lania-v/runtime/reactivity';
 ```
 
 | 子路径                        | 内容                                                                          |
 | ----------------------------- | ----------------------------------------------------------------------------- |
-| `@lania-v/runtime/reactivity` | Signal / Memo / Effect / watch / Scheduler / Resource / Selector              |
+| `@lania-v/runtime/reactivity` | Signal / Memo / Effect / watch / batch / tick / untrack / readonly / isSignal |
 | `@lania-v/runtime/internal`   | `trackSignals` / `linkTrackedSignals` / `isTracking`（编译器与 updater 使用） |
 
 - 该入口**不从 runtime 一级导出**，必须显式 `import { ... } from '@lania-v/runtime/reactivity'`；

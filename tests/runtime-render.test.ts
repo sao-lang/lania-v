@@ -117,9 +117,9 @@ describe('runtime render helpers', () => {
 
     expect(span?.textContent).toBe('0');
 
-    element.count.set(2);
+    element.count.value = 2;
     await flushMicrotasks();
-    element.count.set(5);
+    element.count.value = 5;
     await flushMicrotasks();
 
     expect(element.mountCalls).toBe(1);
@@ -139,9 +139,9 @@ describe('runtime render helpers', () => {
 
     const baselineWrites = element.writeCalls;
 
-    element.count.set(1);
+    element.count.value = 1;
     await flushMicrotasks();
-    element.count.set(2);
+    element.count.value = 2;
     await flushMicrotasks();
 
     expect(element.writeCalls).toBe(baselineWrites + 2);

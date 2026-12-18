@@ -12,12 +12,10 @@ import {
   useRuntimePlugin,
   warning,
   assert,
-} from '@lania-v/runtime';
-import {
-  Scheduler,
-  createSignal,
   setDevEnvironmentOverride,
-} from '@lania-v/runtime/reactivity';
+} from '@lania-v/runtime';
+import { createSignal } from '@lania-v/runtime/reactivity';
+import { Scheduler, getSignalUpdaters } from '@lania-v/runtime/internal';
 
 const flushMicrotasks = async (times = 2): Promise<void> => {
   for (let index = 0; index < times; index += 1) {
@@ -46,9 +44,9 @@ describe('runtime debug hooks', () => {
     });
     const scheduler = new Scheduler();
     const count = createSignal(0, scheduler);
-    count.updaters.add(() => undefined);
+    getSignalUpdaters(count).add(() => undefined);
 
-    count.set(1);
+    count.value = 1;
     await flushMicrotasks();
 
     stop();
@@ -79,7 +77,7 @@ describe('runtime debug hooks', () => {
     const updater = new SimpleUpdater(() => signal.value, slot);
     updater.deps.add(signal);
     updater.attach();
-    signal.set('changed-secret');
+    signal.value = 'changed-secret';
     await flushMicrotasks();
 
     const signalEvent = events.find((event) => event.type === 'signal-set');

@@ -29,6 +29,7 @@ import {
   shouldUseDelegatedEventListener,
 } from '../../component/events';
 import type { KeyedBlock } from './template/template-types';
+import { isSignal } from '../../reactivity/internal';
 
 export type SlotType =
   | 'text'
@@ -324,17 +325,7 @@ export class ClassSlot implements Slot<boolean> {
   }
 }
 
-// 某些 DOM property 在运行时表现得像 signal/setter，对它们写值时优先走 `.set()`。
-const isSignalLike = (
-  value: unknown
-): value is ((...args: never[]) => unknown) & {
-  set(next: unknown): unknown;
-} => {
-  return (
-    typeof value === 'function' &&
-    typeof (value as { set?: unknown }).set === 'function'
-  );
-};
+// signal 属性写入走 `.value` 赋值，保持与用户 API 一致。
 
 // 销毁 property slot 时，一部分常用 DOM property 需要写回更安全的默认值。
 export const FAST_DOM_PROPERTY_RESET_VALUES: Record<string, unknown> = {
@@ -357,8 +348,8 @@ export const writeComponentProp = (
   const record = target as unknown as Record<string, unknown>;
   const current = record[name];
 
-  if (isSignalLike(current)) {
-    current.set(value);
+  if (isSignal(current)) {
+    (current as { value: unknown }).value = value;
     return;
   }
 

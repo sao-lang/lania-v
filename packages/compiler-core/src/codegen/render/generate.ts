@@ -106,11 +106,6 @@ export const generateRenderCode = ({
         return [`${updaterName}.deps.add(${direct});`];
       }
 
-      const store = storeBindingMap[dependency];
-      if (typeof store === 'string') {
-        return [`${updaterName}.deps.add(getAtomDependency(${store}));`];
-      }
-
       return [];
     });
 
@@ -690,11 +685,6 @@ ${indent(updater.expression, 1)}
         const direct = signalBindingMap[dependency];
         if (typeof direct === 'string') {
           return [`${updater.name}.deps.add(${direct});`];
-        }
-
-        const store = storeBindingMap[dependency];
-        if (typeof store === 'string') {
-          return [`${updater.name}.deps.add(getAtomDependency(${store}));`];
         }
 
         return [];

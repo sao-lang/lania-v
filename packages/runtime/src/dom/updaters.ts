@@ -1,4 +1,9 @@
-import { trackSignals, type Signal } from '../reactivity/internal';
+import {
+  getSignalDebugId,
+  getSignalUpdaters,
+  trackSignals,
+  type Signal,
+} from '../reactivity/internal';
 import {
   type JobPriority,
   defaultScheduler,
@@ -143,7 +148,7 @@ export abstract class BaseUpdater<T = unknown> implements Updater {
 
     // 已经挂载时只补订阅新增依赖，避免重复把 job 加入已有 signal。
     for (const signal of added) {
-      signal.updaters.add(this.job);
+      getSignalUpdaters(signal).add(this.job);
     }
   }
 
@@ -160,7 +165,7 @@ export abstract class BaseUpdater<T = unknown> implements Updater {
 
     for (const signal of this.deps) {
       // 每个 updater 都把同一个 job 注册到依赖 signal，上游变更时统一进入调度器。
-      signal.updaters.add(this.job);
+      getSignalUpdaters(signal).add(this.job);
     }
   }
 
@@ -172,7 +177,7 @@ export abstract class BaseUpdater<T = unknown> implements Updater {
     this.attached = false;
 
     for (const signal of this.deps) {
-      signal.updaters.delete(this.job);
+      getSignalUpdaters(signal).delete(this.job);
     }
   }
 
@@ -186,7 +191,7 @@ export abstract class BaseUpdater<T = unknown> implements Updater {
     emitDevtoolsEvent('updater-run', {
       updaterId: this.debugId,
       updaterKind: this.constructor.name,
-      dependencyIds: [...this.deps].map((signal) => signal.debugId),
+      dependencyIds: [...this.deps].map((signal) => getSignalDebugId(signal)),
       slots: this.slots.map((slot) => ({ type: slot.type, index: slot.index })),
     });
   }

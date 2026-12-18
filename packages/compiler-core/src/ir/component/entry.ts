@@ -48,47 +48,6 @@ export const lowerComponentDeclarationToIR = (
   const template = lowerTemplateChildren(component.template.children, [], 0, 0);
   // 生命周期先转成 Set，后面生成布尔位时可以 O(1) 判断是否声明。
   const lifecycle = new Set(component.lifecycleHooks);
-  const resourceSignalBindingMap = (() => {
-    const tupleNames = new Set<string>();
-    const map: Record<string, string> = {};
-
-    component.setupBindings.forEach((binding) => {
-      if (binding.kind !== 'field' || !binding.initializer) {
-        return;
-      }
-
-      // `createResource(...)` 会先落成 setup tuple，第一轮先把 tuple 变量名记下来。
-      if (/^createResource\s*\(/.test(binding.initializer.trim())) {
-        tupleNames.add(binding.name);
-      }
-    });
-
-    component.setupBindings.forEach((binding) => {
-      if (binding.kind !== 'field' || !binding.initializer) {
-        return;
-      }
-
-      const tupleMatch = binding.initializer
-        .trim()
-        .match(/^(?:this\.)?(__setup_tuple_\d+)\[(\d+)\]$/);
-      if (!tupleMatch || !tupleNames.has(tupleMatch[1]!)) {
-        return;
-      }
-
-      if (tupleMatch[2] === '0') {
-        // tuple[0] 对应 resource signal 本体。
-        map[binding.name] = `this.${binding.name}`;
-      }
-
-      if (tupleMatch[2] === '1') {
-        // tuple[1] 暴露的是 resource 的辅助状态对象，这里展开成 loading/error 两个绑定入口。
-        map[`${binding.name}.loading`] = `this.${binding.name}.loading`;
-        map[`${binding.name}.error`] = `this.${binding.name}.error`;
-      }
-    });
-
-    return map;
-  })();
   const signalBindingMap = Object.fromEntries([
     // 普通信号默认绑定到组件实例字段，供 render 计划和表达式求值阶段复用。
     ...component.signals.map((signal) => [signal.name, `this.${signal.name}`]),
@@ -96,7 +55,6 @@ export const lowerComponentDeclarationToIR = (
       .filter((signal) => signal.signalKind === 'property')
       // property signal 额外暴露底层 prop 存储字段，便于运行时代码区分读取来源。
       .map((signal) => [signal.name, `this.__prop_${signal.name}`]),
-    ...Object.entries(resourceSignalBindingMap),
   ]);
 
   return {

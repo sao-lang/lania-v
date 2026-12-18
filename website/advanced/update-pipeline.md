@@ -40,7 +40,6 @@ read.set = (value) => {
 - 等值短路；
 - 不直接执行 Updater，只入队；
 - 优先级由 `getSignalPriority()` 决定，默认 `normal`；
-- `startTransition()` 会在同步写入阶段把它改为 `low`。
 
 ## 2. 调度器排队
 
@@ -53,12 +52,11 @@ private readonly effectQueue = new Set<Job>();
 private readonly unitQueue = new Map<SchedulerPriority, UnitOfWork[]>();
 ```
 
-| 队列         | 入口                              |
-| ------------ | --------------------------------- |
-| 普通队列     | `schedule()` / `scheduleSignal()` |
-| lifecycle    | `scheduleLifecycle()`             |
-| effect       | `scheduleEffect()`                |
-| unit-of-work | `scheduleUnitOfWork()`            |
+| 队列      | 入口                              |
+| --------- | --------------------------------- |
+| 普通队列  | `schedule()` / `scheduleSignal()` |
+| lifecycle | `scheduleLifecycle()`             |
+| effect    | `scheduleEffect()`                |
 
 `Set` 会自动去重：同一轮内同一个 Job 多次入队只执行一次。
 
@@ -264,45 +262,12 @@ await tick();
 
 - 当前不在 flush；
 - `pendingJobs === 0`；
-- 没有待执行的 unit-of-work 不影响 tick。
 
 如果当前已经空闲，会延后一个微任务再检查，让同一调用栈后续的 `schedule()` 有机会并入本次等待。
 
-## 11. transition 分片
-
-```ts
-await defaultScheduler.createTransition(() => {
-  heavyWork();
-});
-```
-
-流程：
-
-1. `scheduleUnitOfWork(work, 'low')`；
-2. 通过 `MessageChannel` 触发 `flushUnitOfWork()`；
-3. 每片最多执行 5ms；
-4. `run()` 返回 `false` 表示未完成，保留在队首；
-5. 队列清空后关闭 channel。
-
-## 12. 低优先级更新
-
-```ts
-startTransition(() => {
-  rows.set(nextRows);
-});
-```
-
-同步执行期间：
-
-```ts
-withSignalPriority('low', run);
-```
-
-因此批内所有 `set()` 都进入 `low` 桶。`pending` 通过 `tick()` 递减计数，最后一个 transition 完成时回落。
-
 ## 13. 常见时序问题
 
-### “我 set 了，但 DOM 没变”
+### “我写入了，但 DOM 没变”
 
 检查：
 
@@ -318,7 +283,7 @@ Effect 在 lifecycle 之后执行。如果 effect 依赖的值在同一轮被多
 
 ### “过渡期间 UI 卡住”
 
-检查是否在 `startTransition()` 外做了大量同步计算。`startTransition()` 只降低 Signal 调度优先级，不会自动把同步循环切片。
+检查是否在 `batch()` 外做了大量同步计算；框架不做时间切片，长任务需要用户态拆分。
 
 ## 下一步
 

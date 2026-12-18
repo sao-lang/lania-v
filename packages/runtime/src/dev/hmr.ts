@@ -14,13 +14,7 @@ import type {
   HydrationStrategy,
   RenderMode,
 } from '../component/host/reactive-element';
-
-type SignalLike = {
-  value?: unknown;
-  peek?: () => unknown;
-  set?: unknown;
-  setValue?: (value: unknown) => void;
-};
+import { isSignal, writeSignal, type Signal } from '../reactivity/internal';
 
 /** 编译产物构造器上会被 HMR 同步的静态字段。 */
 export interface HmrComponentConstructor extends CustomElementConstructor {
@@ -86,15 +80,8 @@ export const uninstallComponentHmr = (): void => {
   hmrEnabled = false;
 };
 
-const isSignalLike = (value: unknown): value is SignalLike => {
-  // signal 句柄现在是对象形态（`.value` + `.set`），不再是可调用函数。
-  return (
-    value !== null &&
-    typeof value === 'object' &&
-    typeof (value as SignalLike).set === 'function' &&
-    typeof (value as SignalLike).peek === 'function'
-  );
-};
+const isSignalLike = (value: unknown): value is Signal<unknown> =>
+  isSignal(value);
 
 /**
  * 采集实例上可迁移的状态。
@@ -143,9 +130,7 @@ export const restoreComponentState = (
     const current = target[key];
 
     if (isSignalLike(current)) {
-      if (typeof current.setValue === 'function') {
-        current.setValue(value);
-      }
+      writeSignal(current as never, value);
       continue;
     }
 

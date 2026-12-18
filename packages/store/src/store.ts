@@ -1,174 +1,238 @@
 /**
- * Store 作用域（scope）。
+ * Store：一份深层响应式状态。
  *
- * `@lania-v/store` 的 atom 本身就是 Signal，所以“这一段代码读写哪一份状态”由
- * 同步执行上下文栈决定，而不是隐式树形派发：
+ * `createStore(initial)` 返回的 store 本身就是 signal-like 对象：
+ * - `store.value.profile.city` 读按路径登记订阅，兄弟字段变化不重跑；
+ * - `store.set('profile.city', v)` 不可变更新，只通知受影响路径；
+ * - `store.peek()` / `store.snapshot()` / `store.hydrate()` 提供无订阅读取与快照恢复。
  *
- * - 没有显式作用域时，所有 atom 落到模块级默认 store；
- * - `createStore()` 建一份独立 store，`runWithStore()` 在同步调用链内切换；
- * - `bindStore()` 把当前 store 固定到回调上，供异步边界使用。
- *
- * 因此组件内外写法完全一致：`atom.value` / `atom.set(...)`。
+ * 多实例隔离靠「每个 createStore 返回独立实例 + 显式传引用」，不使用隐式上下文栈。
  */
-import { batch } from '@lania-v/runtime/reactivity';
+import {
+  batch,
+  createSignal,
+  getSignalUpdaters,
+  SIGNAL_UPDATERS,
+  createPathView,
+  applyPathValue,
+  freezeDeep,
+  readPathValue,
+  type PathViewRuntime,
+  type Signal,
+} from '@lania-v/runtime/internal';
 
-export interface StoreAtomRecord {
-  readonly atomId: number;
-  /** 快照使用的稳定 key。 */
-  readonly atomKey: string;
-  readonly atomKind: 'atom' | 'derived';
-  readonly peek: () => unknown;
-  /** 无校验写入，仅供 hydrate 使用。 */
-  readonly setRaw: (value: unknown) => void;
-}
+export type StorePathSegment = string | number;
+export type StoreUpdater = unknown | ((previous: unknown) => unknown);
 
-export type StoreSnapshot = Record<string, unknown>;
+export type StoreSetter<T> = {
+  (value: T | ((previous: T) => T)): void;
+  (path: string, value: StoreUpdater): void;
+  (path: readonly StorePathSegment[], value: StoreUpdater): void;
+  (...pathAndValue: [...StorePathSegment[], StoreUpdater]): void;
+};
 
-export interface Store {
-  /** 读某个 atom 在当前 store 里的值。 */
-  get<T>(atom: { readonly atomId: number; peek: () => T }): T;
-  /** 写某个 atom；返回 store 自身，便于链式。 */
-  set<T>(
-    atom: { readonly atomId: number; setRaw: (value: T) => void },
-    value: T
-  ): Store;
-  /** 显式注册 atom（`createStore` 内创建 atom 时用）。 */
-  register(record: StoreAtomRecord): void;
-  /** 只序列化可写 atom 的当前值。 */
-  snapshot(): StoreSnapshot;
-  /** 从快照恢复；未知 key 会被忽略。 */
-  hydrate(snapshot: StoreSnapshot): void;
-  /** 释放 store 内登记的状态。 */
+export interface Store<T> {
+  /** 路径视图读取 / 整体写入。对象值时按路径精确订阅。 */
+  value: T;
+  /** 路径写入（dot string / 数组 / 分段参数）。 */
+  readonly set: StoreSetter<T>;
+  /** 不建立订阅的整份读取。 */
+  peek(): T;
+  /** 回到初始值。 */
+  reset(): void;
+  /** 当前整份状态快照。 */
+  snapshot(): T;
+  /** 从快照恢复整份状态。 */
+  hydrate(snapshot: T): void;
+  /** 清空订阅与路径版本，store 不再可用。 */
   dispose(): void;
-  /** 内部记录表，供调试与 devtools 枚举。 */
-  readonly records: ReadonlyMap<number, StoreAtomRecord>;
 }
 
-let nextAtomId = 1;
-let nextAnonymousKey = 1;
+const isObjectLike = (value: unknown): value is Record<PropertyKey, unknown> =>
+  typeof value === 'object' && value !== null;
 
-const storeStack: Store[] = [];
+const parsePathString = (path: string): StorePathSegment[] => {
+  const segments = path.split('.');
+  if (segments.some((segment) => segment.length === 0)) {
+    throw new TypeError(`store.set() received an invalid path: "${path}"`);
+  }
+  return segments.map((segment) =>
+    /^-?\d+$/.test(segment) ? Number(segment) : segment
+  );
+};
 
-export const nextStoreAtomId = (): number => nextAtomId++;
+const resolveSetterArgs = (
+  args: readonly unknown[]
+): { path: StorePathSegment[] | null; value: StoreUpdater } => {
+  if (args.length === 1) {
+    return { path: null, value: args[0] as StoreUpdater };
+  }
 
-export const createAnonymousKey = (): string => `atom_${nextAnonymousKey++}`;
-
-const createStoreInstance = (): Store => {
-  const records = new Map<number, StoreAtomRecord>();
-  const keyIndex = new Map<string, number>();
-
-  const store: Store = {
-    records,
-    register(record) {
-      if (!records.has(record.atomId)) {
-        records.set(record.atomId, record);
-      }
-
-      if (!keyIndex.has(record.atomKey)) {
-        keyIndex.set(record.atomKey, record.atomId);
-      }
-    },
-    get(atom) {
-      return atom.peek();
-    },
-    set(atom, value) {
-      atom.setRaw(value);
-      return store;
-    },
-    snapshot() {
-      const snapshot: StoreSnapshot = {};
-
-      for (const record of records.values()) {
-        // 派生 atom 由源状态重算，不进入快照。
-        if (record.atomKind === 'derived') {
-          continue;
-        }
-
-        snapshot[record.atomKey] = record.peek();
-      }
-
-      return snapshot;
-    },
-    hydrate(next) {
-      batch(() => {
-        for (const [key, value] of Object.entries(next)) {
-          const atomId = keyIndex.get(key);
-
-          if (atomId === undefined) {
-            continue;
-          }
-
-          const record = records.get(atomId);
-
-          if (!record || record.atomKind === 'derived') {
-            continue;
-          }
-
-          record.setRaw(value);
-        }
-      });
-    },
-    dispose() {
-      records.clear();
-      keyIndex.clear();
-    },
+  const [first] = args;
+  if (args.length === 2 && typeof first === 'string') {
+    return { path: parsePathString(first), value: args[1] as StoreUpdater };
+  }
+  if (args.length === 2 && Array.isArray(first)) {
+    if (first.length === 0) {
+      throw new TypeError('store.set() received an empty path array.');
+    }
+    return {
+      path: first as StorePathSegment[],
+      value: args[1] as StoreUpdater,
+    };
+  }
+  return {
+    path: args.slice(0, -1) as StorePathSegment[],
+    value: args[args.length - 1] as StoreUpdater,
   };
+};
+
+export const createStore = <T>(initialValue: T): Store<T> => {
+  const signal = createSignal<T>(initialValue);
+
+  // 路径版本 signal：每条被读取过的路径对应一个版本号。
+  const pathVersions = new Map<string, Signal<number>>();
+  const viewCache = new Map<string, unknown>();
+
+  const ensurePathVersion = (
+    path: readonly StorePathSegment[]
+  ): Signal<number> => {
+    const key = path.join('\u0000');
+    const existing = pathVersions.get(key);
+    if (existing) {
+      return existing;
+    }
+    const created = createSignal(0);
+    pathVersions.set(key, created);
+    return created;
+  };
+
+  const isPrefix = (
+    short: readonly string[],
+    long: readonly string[]
+  ): boolean =>
+    short.length <= long.length &&
+    short.every((segment, index) => segment === long[index]);
+
+  const notifyRoot = (previous: T, next: T): void => {
+    for (const [key, version] of pathVersions) {
+      if (key.length === 0) {
+        version.value = version.peek() + 1;
+        continue;
+      }
+      const registered = key.split('\u0000');
+      if (
+        Object.is(
+          readPathValue(previous, registered),
+          readPathValue(next, registered)
+        )
+      ) {
+        continue;
+      }
+      version.value = version.peek() + 1;
+    }
+  };
+
+  const notifyPath = (path: readonly StorePathSegment[]): void => {
+    const normalized = path.map(String);
+    for (const [key, version] of pathVersions) {
+      if (key.length === 0) {
+        continue;
+      }
+      const registered = key.split('\u0000');
+      if (isPrefix(normalized, registered)) {
+        version.value = version.peek() + 1;
+      }
+    }
+  };
+
+  const runtime: PathViewRuntime<unknown> = {
+    readRoot: () => signal.peek(),
+    trackPath: (path) => {
+      void ensurePathVersion(path).value;
+    },
+    describeReadonly: (path, property) => {
+      const target = [...path, property].map(String).join('.');
+      return `${target} is read-only. Use store.set(${JSON.stringify(target)}, value) to update it.`;
+    },
+    cache: viewCache,
+    transformLeaf: (value) => freezeDeep(value),
+  };
+
+  const commit = (next: T, path?: readonly StorePathSegment[]): void => {
+    const previous = signal.peek();
+    viewCache.clear();
+    signal.value = next;
+    batch(() => {
+      if (path) {
+        notifyPath(path);
+      } else {
+        notifyRoot(previous, next);
+      }
+    });
+  };
+
+  const set = ((...args: unknown[]) => {
+    const { path, value } = resolveSetterArgs(args);
+
+    if (path === null) {
+      const next =
+        typeof value === 'function'
+          ? (value as (previous: T) => T)(signal.peek())
+          : (value as T);
+      commit(next);
+      return;
+    }
+
+    const resolved =
+      typeof value === 'function'
+        ? (value as (previous: unknown) => unknown)(
+            readPathValue(signal.peek(), path)
+          )
+        : value;
+    commit(applyPathValue(signal.peek(), path, resolved) as T, path);
+  }) as StoreSetter<T>;
+
+  const store = {
+    get value(): T {
+      const current = signal.peek();
+      if (current !== null && typeof current === 'object') {
+        return createPathView(runtime, []) as T;
+      }
+      void signal.value;
+      void ensurePathVersion([]).value;
+      return current;
+    },
+    set value(next: T) {
+      set(next as never);
+    },
+    set,
+    peek: () => signal.peek(),
+    reset: () => commit(initialValue),
+    snapshot: () => signal.peek(),
+    hydrate: (next: T) => commit(next),
+    dispose: () => {
+      pathVersions.clear();
+      viewCache.clear();
+      getSignalUpdaters(signal).clear();
+    },
+  } as Store<T>;
+
+  // store 自身即 signal-like：watch(store, cb) / createMemo 读 store.value 都走统一 updater。
+  Object.defineProperty(store, SIGNAL_UPDATERS, {
+    value: getSignalUpdaters(signal),
+  });
 
   return store;
 };
 
-export const createStore = (): Store => createStoreInstance();
-
-/** 默认 store 的惰性单例。 */
-let rootStore: Store | null = null;
-
-export const getRootStore = (): Store => {
-  if (!rootStore) {
-    rootStore = createStoreInstance();
-  }
-
-  return rootStore;
+export const isStore = (value: unknown): value is Store<unknown> => {
+  return (
+    isObjectLike(value) &&
+    'set' in value &&
+    typeof (value as { set?: unknown }).set === 'function' &&
+    'peek' in value &&
+    typeof (value as { peek?: unknown }).peek === 'function' &&
+    SIGNAL_UPDATERS in value
+  );
 };
-
-/** 当前执行上下文对应的 store；栈为空时回落默认 store。 */
-export const getStore = (): Store =>
-  storeStack[storeStack.length - 1] ?? getRootStore();
-
-/**
- * 在指定 store 内同步执行 `run`。
- *
- * 支持嵌套；`run` 抛错时也会恢复外层上下文。
- */
-export const runWithStore = <R>(store: Store, run: () => R): R => {
-  storeStack.push(store);
-
-  try {
-    return run();
-  } finally {
-    storeStack.pop();
-  }
-};
-
-/**
- * 把当前 store 固定到回调上，供异步边界使用。
- *
- * ```ts
- * const save = bindStore((text: string) => addTodo(text));
- * setTimeout(() => save('later'), 100); // 仍写回原 store
- * ```
- */
-export const bindStore = <A extends unknown[], R>(
-  run: (...args: A) => R
-): ((...args: A) => R) => {
-  const captured = getStore();
-  return (...args: A) => runWithStore(captured, () => run(...args));
-};
-
-/** 重置默认 store（主要供测试使用）。 */
-export const resetRootStore = (): void => {
-  rootStore?.dispose();
-  rootStore = null;
-};
-
-/** 当前是否处于显式 store 上下文。 */
-export const hasExplicitStore = (): boolean => storeStack.length > 0;

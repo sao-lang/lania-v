@@ -26,7 +26,7 @@ const MouseTracker = defineComponent(function MouseTracker() {
 
     const handleMouseEvent = (event: Event) => {
       if (!(event instanceof MouseEvent)) return;
-      snapshot.set(createMouseSnapshot(event));
+      snapshot.value = createMouseSnapshot(event);
     };
 
     createEffect(() => {

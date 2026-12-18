@@ -34,7 +34,8 @@ export default defineComponent(function DirectiveDemo() {
         : oldValue
           ? `${oldValue.text} -> ${value?.text} (${value?.tone}, ${value?.rotate}deg)`
           : `${value?.text} (${value?.tone}, ${value?.rotate}deg)`;
-    directiveLog.set((prev) => [`${phase}: ${detail}`, ...prev].slice(0, 6));
+    directiveLog.value = ((prev) =>
+      [`${phase}: ${detail}`, ...prev].slice(0, 6))(directiveLog.value);
   };
 
   return (
@@ -59,16 +60,15 @@ export default defineComponent(function DirectiveDemo() {
             value={watermarkText.value}
             onInput={(event: Event) => {
               const target = event.target as HTMLInputElement | null;
-              watermarkText.set(target?.value || 'LANIA DEMO');
+              watermarkText.value = target?.value || 'LANIA DEMO';
             }}
             placeholder="watermark text"
           />
           <button
             className="btn"
             onClick={() =>
-              directiveTone.set((value) =>
-                value === 'violet' ? 'emerald' : 'violet'
-              )
+              (directiveTone.value = ((value) =>
+                value === 'violet' ? 'emerald' : 'violet')(directiveTone.value))
             }
           >
             tone: {directiveTone.value}
@@ -76,16 +76,19 @@ export default defineComponent(function DirectiveDemo() {
           <button
             className="btn"
             onClick={() =>
-              rotate.set((value) =>
-                value === -18 ? -32 : value === -32 ? -8 : -18
-              )
+              (rotate.value = ((value) =>
+                value === -18 ? -32 : value === -32 ? -8 : -18)(rotate.value))
             }
           >
             rotate: {rotate.value}deg
           </button>
           <button
             className="btn"
-            onClick={() => directiveVisible.set((value) => !value)}
+            onClick={() =>
+              (directiveVisible.value = ((value) => !value)(
+                directiveVisible.value
+              ))
+            }
           >
             visible: {String(directiveVisible.value)}
           </button>

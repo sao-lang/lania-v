@@ -62,26 +62,6 @@ const count = createSignal(1);
 const publicCount = readonly(count);
 ```
 
-### `createDeferred()`
-
-创建一个带调度语义的延迟读取值，适合需要平滑刷新节奏的场景。
-
-### `tick()`
-
-等待当前运行时调度器里已经入队的更新完成，适合在 imperative 场景下读取稳定后的 DOM。
-
-```ts
-const count = createSignal(0);
-
-count.set(1);
-await tick();
-```
-
-说明：
-
-- `tick()` 等待当前 scheduler 中的 signal / lifecycle / effect flush 完成。
-- 它不承诺等待 transition、动画、`setTimeout` 或其他外部异步任务。
-
 ## 2. 函数组件与挂载 API
 
 ### `defineComponent()`
@@ -278,110 +258,6 @@ return <div>{slots.renderDefault('empty', item)}</div>;
 ```
 
 当 slot 内容是函数时，额外参数会按位置透传；`<Slot props={item} />` 使用同一套语义。
-
-### `createResource()` / `createStore()`
-
-- `createResource()`：管理异步资源状态。
-- `createStore()`：管理对象型状态容器，返回与 `createSignal()` 一致的 `set` / `peek` 句柄：
-
-```ts
-const state = createStore({ user: { name: 'Ada' } });
-
-state.user.name; // 响应式读取
-state.set('user.name', 'Grace'); // 点路径写入
-state.set('user', 'name', 'Ada'); // 分段路径写入
-state.peek(); // 原始快照
-```
-
-### `createSelector()`
-
-```ts
-const selectedId = createSignal<string | null>(null);
-const isSelected = createSelector(selectedId);
-
-isSelected('a'); // 只有该 key 的布尔结果会随选中态变化
-isSelected.dispose(); // 组件卸载时释放内部 effect
-```
-
-列表里用 `isSelected(item.id)` 替代 `selectedId() === item.id`，可以避免所有 item 都订阅同一个 signal。
-
-### `startTransition()` / `useTransition()`
-
-```ts
-const { pending, start } = useTransition();
-
-start(() => {
-  query.set(nextQuery);
-});
-// pending() 在整批低优先级更新 flush 后自动回落
-```
-
-`startTransition()` 会把批内 `signal.set` 调度到 LOW 优先级；`useTransition()` 返回
-`{ pending, start }` 两个句柄，便于直接渲染 loading 态。
-
-### `produce()`
-
-```ts
-const state = createStore({ list: [] as number[] });
-
-produce(state, (draft) => ({ ...draft, list: [...draft.list, 1] }));
-```
-
-`produce` 的回调必须是纯函数：`draft` 只读、必须有返回值，返回值作为新状态整体写回。
-局部更新请优先使用 `state.set('path.to.value', next)` 的路径写法。
-
-### `createScope()`
-
-```ts
-const scope = createScope(() => {
-  const count = createSignal(0);
-  createEffect(() => console.log(count.value));
-  return count;
-});
-
-scope.dispose(); // 释放作用域内创建的 effect / memo / resource
-```
-
-组件内的 effect 由宿主托管；`createScope()` 用于 composable 或组件外创建的副作用。
-
-### `createUniqueId()`
-
-```ts
-const id = createUniqueId('field');
-```
-
-按渲染顺序生成稳定 ID，适合 SSR / Shadow DOM 下的 `label for` 与 `aria-*` 关联。
-
-### `installDevtoolsOverlay()`
-
-```ts
-import { installDevtoolsOverlay } from '@lania-v/runtime/advanced';
-
-const dispose = installDevtoolsOverlay();
-```
-
-开发期订阅 `slot-write` 调试事件，把本次真正被写入的 DOM 节点高亮出来，
-用于直观确认细粒度更新落点。
-
-### SSR / 部分水合 / HMR 入口
-
-```ts
-import {
-  renderToStringWithDeclarativeShadow,
-  renderStreamToDeclarativeShadow,
-  renderToStringAsIsland,
-  hydrateIslands,
-  installComponentHmr,
-} from '@lania-v/runtime';
-```
-
-- `renderToStringWithDeclarativeShadow()` / `renderStreamToDeclarativeShadow()`：
-  输出带 `<template shadowrootmode>` 的完整元素，并把静态样式内联进 shadow root；
-- `renderToStringAsIsland()` + `hydrateIslands()`：只接管登记过的 island，
-  支持 `eager` / `idle` / `visible` / `interaction` 四档优先级；
-- `installComponentHmr()`：开发态开启组件热替换（Vite 插件会自动调用）。
-
-协议细节分别见 `ssr-hydration.md` 与 `hmr.md`。
 
 ## 4. JSX 返回值语义
 

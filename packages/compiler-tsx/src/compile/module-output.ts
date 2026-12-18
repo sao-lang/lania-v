@@ -136,8 +136,6 @@ const TSX_REACTIVITY_RUNTIME_BINDINGS = [
   'watch',
   'readonly',
   'untrack',
-  'createDeferred',
-  'createResource',
 ] as const;
 
 const REACTIVITY_BINDING_NAMES = new Set<string>(
@@ -165,7 +163,7 @@ const TSX_ADVANCED_RUNTIME_BINDINGS = [
 const ADVANCED_BINDING_NAMES = new Set<string>(TSX_ADVANCED_RUNTIME_BINDINGS);
 
 // 编译器产物专用的内部能力：不走公共 API，避免把实现细节写进用户可见的导入面。
-const TSX_INTERNAL_RUNTIME_BINDINGS = ['getAtomDependency'] as const;
+const TSX_INTERNAL_RUNTIME_BINDINGS: readonly string[] = [];
 
 // 这一小步属于生成结果收口，不改业务语义，只修正打印器对对象字面量箭头函数的包裹形式。
 const normalizeModelObjectUpdaters = (code: string): string => {

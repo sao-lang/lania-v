@@ -549,7 +549,6 @@ computed 依赖递归展开：
 108
 109       const store = storeBindingMap[dependency];
 110       if (typeof store === 'string') {
-111         return [`${updaterName}.deps.add(getAtomDependency(${store}));`];
 112       }
 113
 114       return [];
@@ -567,7 +566,7 @@ computed 依赖递归展开：
 | 行      | 逐行解释                                                                                      |
 | ------- | --------------------------------------------------------------------------------------------- |
 | 103-107 | 普通 signal 依赖生成 `updater.deps.add(signal)`。                                             |
-| 109-112 | store 路径依赖生成 `updater.deps.add(getAtomDependency(...))`。                               |
+| 109-112 | store 路径依赖生成 `updater.deps.add(this.store)`，store 自身即 signal-like。                 |
 | 119     | **核心生成语句**：构造 updater，注入 evaluate 函数、目标 slot、优先级、scheduler、slotTable。 |
 | 120     | 插入 `.deps.add(...)` 行，这就是编译期依赖边变成运行时代码的地方。                            |
 | 121     | 视情况插入 `registerRuntimeUpdater()`。                                                       |

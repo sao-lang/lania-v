@@ -38,9 +38,7 @@ export interface ModelTargetBinding<T = unknown> {
    * 可读写数据源。既接受可调用句柄 `() => T`（带 `.set`），
    * 也接受 `createSignal()` 返回的 `{ value, set }` 对象。
    */
-  target:
-    | ((() => T) & { set(value: T): unknown })
-    | { readonly value: T; set(value: T): unknown };
+  target: ((() => T) & { set(value: T): unknown }) | { value: T };
   prop?: 'value' | 'checked' | 'selected';
   modifiers?: ModelModifierOptions;
 }
@@ -158,7 +156,7 @@ export interface ModelEventHandlerOptions {
  * `debounce` 延迟写回，`checked` / `boolean` 按布尔语义读取。
  */
 export const createModelEventHandler = <T>(
-  target: { set(value: T): unknown },
+  target: { set?(value: T): unknown; value?: T },
   modifiers: readonly ModelModifier[] = [],
   prop = 'value',
   options: ModelEventHandlerOptions = {}
@@ -167,16 +165,24 @@ export const createModelEventHandler = <T>(
   const debounceMs = options.debounceMs ?? DEFAULT_MODEL_DEBOUNCE_MS;
   let timer: ReturnType<typeof setTimeout> | null = null;
 
+  const write = (value: T): void => {
+    if (typeof target.set === 'function') {
+      target.set(value);
+    } else {
+      target.value = value;
+    }
+  };
+
   const commit = (event: Event): void => {
     const source = event.target as Record<string, unknown> | null;
     const rawValue = source?.[prop];
 
     if (modifiers.length === 0) {
-      target.set((rawValue === undefined ? '' : rawValue) as T);
+      write((rawValue === undefined ? '' : rawValue) as T);
       return;
     }
 
-    target.set(normalizeModelInputValue(rawValue, modifiers) as T);
+    write(normalizeModelInputValue(rawValue, modifiers) as T);
   };
 
   if (!needsDebounce) {

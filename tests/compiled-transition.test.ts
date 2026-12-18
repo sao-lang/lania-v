@@ -92,11 +92,11 @@ import { Transition, When } from '@lania-v/runtime/advanced';
 export default defineComponent(function Demo() {
   const visible = createSignal(true);
   const log = createSignal<string[]>([]);
-  const push = (line: string) => log.set((prev) => [line, ...prev]);
+  const push = (line: string) => log.value = ((prev) => [line, ...prev])(log.value);
 
   return (
     <section>
-      <button onClick={() => visible.set(!visible.value)}>toggle</button>
+      <button onClick={() => visible.value = !visible.value}>toggle</button>
       <Transition
         transitionKey="visibility"
         onEnter={(_el: Element, ctx: { phase: string }) => push('enter:' + ctx.phase)}
@@ -145,7 +145,7 @@ export default defineComponent(function LeaveCleanupDemo() {
   const visible = createSignal(true);
   return (
     <section>
-      <button onClick={() => visible.set(!visible.value)}>toggle</button>
+      <button onClick={() => visible.value = !visible.value}>toggle</button>
       <Transition transitionKey="cleanup">
         <When value={visible.value}>
           <div>content</div>

@@ -8,7 +8,8 @@ import {
   SimpleUpdater,
   TextSlot,
 } from '@lania-v/runtime';
-import { Scheduler, createSignal } from '@lania-v/runtime/reactivity';
+import { createSignal } from '@lania-v/runtime/reactivity';
+import { Scheduler } from '@lania-v/runtime/internal';
 
 const flushMicrotasks = async (times = 3): Promise<void> => {
   for (let index = 0; index < times; index += 1) {
@@ -38,7 +39,7 @@ describe('updater scheduling efficiency', () => {
     updater.run();
     expect(computes).toBe(1);
 
-    value.set(1);
+    value.value = 1;
     await flushMicrotasks();
 
     // 同一次 signal.set 不应该产生第二次求值。
@@ -112,13 +113,13 @@ describe('updater scheduling efficiency', () => {
 
     expect(element.computes).toBe(1);
 
-    element.value.set(1);
+    element.value.value = 1;
     await flushMicrotasks();
 
     // 修复前：signal 直接驱动 + 组件级 requestUpdate 会各自执行一次。
     expect(element.computes).toBe(2);
 
-    element.value.set(2);
+    element.value.value = 2;
     await flushMicrotasks();
     expect(element.computes).toBe(3);
 

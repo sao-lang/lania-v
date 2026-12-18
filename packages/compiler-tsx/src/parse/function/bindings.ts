@@ -357,18 +357,18 @@ const createBindingTransformer = (
         const nextArguments = node.arguments.map(
           (argument) => ts.visitNode(argument, visit) as ts.Expression
         );
-        return ts.factory.updateCallExpression(
-          node,
+        const target = ts.factory.createPropertyAccessExpression(
           ts.factory.createPropertyAccessExpression(
-            ts.factory.createPropertyAccessExpression(
-              ts.factory.createThis(),
-              signalName
-            ),
-            'set'
+            ts.factory.createThis(),
+            signalName
           ),
-          node.typeArguments,
-          nextArguments
+          'value'
         );
+        const assignedValue =
+          nextArguments.length === 1
+            ? (nextArguments[0] as ts.Expression)
+            : ts.factory.createNull();
+        return ts.factory.createAssignment(target, assignedValue);
       }
 
       if (

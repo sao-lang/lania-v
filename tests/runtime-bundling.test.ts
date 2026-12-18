@@ -134,7 +134,7 @@ describe('runtime bundling', () => {
       path.join(workspaceRoot, 'packages/runtime/src/reactivity/index.ts')
     );
     const bundle = await buildBundle(
-      `import { createSignal } from ${JSON.stringify(entryImport)};\nconst count = createSignal(0);\ncount.set(1);\nexport default count.value;\n`
+      `import { createSignal } from ${JSON.stringify(entryImport)};\nconst count = createSignal(0);\ncount.value = 1;\nexport default count.value;\n`
     );
 
     expect(bundle).toContain('createSignal');
