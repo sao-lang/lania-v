@@ -6,7 +6,7 @@ import {
 } from '@lania-v/runtime';
 import { createMemo, watch } from '@lania-v/runtime/reactivity';
 import { Case, Default, Switch, When } from '@lania-v/runtime/advanced';
-import { createStore } from '@lania-v/store';
+import { createReactive } from '@lania-v/runtime/internal';
 import {
   ApiError,
   type AuthSession,
@@ -39,7 +39,7 @@ export default defineComponent(function LoginPage() {
   const rememberedAccount = readRememberedAccount();
 
   // 表单是一份整体状态，用 atom 按字段路径精确订阅；写入统一走 set()。
-  const form = createStore({
+  const form = createReactive({
     mode: 'login' as AuthMode,
     account: rememberedAccount,
     password: '',
@@ -56,7 +56,7 @@ export default defineComponent(function LoginPage() {
   });
 
   // 登录态：初始值取本地缓存，刷新页面后先按已登录渲染，再由 /auth/me 校验。
-  const session = createStore<{ current: AuthSession | null }>({
+  const session = createReactive<{ current: AuthSession | null }>({
     current: getSession(),
   });
 

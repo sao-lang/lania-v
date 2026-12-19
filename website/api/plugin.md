@@ -2,8 +2,8 @@
 
 `@lania-v/vite-plugin` 只做三件事：
 
-1. 拦截 `.lania.tsx`；
-2. 调用编译器生成模块代码；
+1. 拦截 `.lania.tsx` / `.lania.ts`；
+2. 调用编译器生成模块代码（`.lania.ts` 走模块级 signal 裸读写改写）；
 3. 把结果交还给 Vite，并在开发态注入 HMR。
 
 它不接管普通 `.tsx`，也不改变 Vite 的模块图。
@@ -30,7 +30,7 @@ export default defineConfig({
 
 为什么还需要 `esbuild.jsxImportSource`：
 
-- 插件只编译 `.lania.tsx`；
+- 插件只编译 `.lania.tsx` / `.lania.ts`；
 - `main.tsx`、普通 `.tsx` 仍由 Vite / esbuild 转译；
 - 这些文件的 JSX 必须指向 `@lania-v/runtime/jsx-runtime`。
 
@@ -72,7 +72,7 @@ laniaFcVitePlugin({
 默认：
 
 ```ts
-tsxInclude: /\.lania\.tsx$/;
+tsxInclude: /\.lania\.(ts|tsx)$/;
 tsxExclude: undefined;
 ```
 
@@ -80,10 +80,13 @@ tsxExclude: undefined;
 
 ```ts
 laniaFcVitePlugin({
-  tsxInclude: /\.lania\.tsx$/,
+  tsxInclude: /\.lania\.(ts|tsx)$/,
   tsxExclude: /node_modules/,
 });
 ```
+
+`.lania.ts`（无 JSX 的模块）不进入组件编译流水线，只做模块级 signal 裸读写改写
+（`rewriteModuleSignals`），产物仍是普通 ES 模块。
 
 ### `debug`
 
@@ -279,7 +282,7 @@ handleHotUpdate(ctx) {
 
 ## 与其它框架共存
 
-插件只处理 `.lania.tsx`，因此可以：
+插件只处理 `.lania.tsx` / `.lania.ts`，因此可以：
 
 - React 渲染页面外壳；
 - `.lania.tsx` 渲染自定义元素组件；
@@ -307,11 +310,11 @@ import Counter from './Counter.lania.tsx';
 import { Counter } from './Counter.lania.tsx';
 ```
 
-### `.lania.tsx` 没有被编译
+### `.lania.tsx` / `.lania.ts` 没有被编译
 
 检查：
 
-- 文件名是否以 `.lania.tsx` 结尾；
+- 文件名是否以 `.lania.tsx`（组件）或 `.lania.ts`（模块）结尾；
 - `tsxInclude` 是否匹配；
 - 是否被 `tsxExclude` 排除；
 - 插件是否排在其它 TS/JSX 插件之前。

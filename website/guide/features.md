@@ -22,7 +22,7 @@
 | ------------ | ------------------------------------------------------------------- | -------------------------------------------------------- |
 | TSX 预处理   | 识别并拆分扩展绑定名，产出可被 TypeScript 解析的源码                | [编译管线](/advanced/compiler-pipeline#_1-tsx-预处理)    |
 | Component IR | 组件声明的统一中间表示：props、signals、computed、effects、template | [编译模型](/guide/compilation-model#_2-component-ir)     |
-| 依赖分析     | 表达式级分析：模板读了哪些 Signal、Store 的哪些稳定路径             | [依赖分析](/guide/compilation-model#_3-依赖分析)         |
+| 依赖分析     | 表达式级分析：模板读了哪些 Signal / 对象状态的哪些稳定路径          | [依赖分析](/guide/compilation-model#_3-依赖分析)         |
 | Slot 分配    | 为每个可写位置分配运行时更新槽                                      | [Slot 分配](/guide/compilation-model#_4-slot-分配)       |
 | Updater 规划 | 生成「值变化 → 写哪个 Slot」的更新器                                | [Updater 规划](/guide/compilation-model#_5-updater-规划) |
 | Render Plan  | 运行时执行的最终计划，包含绑定表与优先级                            | [renderPlan](/guide/compilation-model#_6-renderplan)     |
@@ -43,7 +43,7 @@
 | `watch()`                  | 监听单个或多个 source，回调拿到新旧值                   | [响应式基础](/guide/reactivity#watch)     |
 | `readonly()` / `untrack()` | 只读视图与脱轨读取                                      | [响应式基础](/guide/reactivity)           |
 | Scheduler                  | 分优先级队列、微任务 flush、批处理、`tick()`            | [更新链路](/advanced/update-pipeline)     |
-| `createStore()`            | 深层响应式状态，支持路径级订阅                          | [状态管理](/guide/state)                  |
+| `createReactive()`         | 深层响应式状态，支持路径级订阅                          | [状态管理](/guide/state)                  |
 | `watch()` getter 源        | 按路径观察 atom 变化                                    | [状态管理](/guide/state)                  |
 | Owner / Scope              | 作用域清理，组件卸载时统一释放 effect                   | [响应式 API](/api/reactivity#owner-scope) |
 | Context                    | `createContext()` / `provideContext()` / `useContext()` | [上下文](/guide/context)                  |

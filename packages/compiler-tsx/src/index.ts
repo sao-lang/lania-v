@@ -15,6 +15,8 @@ export * from './compile';
 export * from './parse';
 export * from './syntax';
 
+export { rewriteModuleSignals } from './parse/function/module-signals';
+
 /** 创建用于注册的编译器描述对象。 */
 export const createTsxCompiler = () => ({
   // 名称作为上层选择/路由编译器实现时的稳定标识。

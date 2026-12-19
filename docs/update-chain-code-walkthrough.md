@@ -290,13 +290,13 @@ optimizeComponentUpdaters()  第一次 updater 生成之后
 58  };
 ```
 
-| 行    | 逐行解释                                                                   |
-| ----- | -------------------------------------------------------------------------- |
-| 44    | `entries` 是依赖条目的主列表，每条记录“哪个 updater 依赖哪些 signal”。     |
-| 45-46 | 两个反向索引：`signal → slot` 与 `signal → updater`。                      |
-| 47-48 | computed / effect 的依赖链，用于递归展开到叶子 signal。                    |
-| 49-50 | 深层路径读取与 store 路径读取，供 codegen 生成 `getStorePathSignal(...)`。 |
-| 51-56 | 跨组件分析，服务于优先级和拆分决策。                                       |
+| 行    | 逐行解释                                                                             |
+| ----- | ------------------------------------------------------------------------------------ |
+| 44    | `entries` 是依赖条目的主列表，每条记录“哪个 updater 依赖哪些 signal”。               |
+| 45-46 | 两个反向索引：`signal → slot` 与 `signal → updater`。                                |
+| 47-48 | computed / effect 的依赖链，用于递归展开到叶子 signal。                              |
+| 49-50 | 深层路径读取与 store 路径读取，供 codegen 生成 `this.form.pathVersion([...])` 依赖。 |
+| 51-56 | 跨组件分析，服务于优先级和拆分决策。                                                 |
 
 分析入口：
 
@@ -566,7 +566,7 @@ computed 依赖递归展开：
 | 行      | 逐行解释                                                                                      |
 | ------- | --------------------------------------------------------------------------------------------- |
 | 103-107 | 普通 signal 依赖生成 `updater.deps.add(signal)`。                                             |
-| 109-112 | store 路径依赖生成 `updater.deps.add(this.store)`，store 自身即 signal-like。                 |
+| 109-112 | 对象状态路径依赖经 `parseStoreBinding` 解析成 `this.store.pathVersion([...])` 后加入 `deps`。 |
 | 119     | **核心生成语句**：构造 updater，注入 evaluate 函数、目标 slot、优先级、scheduler、slotTable。 |
 | 120     | 插入 `.deps.add(...)` 行，这就是编译期依赖边变成运行时代码的地方。                            |
 | 121     | 视情况插入 `registerRuntimeUpdater()`。                                                       |
@@ -665,13 +665,13 @@ computed 依赖递归展开：
 
 ```ts
 158      const updateSlot1 = new SimpleUpdater(() => this.form.passwordVisible ? '隐藏' : '显示', slot1, 'normal', this._scheduler, this._slotTable);
-159      updateSlot1.deps.add(getStorePathSignal(this.form, ["passwordVisible"]));
+159      updateSlot1.deps.add(this.form.pathVersion(["passwordVisible"]));
 ```
 
-| 行  | 逐行解释                                                                                 |
-| --- | ---------------------------------------------------------------------------------------- |
-| 158 | 构造 `SimpleUpdater`：evaluate 是按钮文案的条件表达式，目标是 `slot1`，优先级 `normal`。 |
-| 159 | 注入依赖：store 路径 `passwordVisible` 被解析成信号并加入 `deps`。                       |
+| 行  | 逐行解释                                                                                      |
+| --- | --------------------------------------------------------------------------------------------- |
+| 158 | 构造 `SimpleUpdater`：evaluate 是按钮文案的条件表达式，目标是 `slot1`，优先级 `normal`。      |
+| 159 | 注入依赖：对象状态路径 `passwordVisible` 通过 `pathVersion` 取到版本号 signal 并加入 `deps`。 |
 
 ### 9.3 首轮写入与运行时注册
 
@@ -1236,13 +1236,13 @@ Scheduler 对 lifecycle 队列的处理：
 
 # 第三部分：两条链的交汇点
 
-| 建链期产物                                  | 生成代码                                         | 运行时 API                                      | 作用                       |
-| ------------------------------------------- | ------------------------------------------------ | ----------------------------------------------- | -------------------------- |
-| `ComponentIR.renderPlan.staticHtml`         | `__LoginPage_staticTemplate`                     | `mountStaticTemplate()`                         | 静态骨架与 slot 锚点       |
-| `slotAllocation.slots[].slotIndex`          | `slot1`、`resolveTextSlotNode(mounted, 1, path)` | `SlotTable.register()`                          | 编译期索引 → 真实 DOM 节点 |
-| `updaterGeneration.updaters[].dependencies` | `updateSlot1.deps.add(getStorePathSignal(...))`  | `BaseUpdater.deps` → `signal.updaters.add(job)` | 编译期依赖边 → 运行期订阅  |
-| `renderPlan.runtimeUpdaters`                | `new SimpleUpdater(...)`                         | `ReactiveElement._runtimeUpdaters`              | 计划 → 可执行更新器        |
-| `dependencyAnalysis.storePathReads`         | `getStorePathSignal(this.form, ["status"])`      | store 路径信号                                  | 深层字段精确更新           |
+| 建链期产物                                  | 生成代码                                             | 运行时 API                                      | 作用                       |
+| ------------------------------------------- | ---------------------------------------------------- | ----------------------------------------------- | -------------------------- |
+| `ComponentIR.renderPlan.staticHtml`         | `__LoginPage_staticTemplate`                         | `mountStaticTemplate()`                         | 静态骨架与 slot 锚点       |
+| `slotAllocation.slots[].slotIndex`          | `slot1`、`resolveTextSlotNode(mounted, 1, path)`     | `SlotTable.register()`                          | 编译期索引 → 真实 DOM 节点 |
+| `updaterGeneration.updaters[].dependencies` | `updateSlot1.deps.add(this.form.pathVersion([...]))` | `BaseUpdater.deps` → `signal.updaters.add(job)` | 编译期依赖边 → 运行期订阅  |
+| `renderPlan.runtimeUpdaters`                | `new SimpleUpdater(...)`                             | `ReactiveElement._runtimeUpdaters`              | 计划 → 可执行更新器        |
+| `dependencyAnalysis.storePathReads`         | `this.form.pathVersion(["status"])`                  | 对象状态路径版本号信号                          | 深层字段精确更新           |
 
 ---
 

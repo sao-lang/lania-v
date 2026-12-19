@@ -571,9 +571,55 @@ await tick();
 
 ## 状态管理
 
-深层对象与按路径订阅由 `@lania-v/store` 的 `createStore()` 提供；派生值用 `createMemo()`，批量写入用 `batch()`。异步数据、延迟值与低优先级调度不是框架原语，用 `watch` + 用户态代码表达。
+深层对象与按路径订阅由 `@lania-v/runtime/internal` 的 `createReactive()` 提供；派生值用 `createMemo()`，批量写入用 `batch()`。异步数据、延迟值与低优先级调度不是框架原语，用 `watch` + 用户态代码表达。
 
 详见 [状态管理](/guide/state)。
+
+## `.lania.*` 的 signal 裸读写
+
+在 `.lania.tsx` 与 `.lania.ts` 文件中，signal 可以省略 `.value` 直接读写：
+
+```tsx
+import {
+  createSignal,
+  createMemo,
+  watch,
+} from '@lania-v/runtime/reactivity-lania';
+
+export default defineComponent(function Counter() {
+  let count = createSignal(0);
+  const doubled = createMemo(() => count * 2);
+  watch(count, (current, previous) => console.log(previous, current));
+
+  return (
+    <button onClick={() => (count = count + 1)}>
+      {count} / {doubled}
+    </button>
+  );
+});
+```
+
+编译器在编译期完成改写：
+
+| 源码写法                                                             | 编译结果                                                       |
+| -------------------------------------------------------------------- | -------------------------------------------------------------- |
+| 读 `count` / `count()` / `count.value`                               | `this.count.value`（三种写法等价）                             |
+| 写 `count = x` / `count += n` / `count++` / `count.value = x`        | `this.count.value = ...`                                       |
+| `watch(count, cb)` / `watch([count, other], cb)`                     | `watch(() => this.count.value, cb)`（裸 source 包装成 getter） |
+| `readonly(count)` / `isSignal(count)` / `provideContext(ctx, count)` | 保留 Signal 对象本身                                           |
+| `createReactive(...)` 句柄                                           | 不受影响，保持 `state.value.path` 路径视图语义                 |
+
+要点：
+
+- **可写信号用 `let` 声明**：`count = x` 需要可重新赋值，`const` 在 TS 层面会报“不能赋值给常量”；
+- **类型入口**：`.lania.*` 里从 `@lania-v/runtime/reactivity-lania` 导入，`createSignal` / `createMemo` 的类型是裸值 `T`，`watch` 接受裸 source；非 `.lania.*` 文件继续用 `@lania-v/runtime/reactivity` 的 `Signal<T>`；
+- **`.lania.ts`**：没有组件实例，裸读写直接改写成模块变量的 `.value` 访问（函数参数等同名局部变量不会被误改）；
+- 显式 `.value` 写法完全兼容，不会出现 `count.value.value` 的二次包裹。
+
+::: tip 类型入口配置
+在项目的 `tsconfig.json` 中为 `@lania-v/runtime/reactivity-lania` 添加指向该入口的 `paths` 映射
+（playground 已内置该映射），否则 tsc 会按普通 reactivity 类型检查而报错。
+:::
 
 ## Owner / Scope
 
@@ -794,6 +840,6 @@ Effect 在 lifecycle 之后执行；需要等待 DOM 写入完成时使用 `awai
 
 检查它是否真的读取了目标 Signal，或表达式是否被编译成静态值。
 
-### 为什么 Store 的深层修改没有触发更新？
+### 为什么对象状态的深层修改没有触发更新？
 
-`produce` 在无法 `structuredClone` 时会退回浅拷贝。改用路径写入。
+对象状态的路径视图是只读的：直接写 `state.value.user.name = 'x'` 会抛错，必须走 `state.set('user.name', 'x')` 或整体赋值。另外，直接读对象本身（`state.value.user`）不建立该路径的订阅，只有读它的叶子属性或枚举才会订阅。

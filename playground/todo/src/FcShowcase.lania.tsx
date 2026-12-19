@@ -39,20 +39,20 @@ import {
   trackSignals,
 } from '@lania-v/runtime/advanced';
 import { createRef } from '@lania-v/runtime/dom';
-import { createStore } from '@lania-v/store';
+import { createReactive } from '@lania-v/runtime/internal';
 import ShowcaseCard from './ShowcaseCard.lania.tsx';
 import TodoFc from './TodoFc.lania.tsx';
 
 type DemoTab =
   | 'reactivity'
-  | 'store'
+  | 'reactive'
   | 'resource'
   | 'enhanced'
   | 'suspense'
   | 'transition'
   | 'local';
 
-type StoreListItem = { id: string };
+type ReactiveListItem = { id: string };
 type EnhancedListItem = { id: string; text: string };
 type TransitionListItem = { id: string; label: string };
 type LifecycleHistory = {
@@ -530,19 +530,19 @@ function FcShowcase() {
     });
   };
 
-  // 2) Atom（@lania-v/store）
-  const store = createStore({
+  // 2) Atom（createReactive）
+  const reactive = createReactive({
     user: { name: 'lania', clicks: 0 },
     nested: { counter: 0 },
-    list: [{ id: 'a' }, { id: 'b' }] as StoreListItem[],
+    list: [{ id: 'a' }, { id: 'b' }] as ReactiveListItem[],
   });
-  const storeUserName = createMemo(() => store.value.user.name);
-  const storeUserClicks = createMemo(() => store.value.user.clicks);
-  const storeNestedCounter = createMemo(() => store.value.nested.counter);
-  const storeListIds = createMemo(() =>
+  const reactiveUserName = createMemo(() => reactive.value.user.name);
+  const reactiveUserClicks = createMemo(() => reactive.value.user.clicks);
+  const reactiveNestedCounter = createMemo(() => reactive.value.nested.counter);
+  const reactiveListIds = createMemo(() =>
     Array.from(
-      { length: store.value.list.length },
-      (_value, index) => store.value.list[index]?.id ?? `item-${index + 1}`
+      { length: reactive.value.list.length },
+      (_value, index) => reactive.value.list[index]?.id ?? `item-${index + 1}`
     )
   );
 
@@ -752,10 +752,10 @@ function FcShowcase() {
         </button>
         <button
           className="chip"
-          aria-pressed={tab.value === 'store'}
-          onClick={() => (tab.value = 'store')}
+          aria-pressed={tab.value === 'reactive'}
+          onClick={() => (tab.value = 'reactive')}
         >
-          Store
+          reactive
         </button>
         <button
           className="chip"
@@ -1026,17 +1026,17 @@ function FcShowcase() {
           </div>
         </When>
 
-        <When value={tab.value === 'store'}>
+        <When value={tab.value === 'reactive'}>
           <div className="item">
-            <p className="summary">@lania-v/store 原子读写链路</p>
-            <p>store.value.user.name: {storeUserName.value}</p>
-            <p>store.value.user.clicks: {storeUserClicks.value}</p>
-            <p>store.value.nested.counter: {storeNestedCounter.value}</p>
+            <p className="summary">createReactive 原子读写链路</p>
+            <p>reactive.value.user.name: {reactiveUserName.value}</p>
+            <p>reactive.value.user.clicks: {reactiveUserClicks.value}</p>
+            <p>reactive.value.nested.counter: {reactiveNestedCounter.value}</p>
             <div className="row">
               <button
                 className="btn"
                 onClick={() =>
-                  store.set('user', 'clicks', (v: number) => v + 1)
+                  reactive.set('user', 'clicks', (v: number) => v + 1)
                 }
               >
                 click +1
@@ -1044,7 +1044,7 @@ function FcShowcase() {
               <button
                 className="btn"
                 onClick={() =>
-                  store.set('nested', 'counter', (v: number) => v + 1)
+                  reactive.set('nested', 'counter', (v: number) => v + 1)
                 }
               >
                 nested +1
@@ -1052,7 +1052,7 @@ function FcShowcase() {
               <button
                 className="btn"
                 onClick={() =>
-                  store.set('user', 'name', (v: string) => `${v}!`)
+                  reactive.set('user', 'name', (v: string) => `${v}!`)
                 }
               >
                 name +!
@@ -1060,7 +1060,7 @@ function FcShowcase() {
               <button
                 className="btn"
                 onClick={() =>
-                  store.set('list', (prev: StoreListItem[]) =>
+                  reactive.set('list', (prev: ReactiveListItem[]) =>
                     prev.concat({ id: `item-${prev.length + 1}` })
                   )
                 }
@@ -1068,7 +1068,9 @@ function FcShowcase() {
                 append item
               </button>
             </div>
-            <p>store.value.list ids: {storeListIds.value.join(', ') || '-'}</p>
+            <p>
+              reactive.value.list ids: {reactiveListIds.value.join(', ') || '-'}
+            </p>
           </div>
         </When>
 

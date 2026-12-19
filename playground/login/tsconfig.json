@@ -19,9 +19,11 @@
       "@lania-v/runtime/testing": [
         "../../packages/runtime/src/entry/testing.ts"
       ],
+      "@lania-v/runtime/reactivity-lania": [
+        "../../packages/runtime/src/entry/reactivity-lania.ts"
+      ],
       "@lania-v/shared": ["../../packages/shared/src/index.ts"],
-      "@lania-v/advanced": ["../../packages/advanced/src/index.ts"],
-      "@lania-v/store": ["../../packages/store/src/index.ts"]
+      "@lania-v/advanced": ["../../packages/advanced/src/index.ts"]
     },
     "noEmit": true
   },

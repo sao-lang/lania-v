@@ -105,15 +105,19 @@ const extractStorePathRead = (
     return null;
   }
 
-  // `store.set(...)` / `store.peek()` 是句柄方法，不属于数据路径读取。
+  // `store.set(...)` / `store.peek()` / `store.value` 是句柄方法，不属于数据路径读取。
   if (
     segments.length === 1 &&
-    (segments[0] === 'set' || segments[0] === 'peek')
+    (segments[0] === 'set' || segments[0] === 'peek' || segments[0] === 'value')
   ) {
     return null;
   }
 
-  return { storeName, accessPath: segments };
+  // `.value` 是对象状态句柄的读取入口，不属于数据路径本身；
+  // 编译器只关心它之后的真实字段路径。
+  const accessPath = segments[0] === 'value' ? segments.slice(1) : segments;
+
+  return { storeName, accessPath };
 };
 
 const isPropertyRead = (node: ts.PropertyAccessExpression): boolean => {

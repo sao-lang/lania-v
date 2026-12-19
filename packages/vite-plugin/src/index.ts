@@ -14,6 +14,7 @@ import type { CompilerPlugin } from '@lania-v/compiler-core';
 import {
   compileFunctionComponentTsxModule,
   LaniaTsxCompileError,
+  rewriteModuleSignals,
 } from '@lania-v/compiler-tsx';
 import { createFilter } from '@rollup/pluginutils';
 import type { SourceMapInput } from 'rollup';
@@ -210,9 +211,15 @@ export const laniaFcVitePlugin = (
 
   return createLaniaCompilerPlugin({
     name: 'lania-fc-vite-plugin',
-    include: options.tsxInclude ?? /\.lania\.tsx$/,
+    include: options.tsxInclude ?? /\.lania\.(ts|tsx)$/,
     exclude: options.tsxExclude,
     compile: (fileName, code) => {
+      // `.lania.ts` 只做模块级 signal 裸读写改写，不进入组件编译流水线。
+      if (fileName.endsWith('.lania.ts')) {
+        const rewritten = rewriteModuleSignals(code, fileName);
+        return transpileModuleCode(fileName, rewritten);
+      }
+
       const result = compileFcModule(
         fileName,
         code,

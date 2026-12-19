@@ -39,18 +39,18 @@ TSX / FC -> Component IR -> renderPlan -> Updater -> Slot -> DOM
 
 ## 2. 模块地图
 
-| 模块                     | 主要职责                                                  | 上游输入                           | 下游输出                                           |
-| ------------------------ | --------------------------------------------------------- | ---------------------------------- | -------------------------------------------------- |
-| `packages/shared`        | 共享协议、增强组件注册表、跨包常量                        | 编译器和运行时共同约定             | 供 runtime / compiler / 集成层复用的契约           |
-| `packages/compiler-core` | AST、IR、依赖分析、renderPlan、slot/updater 规划、codegen | 来自 `compiler-tsx` 的统一组件声明 | 编译产物、render code、SSR code、诊断结果          |
-| `packages/compiler-tsx`  | `.lania.tsx` 解析、绑定分析、函数组件编译入口、模块封装   | TSX 源码                           | `compiler-core` 可消费的程序结构与最终 module code |
-| `packages/vite-plugin`   | 将 `.lania.tsx` 编译接入 Vite transform / HMR             | 源文件、编译器插件配置             | 给 Vite 的 JS + sourcemap + 编译错误               |
-| `packages/runtime`       | 响应式、调度、slot、组件宿主、增强组件、SSR/Hydration     | 编译产物、运行时 API 调用          | DOM、事件、副作用、SSR/Hydration 行为              |
-| `playground/todo`        | 默认开发入口与功能验收                                    | runtime + compiler + vite-plugin   | 人工验证场景与 E2E 载体                            |
-| `playground/compiler`    | 编译链路可视化                                            | `compiler-tsx` 编译结果            | AST / IR / dependency / render code 展示           |
-| `playground/benchmark`   | 横向性能基准                                              | runtime + vite-plugin + 多框架实现 | benchmark 结果                                     |
-| `tests`                  | 单元、集成、E2E、benchmark 自动化验证                     | 全部核心模块                       | 回归信号、验收证据                                 |
-| `docs`                   | 主线、API、工程流程说明                                   | 当前实现与测试结论                 | 团队统一认知与维护基线                             |
+| 模块                     | 主要职责                                                                      | 上游输入                           | 下游输出                                           |
+| ------------------------ | ----------------------------------------------------------------------------- | ---------------------------------- | -------------------------------------------------- |
+| `packages/shared`        | 共享协议、增强组件注册表、跨包常量                                            | 编译器和运行时共同约定             | 供 runtime / compiler / 集成层复用的契约           |
+| `packages/compiler-core` | AST、IR、依赖分析、renderPlan、slot/updater 规划、codegen                     | 来自 `compiler-tsx` 的统一组件声明 | 编译产物、render code、SSR code、诊断结果          |
+| `packages/compiler-tsx`  | `.lania.tsx` 解析、绑定分析、函数组件编译入口、`.lania.ts` 模块改写、模块封装 | TSX / TS 源码                      | `compiler-core` 可消费的程序结构与最终 module code |
+| `packages/vite-plugin`   | 将 `.lania.tsx` / `.lania.ts` 编译接入 Vite transform / HMR                   | 源文件、编译器插件配置             | 给 Vite 的 JS + sourcemap + 编译错误               |
+| `packages/runtime`       | 响应式、调度、slot、组件宿主、增强组件、SSR/Hydration                         | 编译产物、运行时 API 调用          | DOM、事件、副作用、SSR/Hydration 行为              |
+| `playground/todo`        | 默认开发入口与功能验收                                                        | runtime + compiler + vite-plugin   | 人工验证场景与 E2E 载体                            |
+| `playground/compiler`    | 编译链路可视化                                                                | `compiler-tsx` 编译结果            | AST / IR / dependency / render code 展示           |
+| `playground/benchmark`   | 横向性能基准                                                                  | runtime + vite-plugin + 多框架实现 | benchmark 结果                                     |
+| `tests`                  | 单元、集成、E2E、benchmark 自动化验证                                         | 全部核心模块                       | 回归信号、验收证据                                 |
+| `docs`                   | 主线、API、工程流程说明                                                       | 当前实现与测试结论                 | 团队统一认知与维护基线                             |
 
 ## 3. 各模块的功能与边界
 
@@ -137,6 +137,7 @@ TSX / FC -> Component IR -> renderPlan -> Updater -> Slot -> DOM
 
 - `syntax`：TSX 预处理和绑定语法归一化
 - `parse`：函数组件、模板、表达式和 binding 采集
+- `parse/function/module-signals.ts`：`.lania.ts` 模块级 signal 裸读写改写（`rewriteModuleSignals`）
 - `analysis`：TSX 入口侧的轻量语义判断
 - `compile`：编译入口、错误对象、模块输出
 
@@ -148,7 +149,7 @@ TSX / FC -> Component IR -> renderPlan -> Updater -> Slot -> DOM
 
 它只做下面这些事情：
 
-- 过滤 `.lania.tsx` 文件
+- 过滤 `.lania.tsx` / `.lania.ts` 文件
 - 在 `transform` 阶段调用 `compiler-tsx`
 - 把编译结果再交给 TypeScript 做一次 `transpileModule`
 - 把编译错误转成 Vite overlay 可识别的错误对象
@@ -185,10 +186,15 @@ TSX / FC -> Component IR -> renderPlan -> Updater -> Slot -> DOM
 - `createEffect`
 - `watch`
 - `scheduler`
-- `store`
+- `reactive`
 - `resource`
 
 它回答的是“数据变了以后，谁需要重新执行，执行顺序是什么”。
+
+在 `.lania.*` 文件中 `compiler-tsx` 允许 signal 裸读写（`count` / `count = x`），
+编译期改写为 `.value` 访问；`@lania-v/runtime/reactivity-lania` 是 `.lania.*` 的
+裸值类型入口（`createSignal` / `createMemo` 返回 `T`），普通 `.ts` 文件继续使用
+`reactivity` 的 `Signal<T>`。`.lania.ts` 走模块级改写 `rewriteModuleSignals`。
 
 #### `dom`
 
@@ -442,7 +448,7 @@ E2E 测试也是围绕它展开，所以它同时承担“示例 + 回归载体�
 根脚本
   -> playground/todo 启动 Vite
   -> Vite 加载 @lania-v/vite-plugin
-  -> 读取 .lania.tsx 文件
+  -> 读取 .lania.tsx / .lania.ts 文件
   -> 进入编译链路
   -> 浏览器加载编译后的模块
   -> runtime 挂载组件
@@ -492,8 +498,8 @@ E2E 测试也是围绕它展开，所以它同时承担“示例 + 回归载体�
 
 ```text
 Vite transform
-  -> vite-plugin 过滤 .lania.tsx
-  -> 调 compiler-tsx
+  -> vite-plugin 过滤 .lania.tsx / .lania.ts
+  -> 调 compiler-tsx（.lania.ts 走 rewriteModuleSignals）
   -> TypeScript transpileModule
   -> 返回 JS + sourcemap
   -> 浏览器执行

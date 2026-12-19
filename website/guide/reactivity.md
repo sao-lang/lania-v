@@ -18,16 +18,18 @@ count.value = count.value + 1; // 2
 
 读取 `count.value` 时，如果当前存在依赖收集上下文，当前 Signal 会被记录为依赖。
 
-对象型 signal 支持嵌套路径写入，并且**按路径精确订阅**（`@lania-v/store` 的 atom 复用同一套机制）：
+对象型 signal 支持嵌套路径写入，并且**按路径精确订阅**（`createReactive` 复用同一套机制）：
 
 ```ts
-const user = createSignal({ name: 'Ada', profile: { city: 'Paris' } });
+const user = createReactive({ name: 'Ada', profile: { city: 'Paris' } });
 
 createEffect(() => console.log(user.value.name)); // 只订阅 ['name']
 createEffect(() => console.log(user.value.profile.city)); // 只订阅 ['profile', 'city']
 
 user.set('profile.city', 'Lyon'); // 只有第二个 effect 重跑
 ```
+
+> `createReactive` 位于 `@lania-v/runtime/internal`，不是公共业务 API。
 
 视图按路径缓存（`user.value.profile === user.value.profile`），深处写入仍然只读。
 
@@ -292,7 +294,7 @@ cleanup(); // 手动移除
 
 ```tsx
 export default defineComponent(function Clock() {
-  const now = createSignal(Date.now.value);
+  const now = createSignal(Date.now());
   let timer: ReturnType<typeof setInterval> | undefined;
 
   onMount(() => {
@@ -307,6 +309,68 @@ export default defineComponent(function Clock() {
 
   return <time>{new Date(now.value).toLocaleTimeString()}</time>;
 });
+```
+
+## 裸信号读写（`.lania.*`）
+
+在 `.lania.tsx` 与 `.lania.ts` 里，signal 可以**省略 `.value`** 直接读写，编译器会在编译期
+把它改写为对 `.value` 的访问（在组件中提升为 `this.xxx.value`，在 `.lania.ts` 模块中为 `count.value`）：
+
+```tsx
+import {
+  createSignal,
+  createMemo,
+  watch,
+} from '@lania-v/runtime/reactivity-lania';
+
+export default defineComponent(function Counter() {
+  let count = createSignal(0); // 类型上是 number
+  const doubled = createMemo(() => count * 2);
+
+  const inc = () => {
+    count = count + 1; // 编译为 this.count.value = this.count.value + 1
+  };
+
+  watch(count, (current, previous) => {
+    console.log(previous, current); // 编译为 watch(() => this.count.value, ...)
+  });
+
+  return (
+    <button onClick={inc}>
+      {count} / {doubled}
+    </button>
+  );
+});
+```
+
+规则：
+
+| 写法                                                                 | 结果                                           |
+| -------------------------------------------------------------------- | ---------------------------------------------- |
+| 读 `count` / `count()` / `count.value`                               | 三种写法等价，都读当前值                       |
+| 写 `count = x` / `count += n` / `count++` / `count.value = x`        | 都写入 signal                                  |
+| `watch(count, cb)` / `watch([count, other], cb)`                     | 裸 source 编译为 getter，订阅语义不变          |
+| `readonly(count)` / `isSignal(count)` / `provideContext(ctx, count)` | 保留 Signal 对象本身                           |
+| `createReactive(...)` 句柄                                           | 不受影响，保持 `state.value.path` 路径视图语义 |
+
+- **必须用 `let` 声明可写信号**：裸赋值需要可重新赋值，`const` 在 TS 层面会报“不能赋值给常量”。
+- `.lania.ts` 没有组件实例，裸读写直接改写成模块变量的 `.value` 访问，函数参数等局部同名变量不会被误改。
+- 实际代码里若想显式 `.value` 也完全兼容，不会出现二次包裹。
+
+`.lania.*` 的裸值类型来自独立入口 `@lania-v/runtime/reactivity-lania`（普通 `.ts` 文件继续用
+`@lania-v/runtime/reactivity` 的 `Signal<T>` 类型）：
+
+```ts
+// tsconfig.json
+{
+  "compilerOptions": {
+    "paths": {
+      "@lania-v/runtime/reactivity-lania": [
+        "node_modules/@lania-v/runtime/dist/entry/reactivity-lania.d.ts"
+      ]
+    }
+  }
+}
 ```
 
 ## 下一步

@@ -76,7 +76,7 @@ class Card extends ReactiveElement {
 保留：
 
 - 组件实例本身（DOM 节点不变，focus 与滚动位置基本不受影响）；
-- 实例上的 signal / store / props 值（按字段名回填）；
+- 实例上的 signal / reactive / props 值（按字段名回填）；
 - 事件绑定（重新挂载时按新代码重新生成）；
 - 新增的 setup 状态（dev 产物重新执行 `__laniaSetup()`）。
 

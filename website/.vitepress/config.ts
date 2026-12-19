@@ -72,6 +72,7 @@ const examplesSidebar = [
     items: [
       { text: 'Todo 列表', link: '/examples/todo' },
       { text: '登录表单', link: '/examples/login' },
+      { text: '裸信号读写', link: '/examples/bare-signal' },
     ],
   },
 ];

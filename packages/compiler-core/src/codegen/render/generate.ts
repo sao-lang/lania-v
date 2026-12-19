@@ -50,6 +50,37 @@ const indent = (source: string, level = 1): string => {
 const getPathExpression = (path: readonly number[]): string =>
   `[${path.join(', ')}]`;
 
+/**
+ * `storeBindingMap` 的 value 形如 `this.form, ["a","b"]`：
+ * 这份描述既被 payload 依赖收集（按源码访问链匹配）使用，也可能被依赖挂接
+ * 直接用于生成 `updater.deps.add(...)`。后者需要的是「对象状态句柄上按路径
+ * 取到的版本号 signal」，即 `this.form.pathVersion(["a","b"])`。
+ * 解析不了就返回 null，让调用方退回其它匹配。
+ */
+const parseStoreBinding = (binding: string | undefined): string | null => {
+  if (!binding) {
+    return null;
+  }
+
+  const match = /^(.*?),\s*(\[.*\])$/s.exec(binding.trim());
+  if (!match) {
+    return null;
+  }
+
+  const target = match[1]!.trim();
+  let segments: unknown;
+  try {
+    segments = JSON.parse(match[2]!);
+  } catch {
+    return null;
+  }
+  if (!Array.isArray(segments) || segments.length === 0) {
+    return null;
+  }
+
+  return `${target}.pathVersion(${JSON.stringify(segments)})`;
+};
+
 export const generateRenderCode = ({
   className,
   staticHtml,
@@ -99,11 +130,19 @@ export const generateRenderCode = ({
     ctor: 'SimpleUpdater' | 'ConditionUpdater' = 'SimpleUpdater',
     autoRegister = false
   ): string => {
-    // updater 依赖既可能直接来自 signal，也可能来自 store 路径；这里统一展开。
+    // updater 依赖既可能直接来自 signal，也可能来自对象状态路径；这里统一展开。
     const dependencyLines = dependencies.flatMap((dependency) => {
       const direct = signalBindingMap[dependency];
       if (typeof direct === 'string') {
         return [`${updaterName}.deps.add(${direct});`];
+      }
+
+      const storeBinding = storeBindingMap[dependency];
+      const storePath = parseStoreBinding(storeBinding);
+      if (storePath) {
+        // store 依赖值形如 `this.form, ["a","b"]`：把它还原为一次路径视图读取，
+        // 让首轮 trackSignals 之外，静态依赖也能挂到 updater.deps 上。
+        return [`${updaterName}.deps.add(${storePath});`];
       }
 
       return [];
@@ -680,11 +719,17 @@ ${indent(updater.expression, 1)}
         updater.kind === 'effect'
           ? `${evaluate}, 'low', this._scheduler`
           : `${evaluate}, ${slotReference}, '${updater.priority ?? (updater.kind === 'condition' ? 'high' : 'normal')}', this._scheduler, this._slotTable`;
-      // 依赖挂接阶段继续沿用 signal/store 两套来源，避免 codegen 层丢失分析阶段的细分结果。
+      // 依赖挂接阶段继续沿用 signal 与对象状态路径两套来源，避免 codegen 层丢失分析阶段的细分结果。
       const dependencyLines = updater.dependencies.flatMap((dependency) => {
         const direct = signalBindingMap[dependency];
         if (typeof direct === 'string') {
           return [`${updater.name}.deps.add(${direct});`];
+        }
+
+        const storeBinding = storeBindingMap[dependency];
+        const storePath = parseStoreBinding(storeBinding);
+        if (storePath) {
+          return [`${updater.name}.deps.add(${storePath});`];
         }
 
         return [];

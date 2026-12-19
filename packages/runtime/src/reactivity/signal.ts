@@ -4,7 +4,7 @@
  * - `signal.value` 可读可写；读取建立依赖，写入只通知，具体执行交给 Scheduler；
  * - `signal.peek()` 不建立依赖；
  * - 订阅集合与调试编号放在 Symbol 内部槽，不进入公共类型；
- * - 对象值不再返回 Proxy 路径视图；路径级订阅由 @lania-v/store 的 createStore 提供。
+ * - 对象值不再返回 Proxy 路径视图；路径级订阅由 createReactive 提供。
  */
 import {
   defaultScheduler,

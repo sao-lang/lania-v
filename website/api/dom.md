@@ -277,7 +277,7 @@ type ModelBinding<T> = ModelTargetBinding<T> | ModelSourceBinding<T>;
 />
 ```
 
-适合 Store 路径、非 Signal 状态或需要额外转换的场景。
+适合对象状态路径、非 Signal 状态或需要额外转换的场景。
 
 ### `prop`
 
@@ -773,7 +773,7 @@ registerDirective<{ text: string; tone: 'violet' | 'emerald' }>('watermark', {
 <div use={{ watermark: { text: label(), tone: tone() } }} />
 ```
 
-## 示例：Store 双向绑定
+## 示例：对象状态双向绑定
 
 ```tsx
 <input

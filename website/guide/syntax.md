@@ -1,19 +1,19 @@
 # 语法参考
 
-这一页是 `.lania.tsx` 的**语法清单**：文件规则、表达式规则、全部属性形态，以及编译器会直接拒绝的写法。
+这一页是 `.lania.tsx`（组件）与 `.lania.ts`（模块）的**语法清单**：文件规则、表达式规则、全部属性形态，以及编译器会直接拒绝的写法。
 
 各项绑定的运行时语义（例如 class 的归一化顺序、style 的覆盖规则、指令的生命周期）见 [模板与绑定](/guide/templates)。
 
 ## 文件与模块
 
-| 规则     | 说明                                                                      |
-| -------- | ------------------------------------------------------------------------- |
-| 扩展名   | 必须是 `.lania.tsx`，由 Vite 插件按 `tsxInclude` 拦截                     |
-| 组件声明 | 每个 `defineComponent(...)` 调用编译出一个继承 `ReactiveElement` 的类     |
-| 默认导出 | 默认导出就是该组件类；父组件用 `import Card from './Card.lania.tsx'` 引入 |
-| 返回值   | 组件函数必须返回**单个** JSX 元素或 fragment（`<>...</>`）                |
-| 多个组件 | 一个文件可以定义多个组件，未导出组件的标签名按声明推断                    |
-| 辅助函数 | 放在 `.ts` 文件里再 import；模块输出只保留被编译产物引用到的声明          |
+| 规则     | 说明                                                                                |
+| -------- | ----------------------------------------------------------------------------------- |
+| 扩展名   | 必须是 `.lania.tsx`（组件）或 `.lania.ts`（模块），由 Vite 插件按 `tsxInclude` 拦截 |
+| 组件声明 | 每个 `defineComponent(...)` 调用编译出一个继承 `ReactiveElement` 的类               |
+| 默认导出 | 默认导出就是该组件类；父组件用 `import Card from './Card.lania.tsx'` 引入           |
+| 返回值   | 组件函数必须返回**单个** JSX 元素或 fragment（`<>...</>`）                          |
+| 多个组件 | 一个文件可以定义多个组件，未导出组件的标签名按声明推断                              |
+| 辅助函数 | 放在 `.ts` 文件里再 import；模块输出只保留被编译产物引用到的声明                    |
 
 多个根节点会被拒绝：
 
@@ -51,6 +51,9 @@ export default defineComponent(function Demo(props: DemoProps) {
 | `onMount()` / `onUpdated()` / `onCleanup()` | 生命周期槽（compile-only 标记）               |
 | `props`                                     | 属性快照，每个 prop 的 getter 回读同名 Signal |
 
+`.lania.*` 中 signal 绑定支持裸读写（`count` / `count = 1`），编译产物仍是实例字段（组件内）
+或模块变量（`.lania.ts`），读写被改写为 `.value` 访问。
+
 setup 区的语句不会在每次更新时重跑；模板区的表达式才会随依赖变化重新求值。
 
 ## 表达式规则
@@ -59,18 +62,22 @@ setup 区的语句不会在每次更新时重跑；模板区的表达式才会�
 
 ```tsx
 <p>{count()}</p>   // ✅ 读取值，并订阅 count
-<p>{count}</p>     // ⚠️ 传的是 Signal 函数本身，不是它的值
-<p>{double}</p>    // ⚠️ 同上
+<p>{count}</p>     // ✅ 在 .lania.* 中同样按值读取并订阅（裸读写）
+<p>{double}</p>    // ✅ 同上
 ```
 
-模板表达式里读到的 Signal / Store 路径由**编译器静态收集**，写进 `renderPlan` 的绑定表。因此：
+`.lania.tsx` 与 `.lania.ts` 中，`createSignal` / `createMemo` 的绑定可以裸读写（写 `count` 等价
+于 `count.value`，写 `count = 1` 等价于 `count.value = 1`）；`.value` 写法保持兼容。详见
+[响应式基础 · 裸信号读写（`.lania.*`）](/guide/reactivity#裸信号读写-lania)。
+
+模板表达式里读到的 Signal / 对象状态路径由**编译器静态收集**，写进 `renderPlan` 的绑定表。因此：
 
 - 表达式要能静态定位依赖，动态下标会截断到最后一个静态前缀；
 - 不要在模板里把 Signal 解构或提前取出再使用；
 - 依赖为空且可求值的表达式会被优化成静态值。
 
 ```ts
-const state = createStore({ list: [{ name: 'a' }] });
+const state = createReactive({ list: [{ name: 'a' }] });
 
 state.value.list[0].name; // 稳定路径，可精确订阅
 state.value.list[index].name; // 动态下标 → 截断到 list

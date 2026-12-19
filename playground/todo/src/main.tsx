@@ -1,4 +1,5 @@
 import { createRoot, css } from '@lania-v/runtime';
+import BareSignalDemo from './BareSignalDemo.lania.tsx';
 import FcBindingApiDemo from './FcBindingApiDemo.lania.tsx';
 import FcShowcase from './FcShowcase.lania.tsx';
 import LocalStateCounterCard from './LocalStateCounterCard.lania.tsx';
@@ -224,6 +225,7 @@ const sharedStyles = css`
 
 (
   [
+    BareSignalDemo,
     FcBindingApiDemo,
     FcShowcase,
     TodoFc,
@@ -246,6 +248,7 @@ const App = () => {
         margin: '0 auto',
       }}
     >
+      <BareSignalDemo />
       <FcBindingApiDemo />
       <FcShowcase />
     </div>

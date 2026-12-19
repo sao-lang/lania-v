@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { createStore, isStore } from '@lania-v/store';
+import { createReactive, isReactive } from '@lania-v/runtime/internal';
 import {
   batch,
   createMemo,
@@ -16,9 +16,9 @@ const flush = async (times = 3): Promise<void> => {
 
 beforeEach(() => {});
 
-describe('createStore', () => {
+describe('createReactive', () => {
   it('reads and writes values', () => {
-    const count = createStore(0);
+    const count = createReactive(0);
     expect(count.value).toBe(0);
     count.value = 5;
     count.value = count.value + 1;
@@ -26,7 +26,7 @@ describe('createStore', () => {
   });
 
   it('supports dot paths, array paths and segmented paths', () => {
-    const state = createStore({ user: { name: 'Ada', tags: ['a'] } });
+    const state = createReactive({ user: { name: 'Ada', tags: ['a'] } });
     state.set('user.name', 'Grace');
     expect(state.value.user.name).toBe('Grace');
     state.set(['user', 'tags', 0], 'b');
@@ -36,7 +36,7 @@ describe('createStore', () => {
   });
 
   it('updates immutably along the changed path', () => {
-    const state = createStore({ user: { name: 'Ada', age: 20 }, page: 1 });
+    const state = createReactive({ user: { name: 'Ada', age: 20 }, page: 1 });
     const before = state.peek();
     state.set('user.name', 'Grace');
     expect(state.peek()).not.toBe(before);
@@ -44,15 +44,15 @@ describe('createStore', () => {
   });
 
   it('resets to the initial value', () => {
-    const count = createStore(0);
+    const count = createReactive(0);
     count.value = 9;
     count.reset();
     expect(count.value).toBe(0);
   });
 
   it('is signal-like for watch / memo / isSignal', () => {
-    const state = createStore({ n: 1 });
-    expect(isStore(state)).toBe(true);
+    const state = createReactive({ n: 1 });
+    expect(isReactive(state)).toBe(true);
     expect(isSignal(state)).toBe(true);
     const seen: number[] = [];
     watch(
@@ -66,7 +66,7 @@ describe('createStore', () => {
 
 describe('deep reactivity', () => {
   it('tracks nested object reads by path', async () => {
-    const state = createStore({ user: { name: 'Ada', age: 20 }, page: 1 });
+    const state = createReactive({ user: { name: 'Ada', age: 20 }, page: 1 });
     const seen: number[] = [];
     watch(
       () => state.value.user.age,
@@ -83,8 +83,8 @@ describe('deep reactivity', () => {
 
 describe('memo', () => {
   it('recomputes when stores change', async () => {
-    const price = createStore(100);
-    const count = createStore(2);
+    const price = createReactive(100);
+    const count = createReactive(2);
     const total = createMemo(() => price.value * count.value);
     expect(total.value).toBe(200);
     count.value = 3;
@@ -95,7 +95,7 @@ describe('memo', () => {
 
 describe('snapshot', () => {
   it('exports and hydrates a whole store', () => {
-    const state = createStore({ a: 1, b: { c: 2 } });
+    const state = createReactive({ a: 1, b: { c: 2 } });
     state.set('a', 9);
     const snapshot = state.snapshot();
     expect(snapshot.a).toBe(9);
@@ -108,7 +108,7 @@ describe('snapshot', () => {
 
 describe('scope cleanup', () => {
   it('disposes effects created on a store', async () => {
-    const count = createStore(0);
+    const count = createReactive(0);
     let runs = 0;
     const stop = watch(count, () => {
       runs += 1;
@@ -123,8 +123,8 @@ describe('scope cleanup', () => {
   });
 
   it('batches writes', async () => {
-    const a = createStore(0);
-    const b = createStore(0);
+    const a = createReactive(0);
+    const b = createReactive(0);
     let runs = 0;
     watch([a, b], () => {
       runs += 1;

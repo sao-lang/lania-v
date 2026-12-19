@@ -76,21 +76,7 @@ export default defineConfig({
           new URL('./packages/runtime/src/index.ts', import.meta.url)
         ),
       },
-      {
-        find: '@lania-v/store/internal',
-        replacement: fileURLToPath(
-          new URL('./packages/store/src/internal.ts', import.meta.url)
-        ),
-      },
-      {
-        find: '@lania-v/runtime/internal',
-        replacement: fileURLToPath(
-          new URL(
-            './packages/runtime/src/reactivity/internal.ts',
-            import.meta.url
-          )
-        ),
-      },
+
       {
         find: '@lania-v/runtime/reactivity',
         replacement: fileURLToPath(
@@ -101,12 +87,6 @@ export default defineConfig({
         find: '@lania-v/runtime/advanced',
         replacement: fileURLToPath(
           new URL('./packages/runtime/src/advanced/index.ts', import.meta.url)
-        ),
-      },
-      {
-        find: '@lania-v/store',
-        replacement: fileURLToPath(
-          new URL('./packages/store/src/index.ts', import.meta.url)
         ),
       },
       {

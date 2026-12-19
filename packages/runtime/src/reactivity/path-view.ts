@@ -1,7 +1,7 @@
 /**
  * 路径级只读视图（内部工具）。
  *
- * 由 `@lania-v/store` 的 createStore 使用：读取对象字段时按路径登记订阅，
+ * 由 createReactive 使用：读取对象字段时按路径登记订阅，
  * 兄弟字段变化不会唤醒只关心特定路径的 updater。本模块不进入任何公共入口。
  */
 export interface PathViewRuntime<T> {
@@ -81,7 +81,6 @@ export const createPathView = (
       }
 
       const nextPath = [...path, property];
-      runtime.trackPath(nextPath);
       const nextValue = readPathValue(runtime.readRoot(), nextPath);
 
       if (typeof nextValue === 'function') {
@@ -90,9 +89,12 @@ export const createPathView = (
       }
 
       if (nextValue !== null && typeof nextValue === 'object') {
+        // 读到对象本身不订阅该路径的版本号：只有真正读取叶子值时才算依赖。
+        // 否则读 `profile.city` 会顺带订阅 `profile`，写 `profile.zip` 就会误唤醒。
         return createPathView(runtime, nextPath);
       }
 
+      runtime.trackPath(nextPath);
       return runtime.transformLeaf
         ? runtime.transformLeaf(nextValue)
         : nextValue;
@@ -162,37 +164,6 @@ export const createPathView = (
 
   runtime.cache.set(key, view);
   return view;
-};
-
-const readonlyCache = new WeakMap<object, object>();
-
-export const freezeDeep = <T>(value: T): T => {
-  if (value === null || typeof value !== 'object') {
-    return value;
-  }
-
-  const target = value as object;
-  const cached = readonlyCache.get(target);
-
-  if (cached) {
-    return cached as T;
-  }
-
-  readonlyCache.set(target, target);
-
-  if (!Object.isExtensible(target)) {
-    return target as T;
-  }
-
-  for (const key of Reflect.ownKeys(target)) {
-    const descriptor = Object.getOwnPropertyDescriptor(target, key);
-
-    if (descriptor && 'value' in descriptor) {
-      freezeDeep(descriptor.value as unknown);
-    }
-  }
-
-  return Object.freeze(target) as T;
 };
 
 /** 沿路径浅拷贝的不可变更新：只重建变更链路上的容器。 */

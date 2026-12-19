@@ -59,6 +59,32 @@ const isAlreadyThisMember = (node: ts.Identifier): boolean => {
   );
 };
 
+/** 赋值运算符 token 集合（`=`、`+=` 等，不含比较运算符）。 */
+const ASSIGNMENT_OPERATORS = new Set<ts.SyntaxKind>([
+  ts.SyntaxKind.EqualsToken,
+  ts.SyntaxKind.PlusEqualsToken,
+  ts.SyntaxKind.MinusEqualsToken,
+  ts.SyntaxKind.AsteriskEqualsToken,
+  ts.SyntaxKind.AsteriskAsteriskEqualsToken,
+  ts.SyntaxKind.SlashEqualsToken,
+  ts.SyntaxKind.PercentEqualsToken,
+  ts.SyntaxKind.LessThanLessThanEqualsToken,
+  ts.SyntaxKind.GreaterThanGreaterThanEqualsToken,
+  ts.SyntaxKind.GreaterThanGreaterThanGreaterThanEqualsToken,
+  ts.SyntaxKind.AmpersandEqualsToken,
+  ts.SyntaxKind.BarEqualsToken,
+  ts.SyntaxKind.CaretEqualsToken,
+  ts.SyntaxKind.BarBarEqualsToken,
+  ts.SyntaxKind.AmpersandAmpersandEqualsToken,
+  ts.SyntaxKind.QuestionQuestionEqualsToken,
+]);
+
+/** 判断 token 是否是赋值运算符（TS 把复合赋值统一归在 FirstCompoundAssignment 起）。 */
+const isAssignmentOperatorToken = (kind: ts.SyntaxKind): boolean =>
+  (kind >= ts.SyntaxKind.FirstCompoundAssignment &&
+    kind <= ts.SyntaxKind.LastCompoundAssignment) ||
+  ASSIGNMENT_OPERATORS.has(kind);
+
 const collectBindingNames = (
   name: ts.BindingName,
   target: Set<string>
@@ -158,6 +184,137 @@ const createBindingTransformer = (
     const isShadowedByLocalScope = (name: string): boolean => {
       return scopeStack.some((scope) => scope.has(name));
     };
+
+    const createSignalRead = (name: string): ts.PropertyAccessExpression =>
+      ts.factory.createPropertyAccessExpression(
+        ts.factory.createPropertyAccessExpression(
+          ts.factory.createThis(),
+          name
+        ),
+        'value'
+      );
+
+    /**
+     * 判断标识符是否作为「接收 Signal 对象而非值」的 API 实参被使用。
+     * 这类调用必须保留 `this.foo` 形态，不能改写成 `this.foo.value`。
+     */
+    const isSignalObjectArgumentPosition = (
+      node: ts.Identifier,
+      call: ts.CallExpression,
+      index: number
+    ): boolean => {
+      if (!ts.isIdentifier(call.expression)) {
+        return false;
+      }
+      const callee = call.expression.text;
+      if (callee === 'readonly' || callee === 'isSignal') {
+        return index === 0;
+      }
+      if (callee === 'provideContext') {
+        // 两参已由编译器补 this；值参数位置是这里的 index 2。
+        return index === 2;
+      }
+      return false;
+    };
+
+    // 裸 signal 读写：`.lania.*` 中允许用裸标识符直接读写 signal。
+    const rewriteBareSignal = (
+      node: ts.Identifier,
+      call?: ts.CallExpression,
+      callArgumentIndex?: number
+    ): ts.Expression | null => {
+      if (!bindings.allowBareSignalRead) {
+        return null;
+      }
+      if (
+        !bindings.signalNames.has(node.text) &&
+        !bindings.computedNames.has(node.text)
+      ) {
+        return null;
+      }
+      // createReactive 句柄不是 Signal：保留 `state.value` 路径视图语义。
+      if (bindings.reactiveNames?.has(node.text)) {
+        return null;
+      }
+      if (isShadowedByLocalScope(node.text)) {
+        return null;
+      }
+      if (isDeclarationIdentifier(node) || isPropertyNameIdentifier(node)) {
+        return null;
+      }
+      if (isAlreadyThisMember(node)) {
+        return null;
+      }
+      const parent = node.parent;
+      // 已有显式 `.value` / `.peek` 写法保持原样，不再二次包裹。
+      if (ts.isPropertyAccessExpression(parent) && parent.expression === node) {
+        return null;
+      }
+      // `watch(count)` 的裸源由 watch 分支单独包装成 getter。
+      if (
+        ts.isCallExpression(parent) &&
+        parent.arguments[0] === node &&
+        ts.isIdentifier(parent.expression) &&
+        parent.expression.text === 'watch'
+      ) {
+        return null;
+      }
+      // 赋值左值不在这里改写，由赋值分支单独处理并保证只改写一次。
+      if (
+        ts.isBinaryExpression(parent) &&
+        isAssignmentOperatorToken(parent.operatorToken.kind) &&
+        parent.left === node
+      ) {
+        return null;
+      }
+      if (
+        ts.isPrefixUnaryExpression(parent) ||
+        ts.isPostfixUnaryExpression(parent)
+      ) {
+        // `count++` / `++count` 由自增分支处理左值形态。
+        return null;
+      }
+      // 接收 Signal 对象的 API 实参保持 `this.foo` 形态。
+      if (
+        call &&
+        typeof callArgumentIndex === 'number' &&
+        isSignalObjectArgumentPosition(node, call, callArgumentIndex)
+      ) {
+        return null;
+      }
+
+      return createSignalRead(node.text);
+    };
+
+    // `.lania.*` 中 watch(裸signal, ...) 包装成 getter，订阅语义不变。
+    const rewriteWatchSource = (argument: ts.Expression): ts.Expression => {
+      if (
+        ts.isIdentifier(argument) &&
+        bindings.allowBareSignalRead &&
+        (bindings.signalNames.has(argument.text) ||
+          bindings.computedNames.has(argument.text)) &&
+        !isShadowedByLocalScope(argument.text)
+      ) {
+        return ts.factory.createArrowFunction(
+          undefined,
+          undefined,
+          [],
+          undefined,
+          ts.factory.createToken(ts.SyntaxKind.EqualsGreaterThanToken),
+          createSignalRead(argument.text)
+        );
+      }
+      if (ts.isArrayLiteralExpression(argument)) {
+        return ts.factory.updateArrayLiteralExpression(
+          argument,
+          argument.elements.map((element) =>
+            ts.isSpreadElement(element) ? element : rewriteWatchSource(element)
+          )
+        );
+      }
+      return ts.visitNode(argument, visit) as ts.Expression;
+    };
+
     const visit: ts.Visitor = (node) => {
       if (
         ts.isSourceFile(node) ||
@@ -174,7 +331,6 @@ const createBindingTransformer = (
         return visited;
       }
 
-      // 优先处理“有特殊读语义的调用形态”，避免后面的标识符兜底分支过早把它们改散。
       // `count()` 这类读取需要改成 `this.count()` 或 `this.total`。
       if (
         ts.isCallExpression(node) &&
@@ -341,6 +497,105 @@ const createBindingTransformer = (
         );
       }
 
+      // `.lania.*` 中裸赋值目标：`count = x` → `this.count.value = x`。
+      if (
+        ts.isBinaryExpression(node) &&
+        isAssignmentOperatorToken(node.operatorToken.kind) &&
+        ts.isIdentifier(node.left) &&
+        (bindings.signalNames.has(node.left.text) ||
+          bindings.computedNames.has(node.left.text)) &&
+        !isShadowedByLocalScope(node.left.text) &&
+        !bindings.reactiveNames?.has(node.left.text)
+      ) {
+        const nextLeft = bindings.allowBareSignalRead
+          ? ts.factory.createPropertyAccessExpression(
+              ts.factory.createPropertyAccessExpression(
+                ts.factory.createThis(),
+                node.left.text
+              ),
+              'value'
+            )
+          : ts.factory.createPropertyAccessExpression(
+              ts.factory.createThis(),
+              node.left.text
+            );
+        const nextRight = ts.visitNode(node.right, visit) as ts.Expression;
+
+        return ts.factory.updateBinaryExpression(
+          node,
+          nextLeft,
+          node.operatorToken,
+          nextRight
+        );
+      }
+
+      // 自增/自减同样作用在 signal 值上。
+      if (
+        (ts.isPrefixUnaryExpression(node) ||
+          ts.isPostfixUnaryExpression(node)) &&
+        (node.operator === ts.SyntaxKind.PlusPlusToken ||
+          node.operator === ts.SyntaxKind.MinusMinusToken) &&
+        ts.isIdentifier(node.operand)
+      ) {
+        const rewrittenOperand = rewriteBareSignal(node.operand);
+        if (rewrittenOperand) {
+          return ts.isPrefixUnaryExpression(node)
+            ? ts.factory.updatePrefixUnaryExpression(node, rewrittenOperand)
+            : ts.factory.updatePostfixUnaryExpression(node, rewrittenOperand);
+        }
+      }
+
+      // `.lania.*` 中 watch 的裸 signal 源编译为 getter，保证订阅仍然生效。
+      if (
+        ts.isCallExpression(node) &&
+        ts.isIdentifier(node.expression) &&
+        node.expression.text === 'watch' &&
+        bindings.allowBareSignalRead &&
+        !isShadowedByLocalScope(node.expression.text)
+      ) {
+        const nextArguments = node.arguments.map((argument, index) =>
+          index === 0
+            ? rewriteWatchSource(argument)
+            : (ts.visitNode(argument, visit) as ts.Expression)
+        );
+        return ts.factory.updateCallExpression(
+          node,
+          node.expression,
+          node.typeArguments,
+          nextArguments
+        );
+      }
+
+      // `.lania.*` 中把 signal 对象传给需要它的 API（readonly / isSignal / provideContext 值参）时保持对象形态。
+      if (
+        ts.isCallExpression(node) &&
+        ts.isIdentifier(node.expression) &&
+        bindings.allowBareSignalRead &&
+        !isShadowedByLocalScope(node.expression.text) &&
+        (node.expression.text === 'readonly' ||
+          node.expression.text === 'isSignal' ||
+          node.expression.text === 'provideContext')
+      ) {
+        const nextArguments = node.arguments.map((argument, index) => {
+          if (
+            ts.isIdentifier(argument) &&
+            isSignalObjectArgumentPosition(argument, node, index)
+          ) {
+            return ts.factory.createPropertyAccessExpression(
+              ts.factory.createThis(),
+              argument.text
+            );
+          }
+          return ts.visitNode(argument, visit) as ts.Expression;
+        });
+        return ts.factory.updateCallExpression(
+          node,
+          node.expression,
+          node.typeArguments,
+          nextArguments
+        );
+      }
+
       // signal setter 会落到 `this.xxx.set(...)`。
       if (
         ts.isCallExpression(node) &&
@@ -468,6 +723,10 @@ const createBindingTransformer = (
         !isPropertyNameIdentifier(node) &&
         !isAlreadyThisMember(node)
       ) {
+        const bare = rewriteBareSignal(node);
+        if (bare) {
+          return bare;
+        }
         return ts.factory.createPropertyAccessExpression(
           ts.factory.createThis(),
           node.text

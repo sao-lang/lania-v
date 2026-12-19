@@ -49,6 +49,11 @@
       "import": "./dist/entry/reactivity.js",
       "default": "./dist/entry/reactivity.js"
     },
+    "./reactivity-lania": {
+      "types": "./dist/entry/reactivity-lania.d.ts",
+      "import": "./dist/entry/reactivity-lania.js",
+      "default": "./dist/entry/reactivity-lania.js"
+    },
     "./component": {
       "types": "./dist/component/index.d.ts",
       "import": "./dist/component/index.js",

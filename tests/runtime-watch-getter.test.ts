@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { createSignal, watch } from '@lania-v/runtime/reactivity';
-import { createStore } from '@lania-v/store';
+import { createReactive } from '@lania-v/runtime/internal';
 
 const flush = async (times = 3): Promise<void> => {
   for (let index = 0; index < times; index += 1) {
@@ -27,7 +27,7 @@ describe('watch getter sources', () => {
   });
 
   it('subscribes to a single store path without firing on sibling fields', async () => {
-    const form = createStore({ status: 'idle', account: '' });
+    const form = createReactive({ status: 'idle', account: '' });
     const events: string[] = [];
 
     watch(
@@ -52,7 +52,7 @@ describe('watch getter sources', () => {
   });
 
   it('tracks a whole store object when the getter returns it', async () => {
-    const form = createStore({ status: 'idle', account: '' });
+    const form = createReactive({ status: 'idle', account: '' });
     const seen: Array<{ status: string; account: string }> = [];
 
     watch(

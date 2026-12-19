@@ -626,8 +626,8 @@
 
 ### 14.3 数据与异步 API
 
-- [x] 支持 `createStore`（`@lania-v/store`：深层响应式状态 + 路径订阅）
-- [x] 新增 `packages/store`（`@lania-v/store`）：原子化状态、派生、动作、原子族、作用域快照与中间件
+- [x] 支持 `createReactive`（`@lania-v/runtime/internal`：深层对象状态 + 路径订阅）
+- [x] 删除 `packages/store`（`@lania-v/store`）：对象状态并入 runtime 内部原语
 - [x] 深层响应式
 - [x] 支持 `lazy`
 - [x] 支持 `createRoot`

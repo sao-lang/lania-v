@@ -250,7 +250,7 @@ HMR 语义：
 - 同名自定义元素不会重复 `define`；
 - 新构造器会热替换已有实例的原型；
 - 开发态把 setup 收集到 `__laniaSetup()`，新增的 setup 状态可以重建；
-- 已有 Signal / Store / props 字段会按字段名保留；
+- 已有 Signal / reactive / props 字段会按字段名保留；
 - 模板与事件绑定会重新挂载。
 
 手动控制：

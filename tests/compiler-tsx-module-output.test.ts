@@ -72,13 +72,13 @@ export default defineComponent(function OrderHost() {
     );
   });
 
-  it('treats @lania-v/store atoms as signal dependencies', () => {
+  it('treats createReactive object state as signal dependencies', () => {
     const moduleCode = compile(`
-import { createStore } from '@lania-v/store';
+import { createReactive } from '@lania-v/runtime/internal';
 import { defineComponent } from '@lania-v/runtime';
 
 export default defineComponent(function AtomHost() {
-  const user = createStore({ name: 'Ada' });
+  const user = createReactive({ name: 'Ada' });
   return (
     <button onClick={() => user.set('name', 'Grace')}>
       {user.value.name}
@@ -87,10 +87,43 @@ export default defineComponent(function AtomHost() {
 });
 `);
 
-    expect(moduleCode).toContain('@lania-v/store');
+    expect(moduleCode).toContain('createReactive');
     expect(moduleCode).toContain('this.user');
-    // store 句柄直接加入 updater，不再注入额外的依赖解析函数。
+    // 对象状态句柄直接加入 updater，不再注入额外的依赖解析函数。
     expect(moduleCode).not.toContain('__laniaInternal.');
+  });
+
+  it('preserves aliased runtime/internal imports', () => {
+    const moduleCode = compile(`
+import { createReactive as cr } from '@lania-v/runtime/internal';
+import { defineComponent } from '@lania-v/runtime';
+
+export default defineComponent(function AliasHost() {
+  const state = cr({ name: 'Ada' });
+  return <span>{state.value.name}</span>;
+});
+`);
+
+    // 注入的必须是「导出名: 本地别名」的解构绑定，否则运行时 cr 取不到函数。
+    expect(moduleCode).toContain('createReactive: cr');
+    expect(moduleCode).toContain('__laniaInternal');
+  });
+
+  it('preserves namespace imports of runtime subpaths', () => {
+    const moduleCode = compile(`
+import * as rt from '@lania-v/runtime/internal';
+import { defineComponent } from '@lania-v/runtime';
+
+export default defineComponent(function NamespaceHost() {
+  const state = rt.createReactive({ name: 'Ada' });
+  return <span>{state.value.name}</span>;
+});
+`);
+
+    // namespace 导入无法由注入的解构绑定表达，必须原样保留在模块前导里。
+    expect(moduleCode).toContain(
+      "import * as rt from '@lania-v/runtime/internal'"
+    );
   });
 
   it('tracks unary negation reads as updater dependencies', () => {

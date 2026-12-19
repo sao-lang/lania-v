@@ -62,7 +62,7 @@ export const analyzeComponentDependencies = (
 ): DependencyAnalysisIR => {
   const isStoreLikeCall = (expression: string): boolean => {
     try {
-      // 这里显式剥掉包裹括号，兼容 `(createStore(...))` 之类的写法。
+      // 这里显式剥掉包裹括号，兼容 `(createReactive(...))` 之类的写法。
       let parsed = parseExpressionNode(expression);
       while (ts.isParenthesizedExpression(parsed)) {
         parsed = parsed.expression;
@@ -71,11 +71,11 @@ export const analyzeComponentDependencies = (
         return false;
       }
       const callee = parsed.expression;
-      // `createStore()` 是 `@lania-v/store` 的深层状态入口，编译器按 store 句柄识别。
+      // `createReactive()` 是对象状态入口，编译器按响应式对象句柄识别。
       return (
-        (ts.isIdentifier(callee) && callee.text === 'createStore') ||
+        (ts.isIdentifier(callee) && callee.text === 'createReactive') ||
         (ts.isPropertyAccessExpression(callee) &&
-          callee.name.text === 'createStore')
+          callee.name.text === 'createReactive')
       );
     } catch {
       return false;
@@ -85,7 +85,7 @@ export const analyzeComponentDependencies = (
   const collectStoreBindingNames = (): Set<string> => {
     const storeNames = new Set<string>();
 
-    // createStore 返回 signal-like 句柄：既可能落在 setupBindings.field，
+    // createReactive 返回 signal-like 句柄：既可能落在 setupBindings.field，
     // 也可能被 SIGNAL_FACTORIES 收进 component.signals。两处都要识别。
     component.setupBindings.forEach((binding) => {
       if (binding.kind === 'field' && binding.initializer) {

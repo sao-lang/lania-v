@@ -5,7 +5,6 @@ import * as runtime from '@lania-v/runtime';
 import * as reactivityNs from '@lania-v/runtime/reactivity';
 import * as advanced from '@lania-v/runtime/advanced';
 import * as runtimeInternalNs from '@lania-v/runtime/internal';
-import * as store from '@lania-v/store';
 import * as jsxRuntimeNs from '../../packages/runtime/src/entry/jsx-runtime';
 import { compileFunctionComponentTsxToModule } from '@lania-v/compiler-tsx';
 
@@ -15,7 +14,6 @@ const requireForCompiledModule = (id: string): unknown => {
   if (id === '@lania-v/runtime/advanced') return advanced;
   if (id === '@lania-v/runtime/internal') return runtimeInternalNs;
   if (id === '@lania-v/runtime/jsx-runtime') return jsxRuntimeNs;
-  if (id === '@lania-v/store') return store;
   throw new Error(`Unexpected import in compiled fixture: ${id}`);
 };
 

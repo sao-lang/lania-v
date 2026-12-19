@@ -19,7 +19,7 @@ Integration       Vite Plugin / HMR / Devtools / SSR
 ```text
 packages/
 ├── runtime/
-│   ├── reactivity/     Signal、Computed、Effect、Store、Resource、Scheduler
+│   ├── reactivity/     Signal、Computed、Effect、reactive（createReactive）、Scheduler
 │   ├── dom/            Slot、Updater、指令、class/style/html 绑定
 │   ├── render/         DOM 渲染、SSR、DSD、Hydration
 │   ├── component/      组件宿主、增强组件、生命周期、Transition
@@ -46,12 +46,12 @@ packages/
 
 ## 作者层
 
-作者只写 `.lania.tsx`：
+作者写 `.lania.tsx`（组件）与 `.lania.ts`（模块）；`.lania.*` 里 signal 可以省略 `.value` 读写：
 
 ```tsx
 export default defineComponent(function Counter() {
-  const count = createSignal(0);
-  return <button onClick={() => count.set((v) => v + 1)}>{count()}</button>;
+  let count = createSignal(0);
+  return <button onClick={() => (count = count + 1)}>{count}</button>;
 });
 ```
 
@@ -80,7 +80,7 @@ export default defineComponent(function Counter() {
 
 1. `lowerProgramToComponentIR`：AST → `ComponentIR`；
 2. `optimizeComponentTemplate`：静态提升、常量折叠；
-3. `analyzeComponentDependencies`：Signal / Store 依赖；
+3. `analyzeComponentDependencies`：Signal / 对象状态路径依赖；
 4. `allocateComponentSlots`：给每个动态位置分配 Slot；
 5. `generateComponentUpdaters`：按依赖合并 Updater；
 6. `generateComponentRenderCode`：生成 `_renderAndMount()`；

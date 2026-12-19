@@ -1,7 +1,7 @@
 import { onMount } from '@lania-v/runtime';
 import { createSignal, untrack, watch } from '@lania-v/runtime/reactivity';
 import { Each, When } from '@lania-v/runtime/advanced';
-import { createStore } from '@lania-v/store';
+import { createReactive } from '@lania-v/runtime/internal';
 import {
   ApiError,
   type ListUsersResult,
@@ -31,7 +31,7 @@ const describeError = (error: unknown): string => {
 };
 
 export default function ProfilePage(props: ProfilePageProps) {
-  const users = createStore<{ items: UserView[] }>({ items: [] });
+  const users = createReactive<{ items: UserView[] }>({ items: [] });
   const keyword = createSignal('');
   const page = createSignal(1);
   const total = createSignal(0);

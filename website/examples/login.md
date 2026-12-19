@@ -380,7 +380,7 @@ Scheduler.flush-end
 
 ## 可以继续练习
 
-1. 用 `@lania-v/store` 的 `createStore` 管理整份状态；
+1. 用 `@lania-v/runtime/internal` 的 `createReactive` 管理整份状态；
 2. 用 `useFormValidity` 把校验接入原生表单；
 3. 用 `Await` 模拟真实登录请求；
 4. 用 `ErrorBoundary` 捕获请求错误；

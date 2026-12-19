@@ -15,16 +15,17 @@
 
 ## 编译期报错
 
-### `.lania.tsx` 没有被编译
+### `.lania.tsx` / `.lania.ts` 没有被编译
 
 按顺序检查：
 
-1. 文件名是否以 `.lania.tsx` 结尾（不是 `.tsx`、不是 `.lania.ts`）；
+1. 文件名是否以 `.lania.tsx`（组件）或 `.lania.ts`（模块）结尾（不是普通 `.tsx` / `.ts`）；
 2. `tsxInclude` 是否匹配，`tsxExclude` 是否把它排除了；
 3. 插件是否真的注册了（`plugins: [laniaFcVitePlugin()]`）；
 4. 插件是否被别的 TS/JSX 插件抢先生效（本插件是 `enforce: 'pre'`，但自定义插件可能也是 pre）。
 
 判断方法：在 `debug: true` 下，编译成功的组件会打印 `[lania-v] compile: X`。没有这行就说明插件没命中。
+`.lania.ts` 的模块级 signal 裸读写改写由 `rewriteModuleSignals` 完成，不会输出 `[lania-v] compile` 分组。
 
 ### `component must return a JSX element or fragment`
 

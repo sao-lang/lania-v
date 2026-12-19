@@ -36,7 +36,7 @@ export default defineConfig({
 });
 ```
 
-插件只拦截 `.lania.tsx`。普通 `.tsx` 文件仍然由 esbuild/Vite 处理，所以 JSX 运行时也必须指向 `@lania-v/runtime`。
+插件只拦截 `.lania.tsx` / `.lania.ts`。普通 `.tsx` 文件仍然由 esbuild/Vite 处理，所以 JSX 运行时也必须指向 `@lania-v/runtime`。
 
 ## 3. 配置 TypeScript 与 JSX 类型
 
@@ -92,15 +92,16 @@ declare namespace JSX {
 创建 `src/Counter.lania.tsx`：
 
 ```tsx
-import { createSignal, defineComponent } from '@lania-v/runtime';
+import { defineComponent } from '@lania-v/runtime';
+import { createSignal } from '@lania-v/runtime/reactivity-lania';
 
 export default defineComponent(function Counter() {
-  const count = createSignal(0);
+  let count = createSignal(0);
 
   return (
     <section className="counter">
-      <p>count: {count()}</p>
-      <button onClick={() => count.set((value) => value + 1)}>+1</button>
+      <p>count: {count}</p>
+      <button onClick={() => (count = count + 1)}>+1</button>
     </section>
   );
 });
@@ -109,7 +110,7 @@ export default defineComponent(function Counter() {
 这份源码会被编译成：
 
 - 一个继承 `ReactiveElement` 的类；
-- 实例字段 `count`（Signal）；
+- 实例字段 `count`（Signal），裸读写被编译为 `this.count.value`；
 - 一个只订阅 `count` 的文本 Updater；
 - 一个点击事件 Slot；
 - 一份默认导出。

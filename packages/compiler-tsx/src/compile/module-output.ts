@@ -30,12 +30,13 @@ export interface CompiledTsxModule {
 }
 
 const RUNTIME_IMPORT_PATTERN = /^['"]@lania-v\/runtime(?:\/[^'"]+)?['"]$/;
-// `@lania-v/store` 是生态包而非 runtime 内部模块：它的具名导入必须原样保留在产物里。
-const STORE_IMPORT_PATTERN = /^['"]@lania-v\/store(?:\/[^'"]+)?['"]$/;
 // `@lania-v/runtime/reactivity` 是 runtime 的响应式二级入口：其具名导入需要原样保留，
 // 但其中的信号工厂仍参与编译期声明识别。
 const REACTIVITY_IMPORT_PATTERN =
   /^['"]@lania-v\/runtime\/reactivity(?:\/[^'"]+)?['"]$/;
+// `.lania.*` 专用 reactivity 类型入口：运行时与 reactivity 相同，只提供值化类型视图。
+const LANIA_REACTIVITY_IMPORT_PATTERN =
+  /^['"]@lania-v\/runtime\/reactivity-lania['"]$/;
 // advanced 二级入口同理：增强组件由编译器按需注入，用户显式导入需保留。
 const ADVANCED_IMPORT_PATTERN =
   /^['"]@lania-v\/runtime\/advanced(?:\/[^'"]+)?['"]$/;
@@ -199,10 +200,18 @@ const createRuntimeBindingBlock = (
 
 // 用户源码里的 runtime 具名导入会被前导过滤掉，因此需要收集回来统一注入，
 // 否则 `bindProps` / `bindHandlers` 这类业务侧 API 会在运行时报未定义。
+const INTERNAL_IMPORT_PATTERN =
+  /^['"]@lania-v\/runtime\/internal(?:\/[^'"]+)?['"]$/;
+
 const collectUserRuntimeBindings = (
   fileName: string,
   source: string
-): { root: string[]; advanced: string[]; reactivity: string[] } => {
+): {
+  root: string[];
+  advanced: string[];
+  reactivity: string[];
+  internal: string[];
+} => {
   const sourceFile = ts.createSourceFile(
     fileName,
     source,
@@ -213,6 +222,7 @@ const collectUserRuntimeBindings = (
   const root: string[] = [];
   const advanced: string[] = [];
   const reactivity: string[] = [];
+  const internal: string[] = [];
 
   sourceFile.statements.forEach((stmt) => {
     if (
@@ -224,12 +234,9 @@ const collectUserRuntimeBindings = (
     }
 
     const specifier = stmt.moduleSpecifier.getText(sourceFile);
-    // 只有 runtime 自身的具名导入需要并入统一前导；`@lania-v/store` 会原样保留。
+    // 只有 runtime 自身的具名导入需要并入统一前导。
     // 二级入口（reactivity / advanced）也属于 runtime，但会分流到各自的绑定块。
-    if (
-      !RUNTIME_IMPORT_PATTERN.test(specifier) ||
-      STORE_IMPORT_PATTERN.test(specifier)
-    ) {
+    if (!RUNTIME_IMPORT_PATTERN.test(specifier)) {
       return;
     }
 
@@ -245,10 +252,12 @@ const collectUserRuntimeBindings = (
 
     const moduleName = specifier.slice(1, -1);
     // 二级入口不在 runtime 根导出里，必须各自走对应模块。
-    const target =
-      moduleName === '@lania-v/runtime/advanced'
+    const target = INTERNAL_IMPORT_PATTERN.test(specifier)
+      ? internal
+      : moduleName === '@lania-v/runtime/advanced'
         ? advanced
-        : moduleName === '@lania-v/runtime/reactivity'
+        : moduleName === '@lania-v/runtime/reactivity' ||
+            moduleName === '@lania-v/runtime/reactivity-lania'
           ? reactivity
           : root;
     namedBindings.elements.forEach((element) => {
@@ -256,21 +265,26 @@ const collectUserRuntimeBindings = (
         return;
       }
       const name = element.name.text;
+      // 别名导入（`import { createReactive as cr }`）要把别名拼进解构绑定，
+      // 否则注入的会是 `{ cr } = __laniaInternal`，运行时取不到导出。
+      const localName = element.propertyName
+        ? `${element.propertyName.text}: ${name}`
+        : name;
       // 从 runtime 根入口导入的响应式 API / 增强组件已迁到二级入口，
       // 这里自动重定向，避免旧写法在运行期拿到 undefined。
       if (target === root && REACTIVITY_BINDING_NAMES.has(name)) {
-        reactivity.push(name);
+        reactivity.push(localName);
         return;
       }
       if (target === root && ADVANCED_BINDING_NAMES.has(name)) {
-        advanced.push(name);
+        advanced.push(localName);
         return;
       }
-      target.push(name);
+      target.push(localName);
     });
   });
 
-  return { root, advanced, reactivity };
+  return { root, advanced, reactivity, internal };
 };
 
 const mergeBindingNames = (
@@ -298,12 +312,16 @@ const createLaniaTsxModuleCode = (
   classNames: readonly string[],
   runtimeBindings: readonly string[] = TSX_RUNTIME_BINDINGS,
   advancedBindings: readonly string[] = TSX_ADVANCED_RUNTIME_BINDINGS,
-  reactivityBindings: readonly string[] = TSX_REACTIVITY_RUNTIME_BINDINGS
+  reactivityBindings: readonly string[] = TSX_REACTIVITY_RUNTIME_BINDINGS,
+  userInternalBindings: readonly string[] = []
 ): string => {
   const exportedNames = classNames.length > 0 ? classNames : [className];
   // 仅当生成代码真的引用了内部能力时才注入对应 import，避免每个产物都多一条无用依赖。
-  const internalBindings = TSX_INTERNAL_RUNTIME_BINDINGS.filter((binding) =>
-    classCode.includes(`${binding}(`)
+  const internalBindings = mergeBindingNames(
+    TSX_INTERNAL_RUNTIME_BINDINGS.filter((binding) =>
+      classCode.includes(`${binding}(`)
+    ),
+    userInternalBindings
   );
 
   return [
@@ -519,13 +537,16 @@ const extractNonRuntimeImports = (fileName: string, source: string): string => {
     }
     const specifier = stmt.moduleSpecifier.getText(sourceFile);
     // 运行时依赖由编译器统一注入，避免与用户源码中的导入重复。
-    // `@lania-v/store` 属于生态包，编译器不接管它的导入，必须原样保留。
-    // 二级入口（reactivity / advanced）的具名导入由绑定块统一注入，这里同样跳过。
+    // 二级入口（reactivity / advanced）的具名导入原样保留，其绑定由注入块额外补充。
+    // internal / 根入口的具名导入由注入块接管；namespace / default 导入无法由注入块表达，原样保留。
+    const namedBindings = stmt.importClause?.namedBindings;
+    const isNamedBinding = !!namedBindings && ts.isNamedImports(namedBindings);
     if (
       RUNTIME_IMPORT_PATTERN.test(specifier) &&
-      !STORE_IMPORT_PATTERN.test(specifier) &&
       !REACTIVITY_IMPORT_PATTERN.test(specifier) &&
-      !ADVANCED_IMPORT_PATTERN.test(specifier)
+      !LANIA_REACTIVITY_IMPORT_PATTERN.test(specifier) &&
+      !ADVANCED_IMPORT_PATTERN.test(specifier) &&
+      isNamedBinding
     ) {
       return;
     }
@@ -568,7 +589,8 @@ export const emitFunctionComponentTsxModule = (
       mergeBindingNames(
         TSX_REACTIVITY_RUNTIME_BINDINGS,
         userRuntimeBindings.reactivity
-      )
+      ),
+      userRuntimeBindings.internal
     ),
     preservedCode.after,
   ]

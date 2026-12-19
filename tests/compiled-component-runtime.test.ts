@@ -8,7 +8,6 @@ import * as reactivityNs from '@lania-v/runtime/reactivity';
 import * as runtimeInternalNs from '@lania-v/runtime/internal';
 import * as advanced from '@lania-v/runtime/advanced';
 import * as runtimeInternal from '@lania-v/runtime/internal';
-import * as store from '@lania-v/store';
 import { mountComponent } from '@lania-v/runtime';
 import { compileFunctionComponentTsxToModule } from '@lania-v/compiler-tsx';
 
@@ -50,9 +49,6 @@ const loadComponent = (source: string): any => {
     }
     if (id === '@lania-v/runtime/internal') {
       return runtimeInternal;
-    }
-    if (id === '@lania-v/store') {
-      return store;
     }
     throw new Error(`Unexpected import: ${id}`);
   };
@@ -171,11 +167,11 @@ export default defineComponent(function CardComposable() {
   });
 
   it('updates compiled atom paths through atom.set', async () => {
-    const StoreView = loadComponent(`
-import { createStore } from '@lania-v/store';
+    const ReactiveView = loadComponent(`
+import { createReactive } from '@lania-v/runtime/internal';
 import { defineComponent } from '@lania-v/runtime';
-export default defineComponent(function StoreView() {
-  const store = createStore({
+export default defineComponent(function ReactiveView() {
+  const store = createReactive({
     user: { name: 'Ada' },
     list: [{ title: 'a' }],
   });
@@ -195,7 +191,7 @@ export default defineComponent(function StoreView() {
 });
 `);
 
-    const element = mountComponent(document.body, StoreView, {});
+    const element = mountComponent(document.body, ReactiveView, {});
     await flush();
     expect(element.shadowRoot?.querySelector('output')?.textContent).toBe(
       'Ada|a'

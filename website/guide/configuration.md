@@ -6,12 +6,12 @@
 
 ## 配置文件总览
 
-| 文件             | 作用                                | 必需 |
-| ---------------- | ----------------------------------- | ---- |
-| `vite.config.ts` | 注册插件、设置 JSX 运行时与构建目标 | 是   |
-| `tsconfig.json`  | 让编辑器和 `tsc` 认识 `.lania.tsx`  | 是   |
-| `src/jsx.d.ts`   | 声明 JSX 命名空间与增强组件标签     | 是   |
-| `package.json`   | 依赖、脚本、`sideEffects`           | 是   |
+| 文件             | 作用                                             | 必需 |
+| ---------------- | ------------------------------------------------ | ---- |
+| `vite.config.ts` | 注册插件、设置 JSX 运行时与构建目标              | 是   |
+| `tsconfig.json`  | 让编辑器和 `tsc` 认识 `.lania.tsx` / `.lania.ts` | 是   |
+| `src/jsx.d.ts`   | 声明 JSX 命名空间与增强组件标签                  | 是   |
+| `package.json`   | 依赖、脚本、`sideEffects`                        | 是   |
 
 ## `vite.config.ts`
 
@@ -30,8 +30,8 @@ export default defineConfig({
 
 两条约束：
 
-1. **插件必须是 `enforce: 'pre'`**（插件内部已经设置）。它要在其它 TS/JSX 插件之前把 `.lania.tsx` 改写成普通模块。
-2. **`esbuild.jsxImportSource` 必须指向 `@lania-v/runtime`**。插件只处理 `.lania.tsx`，`main.tsx` 等普通 TSX 仍由 Vite 转译，这些文件也需要 lania-v 的 JSX 运行时。
+1. **插件必须是 `enforce: 'pre'`**（插件内部已经设置）。它要在其它 TS/JSX 插件之前把 `.lania.tsx` / `.lania.ts` 改写成普通模块。
+2. **`esbuild.jsxImportSource` 必须指向 `@lania-v/runtime`**。插件只处理 `.lania.tsx` / `.lania.ts`，`main.tsx` 等普通 TSX 仍由 Vite 转译，这些文件也需要 lania-v 的 JSX 运行时。
 
 ### 按环境拆分
 
@@ -58,13 +58,13 @@ export default defineConfig(({ command }) => ({
 
 ## 插件选项
 
-| 选项              | 默认              | 作用                                      |
-| ----------------- | ----------------- | ----------------------------------------- |
-| `tsxInclude`      | `/\.lania\.tsx$/` | 需要编译的文件                            |
-| `tsxExclude`      | `undefined`       | 排除规则（例如 `node_modules`）           |
-| `debug`           | `false`           | 开发态输出编译快照并注入 `__laniaCompile` |
-| `hotReload`       | `true`            | 开发态生成可重跑的 `__laniaSetup()`       |
-| `compilerPlugins` | `undefined`       | 传给 `compiler-core` 的插件数组           |
+| 选项              | 默认                    | 作用                                      |
+| ----------------- | ----------------------- | ----------------------------------------- |
+| `tsxInclude`      | `/\.lania\.(ts\|tsx)$/` | 需要编译的文件                            |
+| `tsxExclude`      | `undefined`             | 排除规则（例如 `node_modules`）           |
+| `debug`           | `false`                 | 开发态输出编译快照并注入 `__laniaCompile` |
+| `hotReload`       | `true`                  | 开发态生成可重跑的 `__laniaSetup()`       |
+| `compilerPlugins` | `undefined`             | 传给 `compiler-core` 的插件数组           |
 
 ```ts
 laniaFcVitePlugin({
@@ -104,6 +104,27 @@ laniaFcVitePlugin({
 | `moduleResolution: "Bundler"`         | 解析 `exports` 里的条件导出与子路径             |
 | `allowImportingTsExtensions`          | 允许 `import './X.lania.tsx'` 这类带扩展名导入  |
 | `types: ["vite/client"]`              | 提供 `import.meta.hot` 等类型                   |
+
+### `.lania.*` 的类型入口
+
+`.lania.tsx` / `.lania.ts` 里裸读写 signal 时，需要让 TS 知道 `createSignal` / `createMemo`
+返回的是裸值 `T`。为此提供独立类型入口 `@lania-v/runtime/reactivity-lania`，在 `paths`
+中映射到它（playground 已内置该映射）：
+
+```json
+{
+  "compilerOptions": {
+    "paths": {
+      "@lania-v/runtime/reactivity-lania": [
+        "../../packages/runtime/src/entry/reactivity-lania.ts"
+      ]
+    }
+  }
+}
+```
+
+安装包场景下可指向 `node_modules/@lania-v/runtime/dist/entry/reactivity-lania.d.ts`。
+`@lania-v/runtime/reactivity` 的 `Signal<T>` 类型不变，普通 `.ts` 文件继续使用它。
 
 ### `jsx.d.ts`
 

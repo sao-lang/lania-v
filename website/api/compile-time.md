@@ -242,7 +242,7 @@ useFormValidity(() =>
 
 | 源码                                   | 编译后                                                 |
 | -------------------------------------- | ------------------------------------------------------ |
-| `const count = createStore(0)`         | `count = createStore(0)`，引用变为 `this.count`        |
+| `const count = createReactive(0)`      | `count = createReactive(0)`，引用变为 `this.count`     |
 | `const { a: alias, ...rest } = source` | `alias` / `rest` 各自成为实例字段，`source` 只求值一次 |
 | `const [first, second] = pair()`       | `__setup_tuple_0 = pair()`，元素按索引取字段           |
 

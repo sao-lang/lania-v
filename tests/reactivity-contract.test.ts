@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import * as reactivity from '@lania-v/runtime/reactivity';
 import { createSignal, isSignal, onCleanup } from '@lania-v/runtime/reactivity';
-import { createStore } from '@lania-v/store';
+import { createReactive } from '@lania-v/runtime/internal';
 import { createScope } from '@lania-v/runtime/internal';
 
 describe('reduced reactivity public surface', () => {
@@ -50,9 +50,9 @@ describe('reduced reactivity public surface', () => {
   });
 });
 
-describe('createStore path subscription', () => {
+describe('createReactive path subscription', () => {
   it('subscribes only the read path', async () => {
-    const user = createStore({
+    const user = createReactive({
       profile: { city: 'Paris', zip: 75001 },
       name: 'Ada',
     });

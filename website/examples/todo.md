@@ -244,7 +244,7 @@ __laniaCompile.TodoFc.renderPlan.runtimeUpdaters;
 
 ## 可以继续练习
 
-1. 把 `todos` 换成 `@lania-v/store` 的 `createStore`，按路径更新；
+1. 把 `todos` 换成 `@lania-v/runtime/internal` 的 `createReactive`，按路径更新；
 2. 用 `createMemo` 派生选中态；
 3. 给 `Each` 加 `TransitionGroup` 做增删动画；
 4. 用 `watch` + `fetch` 从接口加载初始数据。

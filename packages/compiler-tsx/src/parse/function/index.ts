@@ -78,6 +78,15 @@ const createComponentDeclaration = (
   );
   const rawSignals = collectFunctionSignals(functionDeclaration, sourceFile);
   const rawComputed = collectFunctionComputed(functionDeclaration, sourceFile);
+  // `createReactive` 句柄按 `state.value` 读路径视图，但不走 signal 裸读写改写。
+  const reactiveNames = new Set(
+    rawSignals
+      .filter(
+        (signal) =>
+          signal.initializer && /\bcreateReactive\s*\(/.test(signal.initializer)
+      )
+      .map((signal) => signal.name)
+  );
   const refNames = collectFunctionRefNames(functionDeclaration, sourceFile);
   const rawSetupBindings = collectFunctionSetupBindings(
     functionDeclaration,
@@ -126,6 +135,9 @@ const createComponentDeclaration = (
     refNames,
     localBindingNames: new Set(rawSetupBindings.map((binding) => binding.name)),
     emitAliases,
+    // `.lania.*` 文件中允许 signal 裸读写（`.value` 可写可不写）。
+    allowBareSignalRead: /\.lania\.(ts|tsx)$/.test(sourceFile.fileName),
+    reactiveNames,
   };
 
   if (functionDeclaration.body && ts.isBlock(functionDeclaration.body)) {

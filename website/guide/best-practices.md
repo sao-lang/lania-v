@@ -48,27 +48,27 @@ export default defineComponent(function Card(props: CardProps) {
 
 ## 状态放置
 
-| 状态           | 放在哪里                                    |
-| -------------- | ------------------------------------------- |
-| 只影响当前组件 | 组件内 `createSignal()`                     |
-| 多个组件共享   | 提升到共同父组件，通过 props / context 传递 |
-| 复杂嵌套对象   | `createStore()`（`@lania-v/store`）         |
-| 异步数据       | `watch` + `fetch`（用户态）                 |
-| 列表选中态     | `createMemo()`                              |
-| 跨页面缓存     | `KeepAlive` 或外部 store                    |
+| 状态           | 放在哪里                                          |
+| -------------- | ------------------------------------------------- |
+| 只影响当前组件 | 组件内 `createSignal()`                           |
+| 多个组件共享   | 提升到共同父组件，通过 props / context 传递       |
+| 复杂嵌套对象   | `createReactive()`（`@lania-v/runtime/internal`） |
+| 异步数据       | `watch` + `fetch`（用户态）                       |
+| 列表选中态     | `createMemo()`                                    |
+| 跨页面缓存     | `KeepAlive` 或外部状态容器                        |
 
-### 不要把所有状态都放进 Store
+### 不要把所有状态都放进 createReactive
 
 ```ts
 // 不必要
-const state = createStore({ count: 0, visible: true });
+const state = createReactive({ count: 0, visible: true });
 
 // 更直接
 const count = createSignal(0);
 const visible = createSignal(true);
 ```
 
-Atom 的优势是“按字段路径精确订阅 + 可组合派生”，不是“统一管理所有状态”。
+对象状态的优势是“按字段路径精确订阅 + 可组合派生”，不是“统一管理所有状态”。
 
 ### 派生值用 `createMemo`
 
@@ -273,8 +273,8 @@ style={{ width: width() }}          // 会输出 width: 300;，无效
 编译器对动态下标、复杂表达式可能只能保守分析。遇到依赖缺失时：
 
 - 把读取显式提取为 `createMemo()`；
-- 把 Store 路径写入改为稳定路径；
-- 用 `watch(() => store.path, cb)` 手动订阅路径。
+- 把对象状态路径写入改为稳定路径；
+- 用 `watch(() => state.value.path, cb)` 手动订阅路径。
 
 ## 性能
 

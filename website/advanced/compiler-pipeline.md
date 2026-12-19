@@ -151,10 +151,10 @@ interface DependencyAnalysisIR {
 - 模板表达式；
 - computed 表达式；
 - effect 语句块；
-- Store 路径读取；
+- 对象状态路径读取；
 - 跨组件 props。
 
-Store 路径只保留稳定前缀：
+对象状态路径只保留稳定前缀（codegen 据此生成 `pathVersion([...])` 依赖）：
 
 ```ts
 state.list[0].name      → list.0.name

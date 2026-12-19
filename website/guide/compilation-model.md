@@ -73,7 +73,7 @@ interface ComponentIR {
 编译器会分析：
 
 - 模板表达式读取了哪些 Signal；
-- 读取了 Store 的哪些稳定路径；
+- 读取了对象状态的哪些稳定路径；
 - 跨组件传递的依赖优先级；
 - 哪些表达式不依赖任何响应式值，可以静态化。
 
@@ -82,7 +82,7 @@ interface ComponentIR {
 对于状态路径，编译器只保留**可静态命名**的部分。遇到动态下标会截断到最后一个静态前缀：
 
 ```ts
-const state = createStore({ list: [{ name: 'a' }] });
+const state = createReactive({ list: [{ name: 'a' }] });
 
 state.value.list[0].name; // 可稳定分析的路径
 state.value.list[index].name; // 动态下标，截断到 list

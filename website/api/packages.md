@@ -12,7 +12,6 @@ packages/
 ├── reactivity/      响应式核心（Signal / Scheduler / Resource / Selector）
 ├── runtime/         框架运行时（组件宿主 + DOM + SSR）
 ├── advanced/        增强组件（When / Each / KeepAlive / Transition …）
-├── store/           原子化状态管理
 └── vite-plugin/     Vite 集成
 ```
 
@@ -22,23 +21,24 @@ packages/
 
 ### 子路径
 
-| 子路径                                  | 内容                                        | 典型用途     |
-| --------------------------------------- | ------------------------------------------- | ------------ |
-| `@lania-v/runtime`                      | 全部公共运行时 API                          | 业务代码     |
-| `@lania-v/runtime/dev`                  | 强制开启调试                                | 开发 / 测试  |
-| `@lania-v/runtime/prod`                 | 强制关闭调试                                | 生产验证     |
-| `@lania-v/runtime/core`                 | Context / Debug / Env / UniqueId            | 上下文、调试 |
-| `@lania-v/runtime/reactivity`           | Signal / Memo / Effect / watch / Scheduler  | 响应式 API   |
-| `@lania-v/runtime/advanced`             | 增强组件（When / Each / KeepAlive / ...）   | 增强组件     |
-| `@lania-v/runtime/component`            | 组件宿主 / 样式 / 事件 / 渲染值类型         | 组件层       |
-| `@lania-v/runtime/dom`                  | Slot / Updater / 指令 / class / style / ref | DOM 绑定     |
-| `@lania-v/runtime/render`               | DOM 渲染 / SSR / DSD / Hydration            | 渲染与 SSR   |
-| `@lania-v/runtime/jsx-runtime`          | JSX 运行时与类型                            | 类型声明     |
-| `@lania-v/runtime/component/transition` | Transition 宿主与注册表                     | 增强组件基建 |
-| `@lania-v/runtime/component/lifecycle`  | Boundary / KeepAlive 注册表                 | 增强组件基建 |
-| `@lania-v/runtime/advanced`             | 增强组件 / 信号追踪 / devtools overlay      | 增强组件     |
-| `@lania-v/runtime/internal`             | 内部辅助入口                                | 集成层       |
-| `@lania-v/runtime/testing`              | 测试状态重置                                | 单元测试     |
+| 子路径                                  | 内容                                        | 典型用途        |
+| --------------------------------------- | ------------------------------------------- | --------------- |
+| `@lania-v/runtime`                      | 全部公共运行时 API                          | 业务代码        |
+| `@lania-v/runtime/dev`                  | 强制开启调试                                | 开发 / 测试     |
+| `@lania-v/runtime/prod`                 | 强制关闭调试                                | 生产验证        |
+| `@lania-v/runtime/core`                 | Context / Debug / Env / UniqueId            | 上下文、调试    |
+| `@lania-v/runtime/reactivity`           | Signal / Memo / Effect / watch / Scheduler  | 响应式 API      |
+| `@lania-v/runtime/reactivity-lania`     | `.lania.*` 的裸值类型视图                   | `.lania.*` 文件 |
+| `@lania-v/runtime/advanced`             | 增强组件（When / Each / KeepAlive / ...）   | 增强组件        |
+| `@lania-v/runtime/component`            | 组件宿主 / 样式 / 事件 / 渲染值类型         | 组件层          |
+| `@lania-v/runtime/dom`                  | Slot / Updater / 指令 / class / style / ref | DOM 绑定        |
+| `@lania-v/runtime/render`               | DOM 渲染 / SSR / DSD / Hydration            | 渲染与 SSR      |
+| `@lania-v/runtime/jsx-runtime`          | JSX 运行时与类型                            | 类型声明        |
+| `@lania-v/runtime/component/transition` | Transition 宿主与注册表                     | 增强组件基建    |
+| `@lania-v/runtime/component/lifecycle`  | Boundary / KeepAlive 注册表                 | 增强组件基建    |
+| `@lania-v/runtime/advanced`             | 增强组件 / 信号追踪 / devtools overlay      | 增强组件        |
+| `@lania-v/runtime/internal`             | 内部辅助入口                                | 集成层          |
+| `@lania-v/runtime/testing`              | 测试状态重置                                | 单元测试        |
 
 ### 根入口
 
@@ -69,7 +69,7 @@ import { createSignal, createEffect } from '@lania-v/runtime/reactivity';
 import { When, Each } from '@lania-v/runtime/advanced';
 ```
 
-对象型状态请使用 `@lania-v/store` 的 `createStore()`；单一值用 `createSignal()`。
+对象型状态请使用 `@lania-v/runtime/internal` 的 `createReactive()`；单一值用 `createSignal()`。
 
 ### 为什么有 `dev` / `prod`
 
@@ -126,6 +126,19 @@ import { createSignal } from '@lania-v/runtime/reactivity';
 ```
 
 响应式核心随 runtime 一起分发，但**不从一级入口导出**，必须显式按此子路径引入。
+
+### `reactivity-lania`
+
+`.lania.tsx` / `.lania.ts` 文件专用入口：运行时与 `reactivity` 相同，只是类型上
+`createSignal` / `createMemo` 返回裸值 `T`、`watch` 接受裸 source（编译器会改写为 `.value` 访问）。
+
+```ts
+import {
+  createSignal,
+  createMemo,
+  watch,
+} from '@lania-v/runtime/reactivity-lania';
+```
 
 ### `component`
 
@@ -263,30 +276,31 @@ import {
 - runtime 一级入口保持精简，只携带基础能力；
 - SSR 的 `ssrRenderEnhancedBoundary` 等底层能力留在 runtime 内部。
 
-## `@lania-v/store`
+## 对象状态：`createReactive`
 
-深层响应式状态与中间件。
+深层对象状态从 runtime 内部入口使用，不再有独立的 `@lania-v/store` 包：
 
 ```ts
-import {
-  createStore,
-  persist,
-  withHistory,
-  withDevtools,
-} from '@lania-v/store';
+import { createReactive } from '@lania-v/runtime/internal';
+
+const state = createReactive({ user: { name: 'Ada' }, list: [] });
+state.value.user.name;            // 路径级订阅
+state.set('user.name', 'Grace');  // 按路径不可变更新
+state.snapshot(); / state.hydrate(next); / state.dispose();
 ```
 
-| API                              | 作用                                                |
-| -------------------------------- | --------------------------------------------------- |
-| `createStore(initial)`           | 深层响应式状态，`.value` 读、`.set(path, v)` 路径写 |
-| `store.peek()` / `store.reset()` | 无订阅读取 / 恢复初始值                             |
-| `store.snapshot()` / `hydrate()` | 整份快照 / 恢复                                     |
-| `store.dispose()`                | 清空订阅与路径版本                                  |
-| `persist(store, options)`        | 持久化中间件                                        |
-| `withHistory(store)`             | undo / redo                                         |
-| `withDevtools(store, options)`   | 调试快照                                            |
+`createReactive` 不是公共业务 API：它走 `@lania-v/runtime/internal`，由编译器按对象状态句柄识别。
 
-派生值用 `createMemo()`，批量写入用 `batch()`，按 key 缓存用 `Map`——这些都不属于 store 包。
+| API                              | 作用                                                                 |
+| -------------------------------- | -------------------------------------------------------------------- |
+| `createReactive(initial)`        | 深层对象状态：`state.value.x` 按路径精确订阅，`.set(path, v)` 路径写 |
+| `isReactive(value)`              | 判断是否为对象状态句柄                                               |
+| `state.peek()` / `state.reset()` | 无订阅读取 / 恢复初始值                                              |
+| `state.snapshot()` / `hydrate()` | 整份快照 / 恢复                                                      |
+| `state.dispose()`                | 清空订阅与路径版本                                                   |
+| `state.pathVersion(path)`        | 取某路径的版本号 signal；编译器生成的静态依赖即来自它                |
+
+派生值用 `createMemo()`，批量写入用 `batch()`，状态的组织与共享用 `createContext()` / `provideContext()`。
 
 ## `@lania-v/runtime/reactivity`
 

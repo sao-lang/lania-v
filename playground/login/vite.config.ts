@@ -54,6 +54,15 @@ export default defineConfig({
         ),
       },
       {
+        find: '@lania-v/runtime/reactivity-lania',
+        replacement: fileURLToPath(
+          new URL(
+            '../../packages/runtime/src/entry/reactivity-lania.ts',
+            import.meta.url
+          )
+        ),
+      },
+      {
         find: '@lania-v/runtime/reactivity',
         replacement: fileURLToPath(
           new URL('../../packages/runtime/src/reactivity', import.meta.url)
@@ -63,12 +72,6 @@ export default defineConfig({
         find: '@lania-v/runtime',
         replacement: fileURLToPath(
           new URL('../../packages/runtime/src', import.meta.url)
-        ),
-      },
-      {
-        find: '@lania-v/store',
-        replacement: fileURLToPath(
-          new URL('../../packages/store/src', import.meta.url)
         ),
       },
     ],

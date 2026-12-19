@@ -287,6 +287,6 @@ const UserCard = defineComponent(function UserCard(props: { id: string }) {
 
 ## 下一步
 
-- [状态管理](/guide/state)：`createStore`、`createMemo`。
+- [状态管理](/guide/state)：`createReactive`、`createMemo`。
 - [SSR 与部分水合](/guide/ssr)：异步边界的服务端输出与 hydration 标记。
 - [增强组件 API](/api/enhanced-components)：完整 props 参考。

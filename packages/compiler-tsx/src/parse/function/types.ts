@@ -55,4 +55,8 @@ export interface FunctionBindingContext {
   localBindingNames: Set<string>;
   // `emit` 可能被重命名或解构，因此用集合统一记录可识别别名。
   emitAliases: Set<string>;
+  // 对象状态（createReactive）绑定名：需要按 `handle.value` 访问，但不是 Signal。
+  reactiveNames?: Set<string>;
+  // `.lania` 文件里允许省略 `.value` 的绑定通过值语义访问。
+  allowBareSignalRead?: boolean;
 }
