@@ -26,12 +26,7 @@ export {
   type Signal,
   type SignalSource,
 } from './signal';
-export {
-  applyPathValue,
-  createPathView,
-  readPathValue,
-  type PathViewRuntime,
-} from './path-view';
+export { applyPathValue } from './path-view';
 export {
   reactive,
   isReactive,
@@ -40,7 +35,6 @@ export {
   hydrate,
   type Reactive,
   type ReactivePathSegment,
-  type ReactiveSetter,
   type ReactiveUpdater,
 } from './reactive';
 export {

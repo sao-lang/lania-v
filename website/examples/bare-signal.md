@@ -82,7 +82,7 @@ export default defineComponent(function BareSignalDemo() {
 | 写 `count = x` / `count += n` / `count++`                            | `this.count.value = ...`                                   |
 | `watch(count, cb)` / `watch([count, other], cb)`                     | `watch(() => this.count.value, ...)`                       |
 | `readonly(count)` / `isSignal(count)` / `provideContext(ctx, count)` | 保留 Signal 对象                                           |
-| `reactive(...)` 句柄                                                 | 不受影响，保持 `state.value.path` 路径视图语义             |
+| `reactive(...)` 句柄                                                 | 不参与裸信号改写，保持 Vue 风格裸字段读写                  |
 
 - **裸赋值需要用 `let` 声明信号**（`const` 在 TS 层面不可重新赋值）。
 - 类型入口 `@lania-v/runtime/reactivity-lania` 下 `signal` / `computed` 返回裸值 `T`；

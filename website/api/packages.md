@@ -280,21 +280,21 @@ import {
 import { reactive } from '@lania-v/runtime/internal';
 
 const state = reactive({ user: { name: 'Ada' }, list: [] });
-state.value.user.name;            // 路径级订阅
-state.set('user.name', 'Grace');  // 按路径不可变更新
+state.user.name;                  // 路径级订阅
+state.user.name = 'Grace';        // 按路径不可变更新
 state.snapshot(); / state.hydrate(next); / state.dispose();
 ```
 
 `reactive` 不是公共业务 API：它走 `@lania-v/runtime/internal`，由编译器按对象状态句柄识别。
 
-| API                              | 作用                                                                 |
-| -------------------------------- | -------------------------------------------------------------------- |
-| `reactive(initial)`              | 深层对象状态：`state.value.x` 按路径精确订阅，`.set(path, v)` 路径写 |
-| `isReactive(value)`              | 判断是否为对象状态句柄                                               |
-| `state.peek()` / `state.reset()` | 无订阅读取 / 恢复初始值                                              |
-| `state.snapshot()` / `hydrate()` | 整份快照 / 恢复                                                      |
-| `state.dispose()`                | 清空订阅与路径版本                                                   |
-| `state.pathVersion(path)`        | 取某路径的版本号 signal；编译器生成的静态依赖即来自它                |
+| API                              | 作用                                                             |
+| -------------------------------- | ---------------------------------------------------------------- |
+| `reactive(initial)`              | 深层对象状态：`state.user.name = ...` 裸字段读写，按路径精确订阅 |
+| `isReactive(value)`              | 判断是否为对象状态句柄                                           |
+| `state.peek()` / `state.reset()` | 无订阅读取 / 恢复初始值                                          |
+| `state.snapshot()` / `hydrate()` | 整份快照 / 恢复                                                  |
+| `state.dispose()`                | 清空订阅与路径版本                                               |
+| `state.pathVersion(path)`        | 取某路径的版本号 signal；编译器生成的静态依赖即来自它            |
 
 派生值用 `computed()`，批量写入用 `batch()`，状态的组织与共享用 `createContext()` / `provideContext()`。
 

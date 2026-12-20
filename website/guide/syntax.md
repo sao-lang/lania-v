@@ -79,8 +79,8 @@ setup 区的语句不会在每次更新时重跑；模板区的表达式才会�
 ```ts
 const state = reactive({ list: [{ name: 'a' }] });
 
-state.value.list[0].name; // 稳定路径，可精确订阅
-state.value.list[index].name; // 动态下标 → 截断到 list
+state.list[0].name; // 稳定路径，可精确订阅
+state.list[index].name; // 动态下标 → 截断到 list
 ```
 
 ### 结构表达式 vs 结构节点

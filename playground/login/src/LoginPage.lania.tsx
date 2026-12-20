@@ -38,7 +38,7 @@ const describeError = (error: unknown): string => {
 export default defineComponent(function LoginPage() {
   const rememberedAccount = readRememberedAccount();
 
-  // 表单是一份整体状态，用 atom 按字段路径精确订阅；写入统一走 set()。
+  // 表单是一份整体状态，用 atom 按字段路径精确订阅；直接裸读写（Vue 风格）。
   const form = reactive({
     mode: 'login' as AuthMode,
     account: rememberedAccount,
@@ -61,125 +61,129 @@ export default defineComponent(function LoginPage() {
   });
 
   // 让宿主元素参与原生表单提交：<form> 里提交时会带上当前账号。
-  useFormValue(() => form.value.account);
+  useFormValue(() => form.account);
 
-  const isRegister = computed(() => form.value.mode === 'register');
-  const isForgot = computed(() => form.value.mode === 'forgot');
+  const isRegister = computed(() => form.mode === 'register');
+  const isForgot = computed(() => form.mode === 'forgot');
   const needsPassword = computed(() => !isForgot.value);
-  const submitting = computed(() => form.value.status === 'submitting');
+  const submitting = computed(() => form.status === 'submitting');
   const accountMissing = computed(
-    () => form.value.account.trim().length < ACCOUNT_MIN_LENGTH
+    () => form.account.trim().length < ACCOUNT_MIN_LENGTH
   );
   const passwordMissing = computed(
-    () => form.value.password.length < PASSWORD_MIN_LENGTH
+    () => form.password.length < PASSWORD_MIN_LENGTH
   );
   const newPasswordMissing = computed(
-    () => form.value.newPassword.length < PASSWORD_MIN_LENGTH
+    () => form.newPassword.length < PASSWORD_MIN_LENGTH
   );
   const confirmMismatch = computed(
     () =>
-      form.value.confirmPassword.length > 0 &&
-      form.value.confirmPassword !== form.value.newPassword
+      form.confirmPassword.length > 0 &&
+      form.confirmPassword !== form.newPassword
   );
   const canSubmit = computed(() => {
     if (submitting.value || accountMissing.value) return false;
     if (isForgot.value) {
       return (
-        !newPasswordMissing.value &&
-        form.value.confirmPassword === form.value.newPassword
+        !newPasswordMissing.value && form.confirmPassword === form.newPassword
       );
     }
     return !passwordMissing.value;
   });
   const accountInvalid = computed(
-    () => form.value.accountTouched && accountMissing.value
+    () => form.accountTouched && accountMissing.value
   );
   const passwordInvalid = computed(
-    () =>
-      form.value.passwordTouched && needsPassword.value && passwordMissing.value
+    () => form.passwordTouched && needsPassword.value && passwordMissing.value
   );
 
   const resetStatus = () => {
-    if (form.value.status !== 'idle') {
-      form.set('status', 'idle');
-      form.set('message', '');
+    if (form.status !== 'idle') {
+      form.status = 'idle';
+      form.message = '';
     }
   };
 
   const setMode = (mode: AuthMode) => {
-    if (form.value.mode === mode) return;
-    form.set('mode', mode);
-    form.set('role', 'member');
-    form.set('newPassword', '');
-    form.set('confirmPassword', '');
-    form.set('accountTouched', false);
-    form.set('passwordTouched', false);
-    resetStatus();
+    if (form.mode === mode) return;
+    Object.assign(form, {
+      mode,
+      role: 'member',
+      newPassword: '',
+      confirmPassword: '',
+      accountTouched: false,
+      passwordTouched: false,
+      status: 'idle',
+      message: '',
+    });
   };
 
   const onSubmit = async () => {
-    // set 是整体替换，局部更新用路径写法逐字段写入。
-    form.set('accountTouched', true);
-    form.set('passwordTouched', true);
+    form.accountTouched = true;
+    form.passwordTouched = true;
     if (!canSubmit.value) return;
 
-    const account = form.value.account.trim();
-    const password = form.value.password;
-    const mode = form.value.mode;
+    const account = form.account.trim();
+    const password = form.password;
+    const mode = form.mode;
 
-    form.set('status', 'submitting');
-    form.set('message', '');
+    form.status = 'submitting';
+    form.message = '';
 
     try {
       if (mode === 'register') {
         const created = await register({
           username: account,
           password,
-          role: form.value.role,
+          role: form.role,
         });
         writeSignedUpAccount(created.username);
         // 注册成功回到登录态并预填账号，避免用户再手动输入。
-        form.set('mode', 'login');
-        form.set('account', created.username);
-        form.set('password', '');
-        form.set('passwordTouched', false);
-        form.set('status', 'success');
-        form.set('message', `注册成功，请使用账号 ${created.username} 登录。`);
+        Object.assign(form, {
+          mode: 'login',
+          account: created.username,
+          password: '',
+          passwordTouched: false,
+          status: 'success',
+          message: `注册成功，请使用账号 ${created.username} 登录。`,
+        });
         return;
       }
 
       if (mode === 'forgot') {
         const message = await forgotPassword({
           username: account,
-          newPassword: form.value.newPassword,
+          newPassword: form.newPassword,
         });
         // 重置成功：回到登录态，密码留空由用户输入新密码。
         writeRememberedAccount(account);
-        form.set('mode', 'login');
-        form.set('password', '');
-        form.set('newPassword', '');
-        form.set('confirmPassword', '');
-        form.set('remember', true);
-        form.set('passwordTouched', false);
-        form.set('status', 'success');
-        form.set('message', `${message}（账号 ${account}）`);
+        Object.assign(form, {
+          mode: 'login',
+          password: '',
+          newPassword: '',
+          confirmPassword: '',
+          remember: true,
+          passwordTouched: false,
+          status: 'success',
+          message: `${message}（账号 ${account}）`,
+        });
         return;
       }
 
       const next = await login({ username: account, password });
-      writeRememberedAccount(form.value.remember ? account : '');
+      writeRememberedAccount(form.remember ? account : '');
       writeSignedUpAccount('');
-      form.set('status', 'success');
-      form.set('message', `欢迎回来，${next.username}。`);
-      session.set('current', next);
+      form.status = 'success';
+      form.message = `欢迎回来，${next.username}。`;
+      session.current = next;
     } catch (error) {
-      form.set('status', 'error');
-      form.set('message', describeError(error));
+      form.status = 'error';
+      form.message = describeError(error);
       // 后端在 token 过期时也会返回 401：只有已登录状态才需要清会话。
       if (
         error instanceof ApiError &&
         error.status === 401 &&
-        session.value.current !== null
+        session.current !== null
       ) {
         signOut();
       }
@@ -188,49 +192,51 @@ export default defineComponent(function LoginPage() {
 
   const signOut = () => {
     logout();
-    session.set('current', null);
-    form.set('mode', 'login');
-    form.set('password', '');
-    form.set('newPassword', '');
-    form.set('confirmPassword', '');
-    form.set('status', 'idle');
-    form.set('message', '');
-    form.set('accountTouched', false);
-    form.set('passwordTouched', false);
+    session.current = null;
+    Object.assign(form, {
+      mode: 'login',
+      password: '',
+      newPassword: '',
+      confirmPassword: '',
+      status: 'idle',
+      message: '',
+      accountTouched: false,
+      passwordTouched: false,
+    });
   };
 
   const headline = computed(() => {
-    if (form.value.mode === 'forgot') return '重置密码';
-    return form.value.mode === 'register' ? '创建账号' : '欢迎回来';
+    if (form.mode === 'forgot') return '重置密码';
+    return form.mode === 'register' ? '创建账号' : '欢迎回来';
   });
 
   const summary = computed(() => {
-    if (form.value.mode === 'forgot')
+    if (form.mode === 'forgot')
       return '输入账号并设置新密码，重置后旧会话会失效。';
-    return form.value.mode === 'register'
+    return form.mode === 'register'
       ? '注册成功即可登录，查看真实接口返回的用户信息。'
       : '登录后继续查看编译产物与运行时演示。';
   });
 
   const submitLabel = computed(() => {
     if (submitting.value) {
-      if (form.value.mode === 'forgot') return '正在重置…';
-      return form.value.mode === 'register' ? '正在注册…' : '正在登录…';
+      if (form.mode === 'forgot') return '正在重置…';
+      return form.mode === 'register' ? '正在注册…' : '正在登录…';
     }
-    if (form.value.mode === 'forgot') return '重 置 密 码';
-    return form.value.mode === 'register' ? '注 册' : '登 录';
+    if (form.mode === 'forgot') return '重 置 密 码';
+    return form.mode === 'register' ? '注 册' : '登 录';
   });
 
   onMount(() => {
     console.log('[login] mounted', {
-      authenticated: session.value.current !== null,
+      authenticated: session.current !== null,
     });
   });
 
-  // 只在状态真正变化时打点：getter 形式的 watch 会精确追踪 form.value.status 这一条路径，
+  // 只在状态真正变化时打点：getter 形式的 watch 会精确追踪 form.status 这一条路径，
   // 写输入框（其它字段）不会触发。
   watch(
-    () => form.value.status,
+    () => form.status,
     (current, previous) => {
       console.log('[login] status', previous, '->', current);
     }
@@ -252,11 +258,11 @@ export default defineComponent(function LoginPage() {
         </span>
       </div>
 
-      <When value={session.value.current !== null}>
+      <When value={session.current !== null}>
         <ProfilePage signedOut={() => signOut()} />
       </When>
 
-      <When value={session.value.current === null}>
+      <When value={session.current === null}>
         <div className="headline">
           <h1>{headline.value}</h1>
           <p>{summary.value}</p>
@@ -264,10 +270,10 @@ export default defineComponent(function LoginPage() {
 
         <div className="tabs" role="tablist">
           <button
-            className={['tab', { 'is-active': form.value.mode === 'login' }]}
+            className={['tab', { 'is-active': form.mode === 'login' }]}
             type="button"
             role="tab"
-            aria-selected={form.value.mode === 'login'}
+            aria-selected={form.mode === 'login'}
             onClick={() => setMode('login')}
           >
             登录
@@ -296,14 +302,14 @@ export default defineComponent(function LoginPage() {
               }
               model={{
                 source: {
-                  get: () => form.value.account,
+                  get: () => form.account,
                   set: (value) => {
-                    form.set('account', String(value ?? ''));
+                    form.account = String(value ?? '');
                     resetStatus();
                   },
                 },
               }}
-              onBlur={() => form.set('accountTouched', true)}
+              onBlur={() => (form.accountTouched = true)}
               onKeyDown={{ handler: onSubmit, modifiers: { enter: true } }}
             />
           </span>
@@ -318,7 +324,7 @@ export default defineComponent(function LoginPage() {
             <span class={['control', { 'is-invalid': passwordInvalid.value }]}>
               <input
                 className="input"
-                type={form.value.passwordVisible ? 'text' : 'password'}
+                type={form.passwordVisible ? 'text' : 'password'}
                 name="password"
                 autocomplete={
                   isRegister.value ? 'new-password' : 'current-password'
@@ -326,25 +332,23 @@ export default defineComponent(function LoginPage() {
                 placeholder={isRegister.value ? '至少 6 位密码' : '请输入密码'}
                 model={{
                   source: {
-                    get: () => form.value.password,
+                    get: () => form.password,
                     set: (value) => {
-                      form.set('password', String(value ?? ''));
+                      form.password = String(value ?? '');
                       resetStatus();
                     },
                   },
                 }}
-                onBlur={() => form.set('passwordTouched', true)}
+                onBlur={() => (form.passwordTouched = true)}
                 onKeyDown={{ handler: onSubmit, modifiers: { enter: true } }}
               />
               <button
                 className="toggle"
                 type="button"
-                aria-pressed={form.value.passwordVisible}
-                onClick={() =>
-                  form.set('passwordVisible', !form.value.passwordVisible)
-                }
+                aria-pressed={form.passwordVisible}
+                onClick={() => (form.passwordVisible = !form.passwordVisible)}
               >
-                {form.value.passwordVisible ? '隐藏' : '显示'}
+                {form.passwordVisible ? '隐藏' : '显示'}
               </button>
             </span>
             <When value={passwordInvalid.value}>
@@ -359,15 +363,15 @@ export default defineComponent(function LoginPage() {
             <span class="control">
               <input
                 className="input"
-                type={form.value.passwordVisible ? 'text' : 'password'}
+                type={form.passwordVisible ? 'text' : 'password'}
                 name="newPassword"
                 autocomplete="new-password"
                 placeholder="至少 6 位新密码"
                 model={{
                   source: {
-                    get: () => form.value.newPassword,
+                    get: () => form.newPassword,
                     set: (value) => {
-                      form.set('newPassword', String(value ?? ''));
+                      form.newPassword = String(value ?? '');
                       resetStatus();
                     },
                   },
@@ -377,18 +381,14 @@ export default defineComponent(function LoginPage() {
               <button
                 className="toggle"
                 type="button"
-                aria-pressed={form.value.passwordVisible}
-                onClick={() =>
-                  form.set('passwordVisible', !form.value.passwordVisible)
-                }
+                aria-pressed={form.passwordVisible}
+                onClick={() => (form.passwordVisible = !form.passwordVisible)}
               >
-                {form.value.passwordVisible ? '隐藏' : '显示'}
+                {form.passwordVisible ? '隐藏' : '显示'}
               </button>
             </span>
             <When
-              value={
-                form.value.newPassword.length > 0 && newPasswordMissing.value
-              }
+              value={form.newPassword.length > 0 && newPasswordMissing.value}
             >
               <p className="hint">新密码至少需要 {PASSWORD_MIN_LENGTH} 位。</p>
             </When>
@@ -399,15 +399,15 @@ export default defineComponent(function LoginPage() {
             <span class={['control', { 'is-invalid': confirmMismatch.value }]}>
               <input
                 className="input"
-                type={form.value.passwordVisible ? 'text' : 'password'}
+                type={form.passwordVisible ? 'text' : 'password'}
                 name="confirmPassword"
                 autocomplete="new-password"
                 placeholder="再次输入新密码"
                 model={{
                   source: {
-                    get: () => form.value.confirmPassword,
+                    get: () => form.confirmPassword,
                     set: (value) => {
-                      form.set('confirmPassword', String(value ?? ''));
+                      form.confirmPassword = String(value ?? '');
                       resetStatus();
                     },
                   },
@@ -430,9 +430,9 @@ export default defineComponent(function LoginPage() {
                 name="role"
                 model={{
                   source: {
-                    get: () => form.value.role,
+                    get: () => form.role,
                     set: (value) => {
-                      form.set('role', value === 'admin' ? 'admin' : 'member');
+                      form.role = value === 'admin' ? 'admin' : 'member';
                       resetStatus();
                     },
                   },
@@ -452,8 +452,8 @@ export default defineComponent(function LoginPage() {
               model={{
                 prop: 'checked',
                 source: {
-                  get: () => form.value.remember,
-                  set: (value) => form.set('remember', value === true),
+                  get: () => form.remember,
+                  set: (value) => (form.remember = value === true),
                 },
               }}
             />
@@ -483,7 +483,7 @@ export default defineComponent(function LoginPage() {
         </button>
 
         <p className="switch-line">
-          <Switch value={form.value.mode}>
+          <Switch value={form.mode}>
             <Case when="register">
               <span>已有账号？</span>
               <button
@@ -517,17 +517,17 @@ export default defineComponent(function LoginPage() {
           </Switch>
         </p>
 
-        <When value={form.value.status === 'success'}>
+        <When value={form.status === 'success'}>
           <div className="banner" role="status">
             <span className="banner-check">✓</span>
-            <span>{form.value.message}</span>
+            <span>{form.message}</span>
           </div>
         </When>
 
-        <When value={form.value.status === 'error'}>
+        <When value={form.status === 'error'}>
           <div className="banner banner-error" role="alert">
             <span className="banner-check">!</span>
-            <span>{form.value.message}</span>
+            <span>{form.message}</span>
           </div>
         </When>
       </When>

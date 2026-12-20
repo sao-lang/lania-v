@@ -14,7 +14,7 @@
 | 只在单个组件内使用           | `signal()`                         |
 | 跨组件共享的单一值           | 提升到父组件，通过 props / context |
 | 互相派生的状态               | `computed()`                       |
-| 一组字段的整体状态（如表单） | `reactive({...})` + 路径写入       |
+| 一组字段的整体状态（如表单） | `reactive({...})` + 裸字段读写     |
 | 批量修改多个值               | `batch()`                          |
 | 按 key 派生同构状态          | `Map` + `signal()`                 |
 | SSR / 测试需要隔离           | 每个请求各自 `reactive()`，传引用  |
@@ -25,67 +25,68 @@
 import { reactive } from '@lania-v/runtime/internal';
 ```
 
-`reactive()` 返回的对象本身就是 signal-like：`watch(state, cb)` 直接可用，编译器会把声明提升为组件实例字段，模板里 `state.value.x` 进入 updater 的依赖集合。
+`reactive()` 返回的对象本身就是 signal-like：`watch(state, cb)` 直接可用，编译器会把声明提升为组件实例字段，模板里 `state.x` 进入 updater 的依赖集合。
 
-编译器会静态识别对象状态句柄：模板 / computed / effect 里读到的路径会被记录，并通过 `state.pathVersion([...])` 生成的依赖直接挂到 updater 的 `deps` 上——不依赖运行时自动追踪。因此 `state.value.user.name` 这样的读取在编译期就决定了订阅粒度。
+编译器会静态识别对象状态句柄：模板 / computed / effect 里读到的路径会被记录，并通过 `state.pathVersion([...])` 生成的依赖直接挂到 updater 的 `deps` 上——不依赖运行时自动追踪。因此 `state.user.name` 这样的读取在编译期就决定了订阅粒度。
 
 > 早期版本的 `@lania-v/store` 包与 `createStore()` 已删除，对象状态并入 `@lania-v/runtime/internal` 的 `reactive()`。
 
 ## `reactive()`
 
+对象状态是 Vue 风格的可写代理，直接读写字段：
+
+```ts
+const state = reactive({ user: { name: 'Ada', tags: ['a'] }, page: 1 });
+
+state.user.name; // 读
+state.user.name = 'Grace'; // 写
+state.user.tags[0] = 'b'; // 数组元素
+state.page += 1; // 自增
+state.peek(); // 不建立订阅的读取
+state.reset(); // 回到初始值
+```
+
+原始值初始值时退化为 ref 式句柄，通过 `.value` 读写：
+
 ```ts
 const count = reactive(0);
 count.value; // 读
-count.value = 5; // 整体写
-count.value = (prev) => prev + 1; // 函数式写
+count.value = 5; // 写
 count.peek(); // 不建立订阅的读取
 count.reset(); // 回到初始值
 ```
 
-### 路径写入
-
-对象型状态支持点路径、数组路径与分段参数三种写法：
-
-```ts
-const state = reactive({ user: { name: 'Ada', tags: ['a'] } });
-
-state.set('user.name', 'Grace'); // 点路径
-state.set(['user', 'tags', 0], 'b'); // 数组路径
-state.set('user', 'name', 'Lin'); // 分段路径
-state.set('user', 'name', (name) => name.toUpperCase()); // updater
-```
+### 不可变更新
 
 写入沿路径做**不可变更新**：只有路径上的对象被替换，兄弟字段保持原引用。
 
 ```ts
 const before = state.peek();
-state.set('user.name', 'Grace');
+state.user.name = 'Grace';
 before.user.name; // 'Ada'（旧快照不受影响）
 ```
 
 ### 深度响应
 
-`state.value.user.name` 只登记 `['user', 'name']` 这一条路径的订阅。兄弟字段变化不会唤醒只关心该路径的 updater：
+`state.user.name` 只登记 `['user', 'name']` 这一条路径的订阅。兄弟字段变化不会唤醒只关心该路径的 updater：
 
 ```ts
 const state = reactive({ user: { name: 'Ada', age: 20 }, page: 1 });
 
 watch(
-  () => state.value.user.age,
+  () => state.user.age,
   (age) => console.log(age)
 );
 
-state.set('user.name', 'Grace'); // 不触发
-state.set('user.age', 21); // 触发
+state.user.name = 'Grace'; // 不触发
+state.user.age = 21; // 触发
 ```
 
-路径视图是只读的。直接写 `state.value.user.name = 'x'` 会抛错，必须走 `set()` 或整体赋值 `.value =`。
+读取路径遵循"精确订阅"：
 
-读取路径也遵循“精确订阅”：
-
-- 读叶子值（`state.value.user.name`）订阅 `['user', 'name']`，兄弟字段变化不会唤醒；
-- 读对象本身（`state.value.user`）**不**订阅该路径，只有枚举（`Object.keys` / `JSON.stringify`）或读它的属性时才建立订阅；
-- 写入 `state.set('user', ...)` 整体替换 `user` 时，其下所有已订阅路径都会被唤醒。
+- 读叶子值（`state.user.name`）订阅 `['user', 'name']`，兄弟字段变化不会唤醒；
+- 读对象本身（`state.user`）**不**订阅该路径，只有枚举（`Object.keys` / `JSON.stringify`）或读它的属性时才建立订阅；
+- 整体替换 `user`（`state.user = { ... }`）时，其下所有已订阅路径都会被唤醒。
 
 `state.pathVersion(['user', 'name'])` 返回该路径对应的版本号 signal——编译器生成的依赖就是它，也供需要在运行时手写路径订阅的场景使用。
 
@@ -100,7 +101,7 @@ watch(state, (current, previous) => {
 
 // 只监听某个路径
 watch(
-  () => state.value.user.name,
+  () => state.user.name,
   (name) => console.log('name:', name)
 );
 ```
@@ -138,7 +139,7 @@ const reactiveOf = (id: string) => {
 ```ts
 const state = reactive({ a: 1 });
 const snapshot = state.snapshot();
-state.set('a', 2);
+state.a = 2;
 state.hydrate(snapshot); // 恢复
 state.dispose(); // 清空订阅与路径版本
 ```
@@ -158,26 +159,25 @@ const state = reactive<{ todos: Todo[]; draft: string }>({
   draft: '',
 });
 
-const remaining = computed(
-  () => state.value.todos.filter((t) => !t.done).length
-);
+const remaining = computed(() => state.todos.filter((t) => !t.done).length);
 
 const addTodo = () => {
-  const text = state.value.draft.trim();
+  const text = state.draft.trim();
   if (!text) return;
   batch(() => {
-    state.set('todos', (todos) => [
-      ...todos,
+    state.todos = [
+      ...state.todos,
       { id: crypto.randomUUID(), text, done: false },
-    ]);
-    state.set('draft', '');
+    ];
+    state.draft = '';
   });
 };
 
-const toggle = (id: string) =>
-  state.set('todos', (todos) =>
-    todos.map((t) => (t.id === id ? { ...t, done: !t.done } : t))
+const toggle = (id: string) => {
+  state.todos = state.todos.map((t) =>
+    t.id === id ? { ...t, done: !t.done } : t
   );
+};
 
 export default defineComponent(function TodoApp() {
   return (
@@ -185,14 +185,14 @@ export default defineComponent(function TodoApp() {
       <input
         model={{
           source: {
-            get: () => state.value.draft,
-            set: (value) => state.set('draft', String(value ?? '')),
+            get: () => state.draft,
+            set: (value) => (state.draft = String(value ?? '')),
           },
         }}
         onKeyDown={{ handler: addTodo, modifiers: { enter: true } }}
       />
       <p>剩余 {remaining.value} 项</p>
-      <Each items={state.value.todos} key={(todo) => todo.id}>
+      <Each items={state.todos} key={(todo) => todo.id}>
         {(todo) => (
           <label>
             <input
@@ -206,7 +206,7 @@ export default defineComponent(function TodoApp() {
           </label>
         )}
       </Each>
-      <When when={state.value.todos.length === 0}>
+      <When when={state.todos.length === 0}>
         <p>暂无待办</p>
       </When>
     </section>

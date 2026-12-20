@@ -119,7 +119,7 @@ export default function ProfilePage(props: ProfilePageProps) {
         page: currentPage,
         size: PAGE_SIZE,
       });
-      users.set({ items: result.items });
+      users.items = result.items;
       total.value = result.total;
       state.value = 'ready';
     } catch (error) {
@@ -360,7 +360,7 @@ export default function ProfilePage(props: ProfilePageProps) {
       <When value={state.value === 'ready'}>
         <ul className="user-list">
           <Each
-            value={users.value.items}
+            value={users.items}
             fallback={<li class="empty">没有匹配的用户</li>}
           >
             {(item: UserView): any => (

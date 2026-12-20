@@ -1,15 +1,19 @@
 /**
- * 对象状态原语（`reactive`）。
+ * 对象状态原语（`reactive`，Vue 风格）。
  *
  * 设计定位：`signal()` 是「整值替换」语义——读一个 signal 追踪的是整个句柄。
  * 当状态是一个对象/数组、且不同读取方只关心其中部分字段时，需要「按路径惰性订阅」：
  * 读 `state.user.name` 只订阅 `user.name`，兄弟字段变化不唤醒。
  *
- * 对外 API（Vue 风格）：
+ * 对外 API（Vue 风格裸读写）：
  * - `const state = reactive({...})` 返回可写 Proxy，直接 `state.user.name = 'x'`；
+ * - 批量写多个字段直接用标准 `Object.assign(state, {...})`：逐字段按路径提交，
+ *   同步块内多次写入由调度器合并，视图只刷一次，不占用任何字段命名空间；
  * - 路径级订阅：读叶子值会订阅该路径的版本号，写入沿路径不可变提交并推进版本号；
  * - `toRaw(state)` 取回原始对象；`snapshot(state)` 取当前快照；
- * - 兼容旧写法：`state.value.user.name`（只读视图）与 `state.set('user.name', v)`。
+ * - 整体替换走 `state.hydrate(next)` / `state.reset()`；
+ * - 句柄辅助方法（`peek`/`reset`/`snapshot`/`hydrate`/`dispose`/`pathVersion`）
+ *   与数据字段共用命名空间，这些保留字会优先于同名字段。
  *
  * 与框架既有机制的唯一耦合点：每条被读取过的路径持有一个 `signal<number>`
  * 版本号；读取时读版本号建立订阅，写入时按「祖先 + 后代」路径递增版本号。
@@ -23,31 +27,17 @@ import {
 } from './signal';
 import { batch } from './scheduler';
 import {
-  createPathView,
   createReactiveProxy,
   applyPathValue,
-  readPathValue,
-  type PathViewRuntime,
   type ReactiveProxyRuntime,
 } from './path-view';
 
 export type ReactivePathSegment = string | number;
 export type ReactiveUpdater = unknown | ((previous: unknown) => unknown);
 
-export type ReactiveSetter<T> = {
-  (value: T | ((previous: T) => T)): void;
-  (path: string, value: ReactiveUpdater): void;
-  (path: readonly ReactivePathSegment[], value: ReactiveUpdater): void;
-  (...pathAndValue: [...ReactivePathSegment[], ReactiveUpdater]): void;
-};
-
 export interface Reactive<T> {
   /** 对象状态的可写代理（Vue 风格裸读写）。 */
   readonly proxy: T;
-  /** 旧写法兼容：路径只读视图 / 整体写入。 */
-  value: T;
-  /** 旧写法兼容：按路径写入（`set('user.name', v)`）。 */
-  readonly set: ReactiveSetter<T>;
   peek(): T;
   reset(): void;
   snapshot(): T;
@@ -66,8 +56,7 @@ const isObjectLike = (value: unknown): value is Record<PropertyKey, unknown> =>
 export const isReactive = (value: unknown): value is Reactive<unknown> => {
   return (
     isObjectLike(value) &&
-    'set' in value &&
-    typeof (value as { set?: unknown }).set === 'function' &&
+    'proxy' in value &&
     'peek' in value &&
     typeof (value as { peek?: unknown }).peek === 'function' &&
     SIGNAL_UPDATERS in value
@@ -84,49 +73,9 @@ export const snapshot = <T>(state: Reactive<T>): T => state.peek();
 export const hydrate = <T>(state: Reactive<T>, next: T): void =>
   state.hydrate(next);
 
-const parsePathString = (path: string): ReactivePathSegment[] => {
-  const segments = path.split('.');
-  if (segments.some((segment) => segment.length === 0)) {
-    throw new TypeError(`reactive.set() received an invalid path: "${path}"`);
-  }
-  return segments.map((segment) =>
-    /^-?\d+$/.test(segment) ? Number(segment) : segment
-  );
-};
-
-const resolveSetterArgs = (
-  args: readonly unknown[]
-): { path: ReactivePathSegment[] | null; value: ReactiveUpdater } => {
-  if (args.length === 1) {
-    return { path: null, value: args[0] as ReactiveUpdater };
-  }
-
-  const [first] = args;
-  if (args.length === 2 && typeof first === 'string') {
-    return { path: parsePathString(first), value: args[1] as ReactiveUpdater };
-  }
-  if (args.length === 2 && Array.isArray(first)) {
-    if (first.length === 0) {
-      throw new TypeError('reactive.set() received an empty path array.');
-    }
-    return {
-      path: first as ReactivePathSegment[],
-      value: args[1] as ReactiveUpdater,
-    };
-  }
-  return {
-    path: args.slice(0, -1) as ReactivePathSegment[],
-    value: args[args.length - 1] as ReactiveUpdater,
-  };
-};
-
 const isPrefix = (short: readonly string[], long: readonly string[]): boolean =>
   short.length <= long.length &&
   short.every((segment, index) => segment === long[index]);
-
-const normalizePath = (
-  path: readonly ReactivePathSegment[]
-): ReactivePathSegment[] => path.map((segment) => segment);
 
 const pathKey = (path: readonly ReactivePathSegment[]): string =>
   path.map(String).join('\u0000');
@@ -135,7 +84,6 @@ const createReactiveState = <T>(initialValue: T): Reactive<T> => {
   const stateSignal = signal<T>(initialValue);
 
   const pathVersions = new Map<string, Signal<number>>();
-  const viewCache = new Map<string, unknown>();
   const proxyCache = new Map<string, unknown>();
   /** pathKey -> 该路径「对象视图」的原始对象与 Proxy（对象身份稳定）。 */
   const rawToProxy = new WeakMap<object, object>();
@@ -169,18 +117,6 @@ const createReactiveState = <T>(initialValue: T): Reactive<T> => {
     }
   };
 
-  const runtime: PathViewRuntime<unknown> = {
-    readRoot: () => stateSignal.peek(),
-    trackPath: (path) => {
-      void ensureVersion(path).value;
-    },
-    describeReadonly: (path, property) => {
-      const target = [...path, property].map(String).join('.');
-      return `${target} is read-only. Use reactive.set(${JSON.stringify(target)}, value) to update it.`;
-    },
-    cache: viewCache,
-  };
-
   const proxyRuntime: ReactiveProxyRuntime = {
     readRoot: () => stateSignal.peek(),
     trackPath: (path) => {
@@ -193,7 +129,6 @@ const createReactiveState = <T>(initialValue: T): Reactive<T> => {
   };
 
   const commit = (next: T, path?: readonly ReactivePathSegment[]): void => {
-    viewCache.clear();
     proxyCache.clear();
     batch(() => {
       stateSignal.value = next;
@@ -207,27 +142,6 @@ const createReactiveState = <T>(initialValue: T): Reactive<T> => {
       }
     });
   };
-
-  const set = ((...args: unknown[]) => {
-    const { path, value } = resolveSetterArgs(args);
-
-    if (path === null) {
-      const next =
-        typeof value === 'function'
-          ? (value as (previous: T) => T)(stateSignal.peek())
-          : (value as T);
-      commit(next);
-      return;
-    }
-
-    const resolved =
-      typeof value === 'function'
-        ? (value as (previous: unknown) => unknown)(
-            readPathValue(stateSignal.peek(), path)
-          )
-        : value;
-    commit(applyPathValue(stateSignal.peek(), path, resolved) as T, path);
-  }) as ReactiveSetter<T>;
 
   /** 对象的可写代理：每次读取代理时缓存，raw 对象身份不变则复用。 */
   const getProxy = (): T => {
@@ -249,36 +163,29 @@ const createReactiveState = <T>(initialValue: T): Reactive<T> => {
     get proxy(): T {
       return getProxy();
     },
-    get value(): T {
-      const current = stateSignal.peek();
-      if (current !== null && typeof current === 'object') {
-        return createPathView(runtime, []) as T;
-      }
-      void ensureVersion([]).value;
-      return current;
-    },
-    set,
     peek: () => stateSignal.peek(),
     reset: () => commit(initialValue),
     snapshot: () => stateSignal.peek(),
     hydrate: (next: T) => commit(next),
     pathVersion: (path: readonly ReactivePathSegment[]) =>
-      ensureVersion(normalizePath(path)),
+      ensureVersion([...path]),
     dispose: () => {
       pathVersions.clear();
-      viewCache.clear();
       proxyCache.clear();
       getSignalUpdaters(stateSignal).clear();
     },
   } as unknown as Reactive<T>;
 
-  // 整体写：走 set(value) 同一条提交路径。
-  Object.defineProperty(reactiveState, 'value', {
-    configurable: true,
-    set(next: T) {
-      set(next as never);
-    },
-  });
+  // 原始值状态没有字段路径可裸读写，保留 ref 式 `.value` 读写入口。
+  if (!isObjectLike(initialValue)) {
+    Object.defineProperty(reactiveState, 'value', {
+      configurable: true,
+      get: () => stateSignal.value,
+      set: (next: T) => {
+        commit(next);
+      },
+    });
+  }
 
   // state 本身 signal-like：watch(state, cb) 可用。
   Object.defineProperty(reactiveState, SIGNAL_UPDATERS, {
@@ -293,15 +200,17 @@ const createReactiveState = <T>(initialValue: T): Reactive<T> => {
  *
  * 用法：`const state = reactive({ user: { name: 'Ada' } }); state.user.name = 'Grace';`
  *
- * 返回对象同时兼容状态句柄 API（`set`/`peek`/`snapshot`/`hydrate`/`reset`/
- * `dispose`/`pathVersion`/`value`）：数据路径走代理，句柄 API 走内部状态。
+ * 返回对象同时保留句柄辅助 API（`proxy`/`peek`/`snapshot`/`hydrate`/`reset`/
+ * `dispose`/`pathVersion`）：数据路径走代理，句柄方法走内部状态。
+ *
+ * 原始值初始值时退化为 ref 式句柄：无字段可裸读写，通过 `.value` 读写。
  */
-export const reactive = <T>(initialValue: T): T & Reactive<T> => {
+export function reactive<T extends object>(initialValue: T): T & Reactive<T>;
+export function reactive<T>(initialValue: T): T & Reactive<T> & { value: T };
+export function reactive<T>(initialValue: T): T & Reactive<T> {
   const state = createReactiveState(initialValue);
   const proxy = state.proxy as object | T;
   const HANDLE_API = new Set<string | symbol>([
-    'value',
-    'set',
     'peek',
     'reset',
     'snapshot',
@@ -357,4 +266,4 @@ export const reactive = <T>(initialValue: T): T & Reactive<T> => {
       return Reflect.defineProperty(proxy as object, property, descriptor);
     },
   }) as T & Reactive<T>;
-};
+}

@@ -12,7 +12,6 @@ import {
  * Vue 风格对象状态（2026-12-20 契约）：
  * - `const state = reactive({...}); state.user.name = 'Grace'` 直接裸读写
  * - 路径级订阅：读叶子值只订阅该路径
- * - 旧写法 `state.value.user.name` / `state.set('user.name', ...)` 作为兼容别名保留
  */
 describe('reactive() Vue-style object state', () => {
   it('reads and writes nested properties through proxy', () => {
@@ -26,13 +25,6 @@ describe('reactive() Vue-style object state', () => {
       user: { name: 'Grace', age: 20 },
       page: 1,
     });
-  });
-
-  it('keeps legacy .value / .set access working', () => {
-    const state = reactive({ user: { name: 'Ada' } });
-    expect(state.value.user.name).toBe('Ada');
-    state.set('user.name', 'Lin');
-    expect(state.value.user.name).toBe('Lin');
   });
 
   it('notifies only path readers when a sibling field changes', async () => {
@@ -73,5 +65,49 @@ describe('reactive() Vue-style object state', () => {
     const state = reactive({ list: ['a', 'b'] });
     state.list[1] = 'c';
     expect(snapshot(state).list).toEqual(['a', 'c']);
+  });
+
+  it('patches multiple fields via Object.assign in one call', () => {
+    const state = reactive({
+      mode: 'login',
+      password: '',
+      remember: false,
+    });
+
+    Object.assign(state, {
+      mode: 'register',
+      password: 'secret',
+      remember: true,
+    });
+
+    expect(snapshot(state)).toEqual({
+      mode: 'register',
+      password: 'secret',
+      remember: true,
+    });
+  });
+
+  it('Object.assign only wakes readers of the written paths', async () => {
+    const state = reactive({ mode: 'login', password: '', page: 1 });
+    const pages: number[] = [];
+
+    watch(
+      () => state.page,
+      (value) => pages.push(value as number)
+    );
+
+    Object.assign(state, { mode: 'register', password: 'secret' });
+    await tick();
+
+    expect(pages).toEqual([]);
+    expect(snapshot(state).page).toBe(1);
+  });
+
+  it('Object.assign on nested sub-proxy commits the nested path', () => {
+    const state = reactive({ user: { name: 'Ada', age: 20 } });
+
+    Object.assign(state.user, { name: 'Grace' });
+
+    expect(snapshot(state).user).toEqual({ name: 'Grace', age: 20 });
   });
 });

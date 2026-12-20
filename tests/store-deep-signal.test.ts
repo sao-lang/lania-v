@@ -22,18 +22,18 @@ describe('reactive', () => {
 
   it('supports dot paths, array paths and segmented paths', () => {
     const state = reactive({ user: { name: 'Ada', tags: ['a'] } });
-    state.set('user.name', 'Grace');
-    expect(state.value.user.name).toBe('Grace');
-    state.set(['user', 'tags', 0], 'b');
-    expect(state.value.user.tags[0]).toBe('b');
-    state.set('user', 'name', 'Lin');
-    expect(state.value.user.name).toBe('Lin');
+    state.user.name = 'Grace';
+    expect(state.user.name).toBe('Grace');
+    state.user.tags[0] = 'b';
+    expect(state.user.tags[0]).toBe('b');
+    state.user.name = 'Lin';
+    expect(state.user.name).toBe('Lin');
   });
 
   it('updates immutably along the changed path', () => {
     const state = reactive({ user: { name: 'Ada', age: 20 }, page: 1 });
     const before = state.peek();
-    state.set('user.name', 'Grace');
+    state.user.name = 'Grace';
     expect(state.peek()).not.toBe(before);
     expect(state.peek().page).toBe(1);
   });
@@ -51,10 +51,10 @@ describe('reactive', () => {
     expect(isSignal(state)).toBe(true);
     const seen: number[] = [];
     watch(
-      () => state.value.n,
+      () => state.n,
       (n) => seen.push(n)
     );
-    state.set('n', 2);
+    state.n = 2;
     return flush().then(() => expect(seen).toEqual([2]));
   });
 });
@@ -64,13 +64,13 @@ describe('deep reactivity', () => {
     const state = reactive({ user: { name: 'Ada', age: 20 }, page: 1 });
     const seen: number[] = [];
     watch(
-      () => state.value.user.age,
+      () => state.user.age,
       (age) => seen.push(age)
     );
-    state.set('user.name', 'Grace');
+    state.user.name = 'Grace';
     await flush();
     expect(seen).toEqual([]);
-    state.set('user.age', 21);
+    state.user.age = 21;
     await flush();
     expect(seen).toEqual([21]);
   });
@@ -91,13 +91,13 @@ describe('memo', () => {
 describe('snapshot', () => {
   it('exports and hydrates a whole store', () => {
     const state = reactive({ a: 1, b: { c: 2 } });
-    state.set('a', 9);
+    state.a = 9;
     const snapshot = state.snapshot();
     expect(snapshot.a).toBe(9);
-    state.set('a', 0);
-    expect(state.value.a).toBe(0);
+    state.a = 0;
+    expect(state.a).toBe(0);
     state.hydrate(snapshot);
-    expect(state.value.a).toBe(9);
+    expect(state.a).toBe(9);
   });
 });
 

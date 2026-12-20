@@ -80,8 +80,8 @@ import { defineComponent } from '@lania-v/runtime';
 export default defineComponent(function AtomHost() {
   const user = reactive({ name: 'Ada' });
   return (
-    <button onClick={() => user.set('name', 'Grace')}>
-      {user.value.name}
+    <button onClick={() => (user.name = 'Grace')}>
+      {user.name}
     </button>
   );
 });
@@ -100,7 +100,7 @@ import { defineComponent } from '@lania-v/runtime';
 
 export default defineComponent(function AliasHost() {
   const state = cr({ name: 'Ada' });
-  return <span>{state.value.name}</span>;
+  return <span>{state.name}</span>;
 });
 `);
 
@@ -116,7 +116,7 @@ import { defineComponent } from '@lania-v/runtime';
 
 export default defineComponent(function NamespaceHost() {
   const state = rt.reactive({ name: 'Ada' });
-  return <span>{state.value.name}</span>;
+  return <span>{state.name}</span>;
 });
 `);
 

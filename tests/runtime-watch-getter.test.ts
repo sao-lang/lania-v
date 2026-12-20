@@ -31,22 +31,22 @@ describe('watch getter sources', () => {
     const events: string[] = [];
 
     watch(
-      () => form.value.status,
+      () => form.status,
       (current) => {
         events.push(current);
       }
     );
 
     // 写另一个字段不应触发对 status 的监听。
-    form.set('account', 'alice');
+    form.account = 'alice';
     await flush();
     expect(events).toEqual([]);
 
-    form.set('status', 'submitting');
+    form.status = 'submitting';
     await flush();
     expect(events).toEqual(['submitting']);
 
-    form.set('status', 'submitting');
+    form.status = 'submitting';
     await flush();
     expect(events).toEqual(['submitting']);
   });
@@ -56,17 +56,17 @@ describe('watch getter sources', () => {
     const seen: Array<{ status: string; account: string }> = [];
 
     watch(
-      () => ({ status: form.value.status, account: form.value.account }),
+      () => ({ status: form.status, account: form.account }),
       (current) => {
         seen.push(current);
       }
     );
 
-    form.set('account', 'bob');
+    form.account = 'bob';
     await flush();
     expect(seen).toEqual([{ status: 'idle', account: 'bob' }]);
 
-    form.set('status', 'error');
+    form.status = 'error';
     await flush();
     expect(seen).toEqual([
       { status: 'idle', account: 'bob' },

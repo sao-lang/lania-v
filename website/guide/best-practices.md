@@ -274,7 +274,7 @@ style={{ width: width() }}          // 会输出 width: 300;，无效
 
 - 把读取显式提取为 `computed()`；
 - 把对象状态路径写入改为稳定路径；
-- 用 `watch(() => state.value.path, cb)` 手动订阅路径。
+- 用 `watch(() => state.path, cb)` 手动订阅路径。
 
 ## 性能
 

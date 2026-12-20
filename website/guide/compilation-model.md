@@ -84,8 +84,8 @@ interface ComponentIR {
 ```ts
 const state = reactive({ list: [{ name: 'a' }] });
 
-state.value.list[0].name; // 可稳定分析的路径
-state.value.list[index].name; // 动态下标，截断到 list
+state.list[0].name; // 可稳定分析的路径
+state.list[index].name; // 动态下标，截断到 list
 ```
 
 ## 4. Slot 分配

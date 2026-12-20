@@ -78,19 +78,19 @@ export default defineComponent(function ArrayWatchHost() {
     );
   });
 
-  it('keeps reactive path state on .value semantics', () => {
+  it('keeps reactive path reads bare without .value rewriting', () => {
     const moduleCode = compile(`
 import { defineComponent } from '@lania-v/runtime';
 import { reactive } from '@lania-v/runtime/internal';
 
 export default defineComponent(function ReactiveHost() {
   const user = reactive({ name: 'Ada' });
-  return <span>{user.value.name}</span>;
+  return <span>{user.name}</span>;
 });
 `);
 
-    expect(moduleCode).toContain('this.user.value.name');
-    expect(moduleCode).not.toContain('this.user.name');
+    expect(moduleCode).toContain('this.user.name');
+    expect(moduleCode).not.toContain('this.user.value');
   });
 
   it('rewrites bare signal reads/writes in lania.ts modules', () => {

@@ -7,8 +7,8 @@
 
 > **命名变更（2026-12-20）**：`createSignal` → `signal`，`createMemo` → `computed`，
 > `createEffect` → `effect`，`createReactive` → `reactive`。旧名已移除（破坏性变更，
-> 随 0.1.0 发布）。对象状态改为 Vue 风格裸读写：`const state = reactive({...});
-state.user.name = 'Grace';`（`state.value.x` 与 `state.set(path, v)` 兼容保留）。
+> 随 0.1.0 发布）。对象状态为 Vue 风格裸读写：`const state = reactive({...});
+state.user.name = 'Grace';`（对象状态无 `.value` / `.set()` 句柄）。
 
 ## 1. 核心响应式 API
 

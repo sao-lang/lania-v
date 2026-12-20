@@ -41,8 +41,8 @@ export default defineComponent(function ReactiveWiring() {
   const form = reactive({ user: { name: 'Ada' } });
   return (
     <div>
-      <output>{form.value.user.name}</output>
-      <button onClick={() => form.set('user.name', 'Grace')}>go</button>
+      <output>{form.user.name}</output>
+      <button onClick={() => (form.user.name = 'Grace')}>go</button>
     </div>
   );
 });

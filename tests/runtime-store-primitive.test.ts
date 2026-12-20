@@ -10,7 +10,7 @@ import {
 } from '@lania-v/runtime/reactivity';
 
 describe('reactive (path-subscribing object state)', () => {
-  it('reads and writes through value, and is signal-like', () => {
+  it('reads and writes primitives through .value, and is signal-like', () => {
     const count = reactive(0);
     expect(count.value).toBe(0);
     count.value = 5;
@@ -19,16 +19,16 @@ describe('reactive (path-subscribing object state)', () => {
     expect(isSignal(count)).toBe(true);
   });
 
-  it('supports dot / array / segmented paths and updater functions', () => {
+  it('supports bare object / array writes (Vue style)', () => {
     const state = reactive({ user: { name: 'Ada', tags: ['a'] } });
-    state.set('user.name', 'Grace');
-    expect(state.value.user.name).toBe('Grace');
-    state.set(['user', 'tags', 0], 'b');
-    expect(state.value.user.tags[0]).toBe('b');
-    state.set('user', 'name', 'Lin');
-    expect(state.value.user.name).toBe('Lin');
-    state.set('user.name', (n: string) => n.toUpperCase());
-    expect(state.value.user.name).toBe('LIN');
+    state.user.name = 'Grace';
+    expect(state.user.name).toBe('Grace');
+    state.user.tags[0] = 'b';
+    expect(state.user.tags[0]).toBe('b');
+    state.user.name = 'Lin';
+    expect(state.user.name).toBe('Lin');
+    state.user.name = state.user.name.toUpperCase();
+    expect(state.user.name).toBe('LIN');
   });
 
   it('updates immutably along the changed path (siblings keep identity)', () => {
@@ -37,7 +37,7 @@ describe('reactive (path-subscribing object state)', () => {
       page: 1,
     });
     const before = state.peek();
-    state.set('user.name', 'Grace');
+    state.user.name = 'Grace';
     const after = state.peek();
     expect(after).not.toBe(before);
     expect(after.page).toBe(before.page);
@@ -49,15 +49,15 @@ describe('reactive (path-subscribing object state)', () => {
     const seen: number[] = [];
 
     watch(
-      () => state.value.user.age,
+      () => state.user.age,
       (age) => seen.push(age)
     );
 
-    state.set('user.name', 'Grace');
+    state.user.name = 'Grace';
     await tick();
     expect(seen).toEqual([]);
 
-    state.set('user.age', 21);
+    state.user.age = 21;
     await tick();
     expect(seen).toEqual([21]);
   });
@@ -67,33 +67,33 @@ describe('reactive (path-subscribing object state)', () => {
 
     let objectReadRuns = 0;
     watch(
-      () => state.value.user,
+      () => state.user,
       () => {
         objectReadRuns += 1;
       }
     );
-    state.set('user.name', 'Grace');
+    state.user.name = 'Grace';
     await tick();
     // 只比较对象身份的读者不会因内部字段写入被唤醒。
     expect(objectReadRuns).toBe(0);
 
     let enumeratedRuns = 0;
     watch(
-      () => JSON.stringify(state.value.user),
+      () => JSON.stringify(state.user),
       () => {
         enumeratedRuns += 1;
       }
     );
-    state.set('user.name', 'Lin');
+    state.user.name = 'Lin';
     await tick();
     expect(enumeratedRuns).toBe(1);
   });
 
   it('recomputes memos only for the affected path', async () => {
     const state = reactive({ a: 1, b: 2 });
-    const a = computed(() => state.value.a * 10);
+    const a = computed(() => state.a * 10);
     expect(a.value).toBe(10);
-    state.set('a', 2);
+    state.a = 2;
     await tick();
     expect(a.value).toBe(20);
   });
@@ -117,16 +117,16 @@ describe('reactive (path-subscribing object state)', () => {
 
   it('resets, snapshots and hydrates the whole store', () => {
     const state = reactive({ a: 1, b: { c: 2 } });
-    state.set('a', 9);
+    state.a = 9;
     const snapshot = state.snapshot();
     expect(snapshot.a).toBe(9);
 
-    state.set('a', 0);
+    state.a = 0;
     state.hydrate(snapshot);
-    expect(state.value.a).toBe(9);
+    expect(state.a).toBe(9);
 
     state.reset();
-    expect(state.value.a).toBe(1);
+    expect(state.a).toBe(1);
   });
 
   it('disposes its subscriptions', async () => {

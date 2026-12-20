@@ -8,9 +8,9 @@
 
 - 重命名：`createSignal` → `signal`、`createMemo` → `computed`、`createEffect` → `effect`；
   旧名已移除，不再导出。
-- `createReactive` → `reactive`：Vue 风格可写代理，支持 `state.user.name = 'Grace'` 裸读写；
-  保留 `state.value.x`（只读视图）与 `state.set(path, value)` 兼容写法，新增
-  `toRaw` / `snapshot` / `hydrate`。
+- `createReactive` → `reactive`：Vue 风格可写代理，只支持 `state.user.name = 'Grace'`
+  裸读写（`state.value.x` 只读视图与 `state.set(path, value)` 已移除，不再提供兼容层）；
+  原始值初始值退化为 ref 式 `.value` 句柄；新增 `toRaw` / `snapshot` / `hydrate`。
 - `computed` 增加 dirty 标记与缓存：首次读取才求值（懒），依赖未变时命中缓存，
   结果不变时不向下游传播。
 - `ReactiveElement` 移除组件级 signal 驱动路径（`_forceRuntimeUpdaterFlush` / signal →

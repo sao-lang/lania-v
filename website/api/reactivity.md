@@ -596,7 +596,7 @@ export default defineComponent(function Counter() {
 | 写 `count = x` / `count += n` / `count++` / `count.value = x`        | `this.count.value = ...`                                       |
 | `watch(count, cb)` / `watch([count, other], cb)`                     | `watch(() => this.count.value, cb)`（裸 source 包装成 getter） |
 | `readonly(count)` / `isSignal(count)` / `provideContext(ctx, count)` | 保留 Signal 对象本身                                           |
-| `reactive(...)` 句柄                                                 | 不受影响，保持 `state.value.path` 路径视图语义                 |
+| `reactive(...)` 句柄                                                 | 不参与裸信号改写，保持 Vue 风格裸字段读写                      |
 
 要点：
 
@@ -831,4 +831,4 @@ Effect 在 lifecycle 之后执行；需要等待 DOM 写入完成时使用 `awai
 
 ### 为什么对象状态的深层修改没有触发更新？
 
-对象状态的路径视图是只读的：直接写 `state.value.user.name = 'x'` 会抛错，必须走 `state.set('user.name', 'x')` 或整体赋值。另外，直接读对象本身（`state.value.user`）不建立该路径的订阅，只有读它的叶子属性或枚举才会订阅。
+对象状态的深层修改必须通过可写代理字段直接赋值：`state.user.name = 'x'`（对象状态没有 `.value` / `.set()` 句柄）。另外，直接读对象本身（`state.user`）不建立该路径的订阅，只有读它的叶子属性或枚举才会订阅。

@@ -1,20 +1,10 @@
 /**
- * 路径级只读视图（内部工具）。
+ * 路径级可写代理（内部工具）。
  *
  * 由 `reactive()` 使用：读取对象字段时按路径登记订阅，
- * 兄弟字段变化不会唤醒只关心特定路径的 updater。本模块不进入任何公共入口。
+ * 兄弟字段变化不会唤醒只关心特定路径的 updater；写入沿路径提交不可变更新。
+ * 本模块不进入任何公共入口。
  */
-export interface PathViewRuntime<T> {
-  readRoot: () => T;
-  trackPath: (path: readonly (string | number)[]) => void;
-  describeReadonly: (
-    path: readonly (string | number)[],
-    property: PropertyKey
-  ) => string;
-  cache: Map<string, unknown>;
-  transformLeaf?: (value: unknown) => unknown;
-}
-
 const readPathValue = (
   value: unknown,
   path: readonly (string | number)[]
@@ -27,8 +17,6 @@ const readPathValue = (
   }, value);
 };
 
-export { readPathValue };
-
 const ARRAY_MUTATORS = new Set<PropertyKey>([
   'push',
   'pop',
@@ -40,136 +28,6 @@ const ARRAY_MUTATORS = new Set<PropertyKey>([
   'fill',
   'copyWithin',
 ]);
-
-/**
- * 只读视图：用于 `state.value.user.name` 兼容写法。
- *
- * 写入请使用 `reactive()` 顶层 Proxy 的直接赋值（Vue 风格）或 `state.set(path, value)`。
- */
-export const createPathView = (
-  runtime: PathViewRuntime<unknown>,
-  path: readonly (string | number)[] = []
-): unknown => {
-  const key = path.join('\u0000');
-  const cached = runtime.cache.get(key);
-
-  if (cached) {
-    return cached;
-  }
-
-  const current = readPathValue(runtime.readRoot(), path);
-
-  if (current === null || typeof current !== 'object') {
-    runtime.cache.set(key, current);
-    return current;
-  }
-
-  const target = Array.isArray(current) ? [] : {};
-
-  const view = new Proxy(target, {
-    get(_target, property) {
-      const raw = readPathValue(runtime.readRoot(), path);
-
-      if (typeof property === 'symbol') {
-        if (property === Symbol.iterator) {
-          const snapshot = Array.isArray(raw) ? [...raw] : null;
-          return snapshot
-            ? snapshot[Symbol.iterator].bind(snapshot)
-            : undefined;
-        }
-        const proto = Array.isArray(raw) ? Array.prototype : Object.prototype;
-        return Reflect.get(proto, property);
-      }
-
-      if (Array.isArray(raw) && ARRAY_MUTATORS.has(property)) {
-        throw new TypeError(runtime.describeReadonly(path, property));
-      }
-
-      const nextPath = [...path, property];
-      const nextValue = readPathValue(runtime.readRoot(), nextPath);
-
-      if (typeof nextValue === 'function') {
-        const owner = readPathValue(runtime.readRoot(), path);
-        return (nextValue as Function).bind(owner);
-      }
-
-      if (nextValue !== null && typeof nextValue === 'object') {
-        // 读到对象本身不订阅该路径的版本号：只有真正读取叶子值时才算依赖。
-        // 否则读 `profile.city` 会顺带订阅 `profile`，写 `profile.zip` 就会误唤醒。
-        return createPathView(runtime, nextPath);
-      }
-
-      runtime.trackPath(nextPath);
-      return runtime.transformLeaf
-        ? runtime.transformLeaf(nextValue)
-        : nextValue;
-    },
-    set(_target, property) {
-      throw new TypeError(runtime.describeReadonly(path, property));
-    },
-    deleteProperty(_target, property) {
-      throw new TypeError(runtime.describeReadonly(path, property));
-    },
-    defineProperty(_target, property) {
-      throw new TypeError(runtime.describeReadonly(path, property));
-    },
-    has(_target, property) {
-      runtime.trackPath(path);
-      const raw = readPathValue(runtime.readRoot(), path);
-      return raw !== null && typeof raw === 'object'
-        ? property in (raw as object)
-        : false;
-    },
-    ownKeys() {
-      runtime.trackPath(path);
-      const raw = readPathValue(runtime.readRoot(), path);
-      return raw !== null && typeof raw === 'object'
-        ? Reflect.ownKeys(raw as object)
-        : [];
-    },
-    getOwnPropertyDescriptor(_target, property) {
-      if (typeof property === 'symbol') {
-        return undefined;
-      }
-
-      const raw = readPathValue(runtime.readRoot(), path);
-
-      if (Array.isArray(raw) && property === 'length') {
-        return {
-          configurable: false,
-          enumerable: false,
-          value: raw.length,
-          writable: true,
-        };
-      }
-
-      if (
-        raw === null ||
-        typeof raw !== 'object' ||
-        !(property in (raw as object))
-      ) {
-        return undefined;
-      }
-
-      runtime.trackPath([...path, property as string]);
-
-      return {
-        configurable: true,
-        enumerable: true,
-        writable: Array.isArray(raw),
-        value: (raw as Record<PropertyKey, unknown>)[property],
-      };
-    },
-    getPrototypeOf() {
-      return Array.isArray(readPathValue(runtime.readRoot(), path))
-        ? Array.prototype
-        : Object.prototype;
-    },
-  });
-
-  runtime.cache.set(key, view);
-  return view;
-};
 
 /**
  * 可写代理视图（Vue 风格）：读取按路径订阅版本号，直接赋值即沿路径提交不可变更新。

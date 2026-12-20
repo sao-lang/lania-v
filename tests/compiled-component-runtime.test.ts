@@ -166,7 +166,7 @@ export default defineComponent(function CardComposable() {
     element.remove();
   });
 
-  it('updates compiled atom paths through atom.set', async () => {
+  it('updates compiled atom paths through bare writes', async () => {
     const ReactiveView = loadComponent(`
 import { reactive } from '@lania-v/runtime/internal';
 import { defineComponent } from '@lania-v/runtime';
@@ -179,13 +179,13 @@ export default defineComponent(function ReactiveView() {
     <div>
       <button
         onClick={() => {
-          store.set('user.name', 'Grace');
-          store.set('list.0.title', 'b');
+          store.user.name = 'Grace';
+          store.list[0].title = 'b';
         }}
       >
         update
       </button>
-      <output>{store.value.user.name}|{store.value.list[0].title}</output>
+      <output>{store.user.name}|{store.list[0].title}</output>
     </div>
   );
 });

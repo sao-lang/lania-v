@@ -536,13 +536,13 @@ function FcShowcase() {
     nested: { counter: 0 },
     list: [{ id: 'a' }, { id: 'b' }] as ReactiveListItem[],
   });
-  const reactiveUserName = computed(() => atom.value.user.name);
-  const reactiveUserClicks = computed(() => atom.value.user.clicks);
-  const reactiveNestedCounter = computed(() => atom.value.nested.counter);
+  const reactiveUserName = computed(() => atom.user.name);
+  const reactiveUserClicks = computed(() => atom.user.clicks);
+  const reactiveNestedCounter = computed(() => atom.nested.counter);
   const reactiveListIds = computed(() =>
     Array.from(
-      { length: atom.value.list.length },
-      (_value, index) => atom.value.list[index]?.id ?? `item-${index + 1}`
+      { length: atom.list.length },
+      (_value, index) => atom.list[index]?.id ?? `item-${index + 1}`
     )
   );
 
@@ -1027,44 +1027,37 @@ function FcShowcase() {
         <When value={tab.value === 'reactive'}>
           <div className="item">
             <p className="summary">reactive 原子读写链路</p>
-            <p>atom.value.user.name: {reactiveUserName.value}</p>
-            <p>atom.value.user.clicks: {reactiveUserClicks.value}</p>
-            <p>atom.value.nested.counter: {reactiveNestedCounter.value}</p>
+            <p>atom.user.name: {reactiveUserName.value}</p>
+            <p>atom.user.clicks: {reactiveUserClicks.value}</p>
+            <p>atom.nested.counter: {reactiveNestedCounter.value}</p>
             <div className="row">
-              <button
-                className="btn"
-                onClick={() => atom.set('user', 'clicks', (v: number) => v + 1)}
-              >
+              <button className="btn" onClick={() => (atom.user.clicks += 1)}>
                 click +1
               </button>
               <button
                 className="btn"
-                onClick={() =>
-                  atom.set('nested', 'counter', (v: number) => v + 1)
-                }
+                onClick={() => (atom.nested.counter += 1)}
               >
                 nested +1
               </button>
               <button
                 className="btn"
-                onClick={() => atom.set('user', 'name', (v: string) => `${v}!`)}
+                onClick={() => (atom.user.name = `${atom.user.name}!`)}
               >
                 name +!
               </button>
               <button
                 className="btn"
                 onClick={() =>
-                  atom.set('list', (prev: ReactiveListItem[]) =>
-                    prev.concat({ id: `item-${prev.length + 1}` })
-                  )
+                  (atom.list = atom.list.concat({
+                    id: `item-${atom.list.length + 1}`,
+                  }))
                 }
               >
                 append item
               </button>
             </div>
-            <p>
-              atom.value.list ids: {reactiveListIds.value.join(', ') || '-'}
-            </p>
+            <p>atom.list ids: {reactiveListIds.value.join(', ') || '-'}</p>
           </div>
         </When>
 
