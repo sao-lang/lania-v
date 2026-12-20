@@ -74,7 +74,7 @@ type WritableSignalLike<T = unknown> =
 
 /**
  * 统一可读写数据源：既接受可调用句柄 `() => T`，也接受
- * `createSignal()` 返回的 `{ value, set }` 对象。
+ * `signal()` 返回的 `{ value }` 对象。
  */
 const readWritableSource = (
   value: unknown

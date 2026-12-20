@@ -7,7 +7,11 @@
  * - 适用于 Custom Element 与函数组件混用的场景（只要能 dispatchEvent）。
  */
 
-import { createSignal, readonly, type ReadonlySignal } from '../reactivity';
+import {
+  signal as signalFactory,
+  readonly,
+  type ReadonlySignal,
+} from '../reactivity';
 import { isSignal } from '../reactivity/internal';
 
 export interface Context<T> {
@@ -38,9 +42,9 @@ const toReadonlySignal = <T>(
   if (typeof value === 'function') {
     // 兼容旧 API：`() => T` 会被当作“初始化时求值一次”的常量源，
     // 若需要真正响应式联动，应显式传入 signal / memo。
-    return readonly(createSignal((value as () => T)()));
+    return readonly(signalFactory((value as () => T)()));
   }
-  return readonly(createSignal(value));
+  return readonly(signalFactory(value));
 };
 
 export const createContext = <T>(
@@ -49,7 +53,7 @@ export const createContext = <T>(
 ): Context<T> => {
   return {
     id: Symbol(description ?? 'lania-context'),
-    defaultValue: readonly(createSignal(defaultValue)),
+    defaultValue: readonly(signalFactory(defaultValue)),
     description,
   };
 };

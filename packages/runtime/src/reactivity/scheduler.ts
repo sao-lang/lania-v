@@ -88,7 +88,7 @@ export class Scheduler {
     this.ensureScheduled();
   }
 
-  scheduleEffect(job: Job, _priority: SchedulerPriority = LOW): void {
+  scheduleEffect(job: Job): void {
     const sizeBefore = this.effectQueue.size;
     this.effectQueue.add(job);
 

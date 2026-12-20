@@ -4,7 +4,7 @@
  * - `signal.value` 可读可写；读取建立依赖，写入只通知，具体执行交给 Scheduler；
  * - `signal.peek()` 不建立依赖；
  * - 订阅集合与调试编号放在 Symbol 内部槽，不进入公共类型；
- * - 对象值不再返回 Proxy 路径视图；路径级订阅由 createReactive 提供。
+ * - 对象值不再返回 Proxy 路径视图；路径级订阅由 `reactive()` 提供。
  */
 import {
   defaultScheduler,
@@ -26,11 +26,6 @@ export type Signal<T> = {
 };
 
 export type ReadonlySignal<T> = {
-  readonly value: T;
-  peek: () => T;
-};
-
-export type ComputedAccessor<T> = {
   readonly value: T;
   peek: () => T;
 };
@@ -67,22 +62,22 @@ export const isSignal = <T>(value: unknown): value is Signal<T> =>
 
 export const getSignalUpdaters = (value: unknown): Set<Job> => {
   if (!isSignalObject(value)) {
-    throw new TypeError('Expected a signal created by createSignal().');
+    throw new TypeError('Expected a signal created by signal().');
   }
   return value[SIGNAL_UPDATERS];
 };
 
 export const getSignalDebugId = (value: unknown): number => {
   if (!isSignalObject(value)) {
-    throw new TypeError('Expected a signal created by createSignal().');
+    throw new TypeError('Expected a signal created by signal().');
   }
   return value[SIGNAL_DEBUG_ID];
 };
 
-/** 内部写入通道：供 createMemo 等模块提交值。 */
+/** 内部写入通道：供 computed 等模块提交值。 */
 export const writeSignal = <T>(signal: Signal<T>, next: T): T => {
   if (!isSignalObject(signal)) {
-    throw new TypeError('Expected a signal created by createSignal().');
+    throw new TypeError('Expected a signal created by signal().');
   }
   return (signal as SignalInternal<T>)[SIGNAL_COMMIT](next);
 };
@@ -255,7 +250,7 @@ export const untrack = <T>(run: () => T): T => {
 
 let nextSignalDebugId = 1;
 
-export const createSignal = <T>(
+export const signal = <T>(
   initialValue: T,
   scheduler: Scheduler = defaultScheduler
 ): Signal<T> => {
@@ -304,6 +299,21 @@ export const createSignal = <T>(
   return handle as Signal<T>;
 };
 
+/** 纯类型层：运行时返回入参本身，仅把类型收窄为只读。 */
+export const readonly = <T>(signal: SignalSource<T>): ReadonlySignal<T> =>
+  signal as ReadonlySignal<T>;
+
+/** 模板类 computed 的同步只读访问器（不缓存、不调度，依赖由编译产物静态注入）。 */
+export interface ComputedAccessor<T> {
+  readonly value: T;
+  peek(): T;
+}
+
+/**
+ * 同步只读访问器：每次读取重新求值。
+ *
+ * 仅作为编译产物的内部形态（computed 字段）使用，不对外导出为公共 API。
+ */
 export const createComputedAccessor = <T>(
   compute: () => T
 ): ComputedAccessor<T> => {
@@ -315,35 +325,76 @@ export const createComputedAccessor = <T>(
   };
 };
 
-/** 纯类型层：运行时返回入参本身，仅把类型收窄为只读。 */
-export const readonly = <T>(signal: SignalSource<T>): ReadonlySignal<T> =>
-  signal as ReadonlySignal<T>;
-
-export const createMemo = <T>(
+export const computed = <T>(
   compute: () => T,
   scheduler: Scheduler = defaultScheduler
 ): ReadonlySignal<T> => {
-  const state = createSignal<T>(untrack(compute), scheduler);
+  const state = signal<T>(undefined as T, scheduler);
   let deps = new Set<Signal<any>>();
+  let initialized = false;
+  let dirty = true;
 
-  const recompute = () => {
-    detachJobFromSignals(deps, recompute);
-    const tracked = trackSignals(compute);
-    deps = tracked.deps;
-    attachJobToSignals(deps, recompute);
-    writeSignal(state, tracked.value);
+  /**
+   * 依赖变更回调：只标记本节点脏，重算推迟到读取时（懒求值）。
+   *
+   * 下游的 updater/effect 通过读取 handle.value 重新求值，由 evaluate 的
+   * 等值判断决定是否 writeSignal（即是否继续向下传播）。
+   */
+  const markDirty = () => {
+    if (dirty) {
+      return;
+    }
+    dirty = true;
+    for (const updater of getSignalUpdaters(state)) {
+      scheduler.scheduleSignal(updater, getSignalPriority());
+    }
   };
 
-  recompute();
+  const evaluate = (): T => {
+    detachJobFromSignals(deps, markDirty);
+    const tracked = trackSignals(compute);
+    deps = tracked.deps;
+    attachJobToSignals(deps, markDirty);
+
+    if (!initialized) {
+      initialized = true;
+      writeSignal(state, tracked.value);
+    } else if (!Object.is(state.peek(), tracked.value)) {
+      writeSignal(state, tracked.value);
+    }
+
+    dirty = false;
+    return state.peek();
+  };
+
+  const recomputeIfDirty = (): T => {
+    // 首次读取才求值（懒）；之后依赖未变时命中缓存。
+    if (!initialized || dirty) {
+      return evaluate();
+    }
+    return state.peek();
+  };
+
+  const handle = {
+    get value(): T {
+      // 读取 computed 时，让当前追踪上下文订阅 state（依赖 signal），
+      // 这样 markDirty 通知 state 的 updater 时能唤醒下游 effect/updater。
+      const value = recomputeIfDirty();
+      collectActiveSignal(state);
+      return value;
+    },
+    peek: (): T => recomputeIfDirty(),
+  } as ReadonlySignal<T>;
+
   onOwnerCleanup(() => {
-    detachJobFromSignals(deps, recompute);
+    detachJobFromSignals(deps, markDirty);
     deps.clear();
   });
-  return readonly(state);
+  return handle;
 };
 
-export const createEffect = (
-  effect: EffectCallback,
+export const effect = (
+  callback: EffectCallback,
   scheduler: Scheduler = defaultScheduler
 ): WatchStopHandle => {
   let deps = new Set<Signal<any>>();
@@ -354,7 +405,7 @@ export const createEffect = (
     cleanup = undefined;
     detachJobFromSignals(deps, triggerEffect);
 
-    const tracked = trackSignals(effect);
+    const tracked = trackSignals(callback);
     deps = tracked.deps;
     attachJobToSignals(deps, triggerEffect);
 

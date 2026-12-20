@@ -2,7 +2,7 @@
  * `.lania.*` 文件专用的 reactivity 类型入口。
  *
  * `.lania.*` 中信号工厂可以省略 `.value` 直接读写，编译器在编译期把裸读写
- * 改写为 `.value` 访问；因此类型层面也必须让 `createSignal` / `createMemo`
+ * 改写为 `.value` 访问；因此类型层面也必须让 `signal` / `computed`
  * 返回裸值 `T`，否则 `count + 1`、`count = 1` 会被 TS 判为类型错误。
  *
  * 运行时行为与原 `@lania-v/runtime/reactivity` 完全一致：这里只通过包别名/
@@ -12,7 +12,6 @@
 export { batch, tick } from '../reactivity/scheduler';
 export { onCleanup } from '../reactivity/owner';
 export {
-  createEffect,
   isSignal,
   readonly,
   untrack,
@@ -29,8 +28,9 @@ export {
 } from '../reactivity/signal';
 
 import {
-  createSignal as createSignalValue,
-  createMemo as createMemoValue,
+  signal as signalValue,
+  computed as computedValue,
+  effect as effectInternal,
   watch as watchValue,
   type WatchCallback,
   type WatchOptions,
@@ -44,11 +44,13 @@ import {
  */
 export type LaniaSignal<T> = T;
 
-export const createSignal = <T>(initialValue: T): LaniaSignal<T> =>
-  createSignalValue(initialValue) as unknown as T;
+export const signal = <T>(initialValue: T): LaniaSignal<T> =>
+  signalValue(initialValue) as unknown as T;
 
-export const createMemo = <T>(compute: () => T): LaniaSignal<T> =>
-  createMemoValue(compute) as unknown as T;
+export const computed = <T>(compute: () => T): LaniaSignal<T> =>
+  computedValue(compute) as unknown as T;
+
+export const effect = effectInternal;
 
 /**
  * `.lania.*` 里 `watch(count, cb)` 的裸 source 会被编译器改写成 getter，

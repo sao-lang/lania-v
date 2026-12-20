@@ -65,7 +65,7 @@ export interface SetupBindingDeclaration {
    * 组件体内声明的源码顺序。
    *
    * signal 与 setup 字段在 IR 里被拆到不同数组，生成期若按数组分区输出，
-   * `const seed = read(); const count = createSignal(seed);` 就会先读 `seed` 再赋值。
+   * `const seed = read(); const count = signal(seed);` 就会先读 `seed` 再赋值。
    * 记录该序号后，代码生成可以还原真实初始化顺序。
    */
   order?: number;

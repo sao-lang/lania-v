@@ -1,14 +1,14 @@
 /**
  * 响应式核心的内部入口。
  *
- * 编译器产物、runtime 集成层与 createReactive 使用的底层能力；
+ * 编译器产物、runtime 集成层与 reactive() 使用的底层能力；
  * 不属于普通业务 API，不进入公共 reactivity 入口。
  */
 export {
   createComputedAccessor,
-  createSignal,
-  createMemo,
-  createEffect,
+  signal,
+  computed,
+  effect,
   watch,
   getSignalDebugId,
   getSignalUpdaters,
@@ -33,8 +33,11 @@ export {
   type PathViewRuntime,
 } from './path-view';
 export {
-  createReactive,
+  reactive,
   isReactive,
+  toRaw,
+  snapshot,
+  hydrate,
   type Reactive,
   type ReactivePathSegment,
   type ReactiveSetter,

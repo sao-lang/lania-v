@@ -232,7 +232,7 @@ const createBindingTransformer = (
       ) {
         return null;
       }
-      // createReactive 句柄不是 Signal：保留 `state.value` 路径视图语义。
+      // `reactive()` 句柄不是 Signal：按路径裸访问，不参与 signal 的 `.value` 改写。
       if (bindings.reactiveNames?.has(node.text)) {
         return null;
       }

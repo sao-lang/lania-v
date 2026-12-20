@@ -284,7 +284,7 @@ export const collectFunctionRefNames = (
   return names;
 };
 
-/** 收集 `createSignal` 形式的响应式声明。 */
+/** 收集 `signal` 形式的响应式声明。 */
 export const collectFunctionSignals = (
   functionDeclaration: FunctionComponentLike,
   sourceFile: ts.SourceFile
@@ -363,7 +363,7 @@ export const collectFunctionSignals = (
 };
 
 // 响应式声明采集之后，下面继续提取“需要转成派生值/副作用/生命周期”的顶层调用。
-/** 收集 `computed` / `createMemo` 形式的计算属性。 */
+/** 收集 `computed` 形式的计算属性。 */
 export const collectFunctionComputed = (
   functionDeclaration: FunctionComponentLike,
   sourceFile: ts.SourceFile

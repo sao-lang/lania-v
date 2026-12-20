@@ -17,11 +17,11 @@ describe('lania bare signal access', () => {
   it('rewrites bare reads and writes in lania.tsx', () => {
     const moduleCode = compile(`
 import { defineComponent } from '@lania-v/runtime';
-import { createSignal, createMemo, watch, readonly, isSignal } from '@lania-v/runtime/reactivity';
+import { signal, computed, watch, readonly, isSignal } from '@lania-v/runtime/reactivity';
 
 export default defineComponent(function BareHost() {
-  let count = createSignal(0);
-  const doubled = createMemo(() => count * 2);
+  let count = signal(0);
+  const doubled = computed(() => count * 2);
   const inc = () => { count = count + 1; };
   const add = () => { count += 2; };
   const ro = readonly(count);
@@ -47,10 +47,10 @@ export default defineComponent(function BareHost() {
   it('supports count() / count.value / setCount compatibility forms', () => {
     const moduleCode = compile(`
 import { defineComponent } from '@lania-v/runtime';
-import { createSignal } from '@lania-v/runtime/reactivity';
+import { signal } from '@lania-v/runtime/reactivity';
 
 export default defineComponent(function CompatHost() {
-  const count = createSignal(0);
+  const count = signal(0);
   const setCount = (value: number) => { count.value = value; };
   return <button onClick={() => setCount(count())}>{count.value}</button>;
 });
@@ -63,11 +63,11 @@ export default defineComponent(function CompatHost() {
   it('wraps array watch sources into getters', () => {
     const moduleCode = compile(`
 import { defineComponent } from '@lania-v/runtime';
-import { createSignal, watch } from '@lania-v/runtime/reactivity';
+import { signal, watch } from '@lania-v/runtime/reactivity';
 
 export default defineComponent(function ArrayWatchHost() {
-  const count = createSignal(0);
-  const other = createSignal(1);
+  const count = signal(0);
+  const other = signal(1);
   watch([count, other], (values: number[]) => console.log(values));
   return <span>{count}</span>;
 });
@@ -78,13 +78,13 @@ export default defineComponent(function ArrayWatchHost() {
     );
   });
 
-  it('keeps createReactive path state on .value semantics', () => {
+  it('keeps reactive path state on .value semantics', () => {
     const moduleCode = compile(`
 import { defineComponent } from '@lania-v/runtime';
-import { createReactive } from '@lania-v/runtime/internal';
+import { reactive } from '@lania-v/runtime/internal';
 
 export default defineComponent(function ReactiveHost() {
-  const user = createReactive({ name: 'Ada' });
+  const user = reactive({ name: 'Ada' });
   return <span>{user.value.name}</span>;
 });
 `);
@@ -96,9 +96,9 @@ export default defineComponent(function ReactiveHost() {
   it('rewrites bare signal reads/writes in lania.ts modules', () => {
     const output = rewriteModuleSignals(
       `
-import { createSignal, createMemo, watch } from '@lania-v/runtime/reactivity';
-const count = createSignal(0);
-const doubled = createMemo(() => count * 2);
+import { signal, computed, watch } from '@lania-v/runtime/reactivity';
+const count = signal(0);
+const doubled = computed(() => count * 2);
 export const inc = () => { count += 1; };
 export const read = () => count;
 export const readValue = () => count.value;
@@ -118,8 +118,8 @@ watch(count, (c: number) => console.log(c));
   it('does not touch shadowed locals in lania.ts modules', () => {
     const output = rewriteModuleSignals(
       `
-import { createSignal } from '@lania-v/runtime/reactivity';
-const count = createSignal(0);
+import { signal } from '@lania-v/runtime/reactivity';
+const count = signal(0);
 export const local = (count: number) => count + 1;
 export const read = () => count;
 `.trim()

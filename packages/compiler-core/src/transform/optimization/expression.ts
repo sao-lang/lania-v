@@ -287,7 +287,7 @@ export const tryExtractStaticSignalValue = (
   }
 
   try {
-    // 这里不是直接求值整个 initializer，而是专门识别 `createSignal(<const>)` 模式。
+    // 这里不是直接求值整个 initializer，而是专门识别 `signal(<const>)` 模式。
     const sourceFile = parseTypeScriptSource(
       '__lania_static_signal__.ts',
       `const __lania_signal__ = ${initializer};`
@@ -309,10 +309,10 @@ export const tryExtractStaticSignalValue = (
       !nextInitializer ||
       !ts.isCallExpression(nextInitializer) ||
       !ts.isIdentifier(nextInitializer.expression) ||
-      nextInitializer.expression.text !== 'createSignal' ||
+      nextInitializer.expression.text !== 'signal' ||
       nextInitializer.arguments.length !== 1
     ) {
-      // 这里只识别最标准的 `createSignal(initial)` 形态，避免误折叠其他工厂函数。
+      // 这里只识别最标准的 `signal(initial)` 形态，避免误折叠其他工厂函数。
       return null;
     }
 

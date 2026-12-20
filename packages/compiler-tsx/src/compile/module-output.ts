@@ -128,11 +128,12 @@ const TSX_RUNTIME_BINDINGS = [
 ] as const;
 
 // 响应式 API 位于 `@lania-v/runtime/reactivity` 二级入口，生成代码按需从该路径解构。
+// 生成产物统一使用新名（signal / computed / effect）；旧名仅作为源码兼容别名存在。
 const TSX_REACTIVITY_RUNTIME_BINDINGS = [
-  'createSignal',
-  'createMemo',
+  'signal',
+  'computed',
   'createComputedAccessor',
-  'createEffect',
+  'effect',
   'batch',
   'watch',
   'readonly',
@@ -265,7 +266,7 @@ const collectUserRuntimeBindings = (
         return;
       }
       const name = element.name.text;
-      // 别名导入（`import { createReactive as cr }`）要把别名拼进解构绑定，
+      // 别名导入（`import { reactive as rr }`）要把别名拼进解构绑定，
       // 否则注入的会是 `{ cr } = __laniaInternal`，运行时取不到导出。
       const localName = element.propertyName
         ? `${element.propertyName.text}: ${name}`

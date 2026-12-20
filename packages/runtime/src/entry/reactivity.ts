@@ -6,14 +6,13 @@
 export { batch, tick } from '../reactivity/scheduler';
 export { onCleanup } from '../reactivity/owner';
 export {
-  createEffect,
-  createMemo,
-  createSignal,
+  effect,
+  computed,
+  signal,
   isSignal,
   readonly,
   untrack,
   watch,
-  type ComputedAccessor,
   type EffectCallback,
   type EffectCleanup,
   type ReadonlySignal,

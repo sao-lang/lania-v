@@ -78,12 +78,13 @@ const createComponentDeclaration = (
   );
   const rawSignals = collectFunctionSignals(functionDeclaration, sourceFile);
   const rawComputed = collectFunctionComputed(functionDeclaration, sourceFile);
-  // `createReactive` 句柄按 `state.value` 读路径视图，但不走 signal 裸读写改写。
+  // 对象状态句柄（`reactive()`）：按路径访问，需要与 signal 裸读写区分开。
   const reactiveNames = new Set(
     rawSignals
       .filter(
         (signal) =>
-          signal.initializer && /\bcreateReactive\s*\(/.test(signal.initializer)
+          signal.initializer &&
+          /\breactive\s*\(|\bcreateReactive\s*\(/.test(signal.initializer)
       )
       .map((signal) => signal.name)
   );
@@ -154,7 +155,7 @@ const createComponentDeclaration = (
             : null;
 
         if (
-          calleeName !== 'createSignal' ||
+          calleeName !== 'signal' ||
           !ts.isArrayBindingPattern(declaration.name)
         ) {
           return;
@@ -170,7 +171,7 @@ const createComponentDeclaration = (
           ts.isIdentifier(firstElement.name) &&
           ts.isIdentifier(secondElement.name)
         ) {
-          // `const [count, setCount] = createSignal()` 需要把 setter 反查回 signal 名。
+          // `const [count, setCount] = signal()` 需要把 setter 反查回 signal 名。
           bindings.signalSetterToName.set(
             secondElement.name.text,
             firstElement.name.text
@@ -269,7 +270,7 @@ const createComponentDeclaration = (
 
   if (rewrittenFormValue !== null) {
     formEffects.push({
-      // `useFormValue` 复用 effect 通道：依赖收集、调度与清理都与 createEffect 一致。
+      // `useFormValue` 复用 effect 通道：依赖收集、调度与清理都与 effect 一致。
       type: 'EffectDeclaration',
       name: '__formValue',
       body: `this._setFormValue(${rewrittenFormValue});`,

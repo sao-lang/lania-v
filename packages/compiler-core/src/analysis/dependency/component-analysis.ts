@@ -62,7 +62,7 @@ export const analyzeComponentDependencies = (
 ): DependencyAnalysisIR => {
   const isStoreLikeCall = (expression: string): boolean => {
     try {
-      // 这里显式剥掉包裹括号，兼容 `(createReactive(...))` 之类的写法。
+      // 这里显式剥掉包裹括号，兼容 `(reactive(...))` 之类的写法。
       let parsed = parseExpressionNode(expression);
       while (ts.isParenthesizedExpression(parsed)) {
         parsed = parsed.expression;
@@ -71,11 +71,11 @@ export const analyzeComponentDependencies = (
         return false;
       }
       const callee = parsed.expression;
-      // `createReactive()` 是对象状态入口，编译器按响应式对象句柄识别。
+      // `reactive()` 是对象状态入口，编译器按响应式对象句柄识别。
       return (
-        (ts.isIdentifier(callee) && callee.text === 'createReactive') ||
+        (ts.isIdentifier(callee) && callee.text === 'reactive') ||
         (ts.isPropertyAccessExpression(callee) &&
-          callee.name.text === 'createReactive')
+          callee.name.text === 'reactive')
       );
     } catch {
       return false;
@@ -85,7 +85,7 @@ export const analyzeComponentDependencies = (
   const collectStoreBindingNames = (): Set<string> => {
     const storeNames = new Set<string>();
 
-    // createReactive 返回 signal-like 句柄：既可能落在 setupBindings.field，
+    // reactive 返回 signal-like 句柄：既可能落在 setupBindings.field，
     // 也可能被 SIGNAL_FACTORIES 收进 component.signals。两处都要识别。
     component.setupBindings.forEach((binding) => {
       if (binding.kind === 'field' && binding.initializer) {

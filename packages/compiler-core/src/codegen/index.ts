@@ -115,7 +115,7 @@ const createFieldDeclaration = (
 };
 
 // signal 与 setup field 最终都落成实例字段，初始化顺序必须还原组件体内的声明顺序：
-// `const seed = read(); const count = createSignal(seed);` 一旦按类别分区输出，
+// `const seed = read(); const count = signal(seed);` 一旦按类别分区输出，
 // 就会在 seed 赋值前读取它，直接抛 TypeError。
 const createFieldMembers = (
   component: ComponentIR,
@@ -271,7 +271,7 @@ const createPropFields = (
     const emitted = createFieldDeclaration(
       backingField,
       'private',
-      `createSignal(resolvePropInitialValue(this, ${JSON.stringify(
+      `signal(resolvePropInitialValue(this, ${JSON.stringify(
         prop.name
       )}, ${stringifyInitializer(prop.initializer)}))`,
       options

@@ -2,7 +2,7 @@
  * `.lania.ts` 模块级 signal 裸读写改写器。
  *
  * `.lania.ts` 没有 JSX、也没有组件实例，因此不做 `this.xxx` 提升，
- * 而是直接把模块作用域里 `createSignal` / `createMemo` 绑定的裸读写
+ * 而是直接把模块作用域里 `signal` / `computed` 绑定的裸读写
  * 改写为对 `.value` 的访问：
  * - 读 `count` → `count.value`
  * - 写 `count = x` → `count.value = x`
@@ -47,7 +47,7 @@ const isAssignmentOperatorToken = (kind: ts.SyntaxKind): boolean =>
     kind <= ts.SyntaxKind.LastCompoundAssignment) ||
   ASSIGNMENT_OPERATORS.has(kind);
 
-/** 收集模块顶层 `const x = createSignal(...)` / `createMemo(...)` 绑定名。 */
+/** 收集模块顶层 `const x = signal(...)` / `computed(...)` 绑定名。 */
 const collectModuleSignalNames = (
   sourceFile: ts.SourceFile
 ): { signals: Set<string>; computed: Set<string> } => {
