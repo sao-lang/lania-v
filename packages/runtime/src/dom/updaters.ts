@@ -300,7 +300,7 @@ export class EffectUpdater extends BaseUpdater<void> {
 
   protected override scheduleRun(): void {
     // effect 单独进入 effect 队列，确保其时序晚于普通 signal 提交。
-    this.scheduler.scheduleEffect(() => this.run(), this.priority);
+    this.scheduler.scheduleEffect(() => this.run());
   }
 
   override run(): void {

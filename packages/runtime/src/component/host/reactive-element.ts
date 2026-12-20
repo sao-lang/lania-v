@@ -116,8 +116,9 @@ export abstract class ReactiveElement extends ReactiveElementBase {
 
   protected renderRoot!: ShadowRoot | this;
   protected _slots: Node[] = [];
-  protected _updaters: Array<() => void> = [];
   protected _runtimeUpdaters: Updater[] = [];
+  /** 纯函数 updater（测试/直写 slot 场景）；编译器产物不走这条路径。 */
+  protected _plainUpdaters: Array<() => void> = [];
   protected _slotTable = new SlotTable();
   protected _dirty = false;
   protected _scheduler: Scheduler = defaultScheduler;
@@ -135,7 +136,6 @@ export abstract class ReactiveElement extends ReactiveElementBase {
   // 本轮更新周期内记录的属性变化（供 shouldUpdate/willUpdate/updated 使用）
   private readonly _changedProps = new Map<string, ChangedPropRecord>();
   private _updateRequested = false;
-  private _forceRuntimeUpdaterFlush = false;
   private _autoTrackDone = false;
   private readonly _requestUpdateJob = () => {
     this.requestUpdate();
@@ -332,12 +332,11 @@ export abstract class ReactiveElement extends ReactiveElementBase {
     this._unbindTrackedSignals();
     this._trackedSignals.clear();
     this._slots = [];
-    this._updaters = [];
     this._runtimeUpdaters = [];
+    this._plainUpdaters = [];
     this._slotTable = new SlotTable();
     this._changedProps.clear();
     this._autoTrackDone = false;
-    this._forceRuntimeUpdaterFlush = false;
     this._updateRequested = false;
 
     // 旧字段先留一份快照：setup 重跑会重建 signal，值需要按字段名回填。
@@ -441,11 +440,6 @@ export abstract class ReactiveElement extends ReactiveElementBase {
     if (name) {
       this._recordChangedProp(name, previous, current);
     }
-    // Signal-driven updates can miss deep structural deps (e.g. nested `Each` inside
-    // a truthy `When` child payload). Keep a forced structural pass, but `_flushUpdaters`
-    // will scope that pass to active branches instead of every updater.
-    this._forceRuntimeUpdaterFlush = true;
-
     if (this._updateRequested) {
       return;
     }
@@ -575,11 +569,12 @@ export abstract class ReactiveElement extends ReactiveElementBase {
   }
 
   /**
-   * 注册一个“纯函数” updater：每次更新时都会执行（适合将计算结果写入 slot）。
-   * 这类 updater 的执行时机由组件生命周期驱动，而不是 signal 直接触发。
+   * 注册一个“纯函数” updater：每次组件更新时执行（仅测试/直写 slot 场景保留）。
+   *
+   * 编译器产物不使用该路径（全部走 signal 驱动的 runtime updater）。
    */
   protected registerUpdater(updater: () => void): void {
-    this._updaters.push(updater);
+    this._plainUpdaters.push(updater);
   }
 
   /**
@@ -610,28 +605,16 @@ export abstract class ReactiveElement extends ReactiveElementBase {
     // Ensure enhanced components (e.g. Suspense/LazyLoad) can access the current host.
     // Dynamic slots may call function targets directly, so we establish the host context here.
     withContextHost(this, () => {
-      // 纯函数 updater 总是执行（组件级刷新点）
-      for (const updater of this._updaters) {
+      // 显式注册的纯函数 updater（测试/直写 slot 场景）随组件更新周期执行。
+      for (const updater of this._plainUpdaters) {
         updater();
       }
 
-      // 运行时 updater 在组件进入一次更新周期时至少执行一轮，
-      // 避免结构型 slot 的依赖遗漏导致“状态已变、分支未刷新”。
-      const forceStructuralPass = this._forceRuntimeUpdaterFlush;
-
+      // 更新由 signal → updater job 精确驱动；这里只补跑 dirty 的 updater，
+      // 不做组件级全量轮询（避免与 signal 驱动形成双路径）。
       for (const updater of this._runtimeUpdaters) {
         let shouldRun = updater.dirty;
         const slots = updater.slots;
-
-        // 强制轮只补跑条件槽；普通绑定槽已经在 signal 通知时精确执行过。
-        if (!shouldRun && forceStructuralPass) {
-          for (let index = 0; index < slots.length; index += 1) {
-            if (slots[index].type === 'if') {
-              shouldRun = true;
-              break;
-            }
-          }
-        }
 
         if (!shouldRun) {
           for (let index = 0; index < slots.length; index += 1) {
@@ -646,8 +629,6 @@ export abstract class ReactiveElement extends ReactiveElementBase {
           updater.run();
         }
       }
-
-      this._forceRuntimeUpdaterFlush = false;
 
       this._slotTable.clearDirty();
     });
