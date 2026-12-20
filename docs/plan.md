@@ -636,7 +636,7 @@
 
 - [x] 支持 `createContext`
 - [x] 支持 `useContext`
-- [x] 支持 `createRef`
+- [x] 支持 `box`
 
 ### 14.5 生命周期 Hook
 
@@ -946,7 +946,7 @@
 
 - [x] `produce()`
 - [x] `createScope()` / `getOwner()` / `runWithOwner()`
-- [x] `createUniqueId()`
+- [x] `uniqueId()`
 - [x] `renderToString()` / `renderToStream()`
 - [x] `installDevtoolsOverlay()`
 - [x] 函数型 slot 的额外参数透传（scoped slot 运行时基础）

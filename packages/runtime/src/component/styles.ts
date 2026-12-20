@@ -185,7 +185,7 @@ export const applyStyleObject = (
   return { ...next };
 };
 
-export const createCSSVariables = (variables: CSSVariables): StyleObject => {
+export const toCSSVariables = (variables: CSSVariables): StyleObject => {
   return Object.fromEntries(
     Object.entries(variables).map(([key, value]) => {
       // 变量键统一映射成 CSS 变量，调用方可直接传 `primaryColor` 或 `--primary-color`。
@@ -202,11 +202,7 @@ export const applyCSSVariables = (
   variables: CSSVariables,
   previous: CSSVariables = {}
 ): CSSVariables => {
-  applyStyleObject(
-    target,
-    createCSSVariables(variables),
-    createCSSVariables(previous)
-  );
+  applyStyleObject(target, toCSSVariables(variables), toCSSVariables(previous));
 
   return { ...variables };
 };

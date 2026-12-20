@@ -399,7 +399,7 @@ class DynamicElementBindingController {
       this.currentRef = refValue;
 
       if (refValue) {
-        // 子组件调用过 `createExpose()` 时回写暴露面，否则退回元素本身。
+        // 子组件调用过 `expose()` 时回写暴露面，否则退回元素本身。
         setRef(refValue, readRefExposed(refValue) ?? this.element);
       }
     }
@@ -541,7 +541,7 @@ export class DynamicSlot implements Slot<DynamicSlotValue | null | undefined> {
           : { ...props, children: scopedSlotChild };
       const resolvedChildBindings =
         scopedSlotChild === undefined ? childBindings : [];
-      // 组件 ref 需要以 prop 形式进入子组件，`createExpose()` 才能读到并回写暴露面。
+      // 组件 ref 需要以 prop 形式进入子组件，`expose()` 才能读到并回写暴露面。
       const refDirective = readDynamicDirectives(resolvedProps).find(
         (binding) => binding.kind === 'ref'
       );

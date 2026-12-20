@@ -7,7 +7,7 @@
  */
 let uniqueIdCounter = 0;
 
-export const createUniqueId = (prefix = 'lania'): string => {
+export const uniqueId = (prefix = 'lania'): string => {
   uniqueIdCounter += 1;
   return `${prefix}-${uniqueIdCounter.toString(36)}`;
 };

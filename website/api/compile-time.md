@@ -15,7 +15,7 @@ onMount(() => {
 });
 provideContext(ThemeContext, theme);
 useFormValue(() => account());
-const inputRef = createRef<HTMLInputElement>();
+const inputRef = box<HTMLInputElement>();
 ```
 
 它们不会作为普通函数执行，而是作为“标记”被编译器识别并改写。公共运行时仍然导出同名函数，但直接调用会抛错：
@@ -265,14 +265,15 @@ useFormValidity(() =>
 
 ### 指令
 
-| 源码                              | 编译后                                          |
-| --------------------------------- | ----------------------------------------------- |
-| `model={ { target } }`            | `ModelBindingSlot`                              |
-| `html={html\`...\`}`              | HTML slot                                       |
-| `ref={ref}`                       | `RefSlot`（`createRef()` 声明时改写为字段赋值） |
-| `use={ { name: value } }`         | `UseDirectiveSlot`                              |
-| `class={...}` / `className={...}` | ClassSlot / AttrSlot                            |
-| `style={...}`                     | StyleSlot / StyleObjectSlot                     |
+| 源码                              | 编译后                                     |
+| --------------------------------- | ------------------------------------------ |
+| `model={ { target } }`            | `ModelBindingSlot`                         |
+| `model={signal}`                  | `ModelBindingSlot`（归一成 `target` 协议） |
+| `html={html\`...\`}`              | HTML slot                                  |
+| `ref={ref}`                       | `RefSlot`（`box()` 声明时改写为字段赋值）  |
+| `use={ { name: value } }`         | `UseDirectiveSlot`                         |
+| `class={...}` / `className={...}` | ClassSlot / AttrSlot                       |
+| `style={...}`                     | StyleSlot / StyleObjectSlot                |
 
 ### 生命周期
 
@@ -582,7 +583,7 @@ Vite 插件会转换成：
 - `<Then>` / `<Else>` / `<Case>` / `<Default>` 父子关系错误；
 - `html` 与 children 同时出现；
 - `model` 对象缺少 `target` / `source`，或两者同时出现；
-- `use` / `model` / 对象事件不是静态对象字面量；
+- `use` / `model` 对象写法 / 对象事件不是静态对象字面量；
 - props 类型无法展开；
 - 未知 prop 或未知选项。
 

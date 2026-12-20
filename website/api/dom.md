@@ -8,7 +8,7 @@
 - 自定义指令；
 - Slot / SlotTable / Updater 等底层原语。
 
-这些 API 中有不少由编译产物直接调用。业务代码通常只需要 `html`、`createRef`、`registerDirective`，但理解底层写入语义有助于排查更新问题。
+这些 API 中有不少由编译产物直接调用。业务代码通常只需要 `html`、`box`、`registerDirective`，但理解底层写入语义有助于排查更新问题。
 
 ## Class
 
@@ -228,14 +228,14 @@ target.innerHTML = resolveHtmlBindingText(value);
 `model` 把“写入当前值”和“监听事件回写”合并成一个 Slot：
 
 ```tsx
-<input model={{ target: draft }} />
+<input model={draft} />
 ```
 
-### 两种绑定源
+### 三种绑定源
 
 ```ts
 interface ModelTargetBinding<T> {
-  target: (() => T) & { set(value: T): unknown };
+  target: ((() => T) & { set(value: T): unknown }) | { value: T };
   prop?: 'value' | 'checked' | 'selected';
   modifiers?: { trim?: boolean; number?: boolean; lazy?: boolean };
 }
@@ -252,9 +252,20 @@ interface ModelSourceBinding<T> {
 type ModelBinding<T> = ModelTargetBinding<T> | ModelSourceBinding<T>;
 ```
 
+#### 裸写法
+
+直接传一个可写源即可，编译器会归一成 `target` 协议：
+
+```tsx
+<input model={draft} />
+```
+
+要求传入的是可写源：`signal()` 返回的句柄、`{ value }` 对象，或带 `.set` 的可调用句柄。
+只读的 `computed()` 不能作为 `model` 的绑定目标。
+
 #### `target`
 
-直接绑定 Signal：
+显式写出绑定对象，并挂上修饰符：
 
 ```tsx
 <input model={{ target: draft }} />
@@ -338,14 +349,14 @@ readModelModifiers(binding?): ModelModifier[]
 
 ## Ref
 
-### `createRef()`
+### `box()`
 
 ```ts
-createRef<T>(): T // compile-only
+box<T>(): T // compile-only
 ```
 
 ```tsx
-const inputRef = createRef<HTMLInputElement>();
+const inputRef = box<HTMLInputElement>();
 
 <input ref={inputRef} />;
 
@@ -363,12 +374,12 @@ protected inputRef: HTMLInputElement | null = null;
 要点：
 
 - 这是编译期 API，只能在 `.lania.tsx` 的组件内使用；未编译直接调用会抛错；
-- 变量类型就是绑定的类型（`createRef<HTMLInputElement>()` 得到 `HTMLInputElement`）；
+- 变量类型就是绑定的类型（`box<HTMLInputElement>()` 得到 `HTMLInputElement`）；
 - 挂载前值为 `null`，`onMount()` 阶段仍然拿不到元素，需要时请用 `?.` 或在事件回调里访问；
 - 元素卸载 / 组件销毁时字段会被置回 `null`；
 - 旧写法 `inputRef.current` 在编译组件里仍会被改写成同一字段，但新代码请直接用 `inputRef`。
 
-组件上的 ref 会收到子组件 `createExpose()` 的返回值；子组件没有暴露面时退回宿主元素。
+组件上的 ref 会收到子组件 `expose()` 的返回值；子组件没有暴露面时退回宿主元素。
 
 ### 函数 ref
 
@@ -806,7 +817,8 @@ style={{ width: `${width()}px` }} // 正确
 
 检查：
 
-- `target` 是否有 `set`；
+- 绑定源是否可写：`signal()` 句柄、`{ value }` 对象或带 `.set` 的可调用句柄；
+- 只读的 `computed()` 不能作为绑定源；
 - `source` 是否同时提供 `get` / `set`；
 - 事件是否被 `stop` / `prevent` 拦截；
 - 是否使用了 `lazy`，导致等待 `change`。

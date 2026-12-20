@@ -437,9 +437,7 @@ export const getRequiredEnhancedParentComponentName = (
     : null;
 };
 
-export const createEnhancedParentRequirementErrorMessage = (
-  name: string
-): string | null => {
+export const enhancedParentRequirementError = (name: string): string | null => {
   // 错误文案保持单点生成，便于诊断逻辑与测试断言共用。
   const parentName = getRequiredEnhancedParentComponentName(name);
   return parentName
@@ -457,7 +455,7 @@ export const isEnhancedParentRequirementErrorMessage = (
 ): boolean => {
   // 通过复用统一错误文案模板，识别是否属于父子约束类诊断。
   return ENHANCED_COMPONENT_NAMES.some((name) => {
-    const expectedMessage = createEnhancedParentRequirementErrorMessage(name);
+    const expectedMessage = enhancedParentRequirementError(name);
     return expectedMessage
       ? new RegExp(`^${escapeRegExp(expectedMessage)}$`).test(message)
       : false;

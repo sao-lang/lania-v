@@ -97,11 +97,12 @@ state.list[index].name; // 动态下标 → 截断到 list
 
 ### 可静态分析的形状
 
-`model`、`use`、事件对象必须是**对象字面量**，编译器需要在编译期读出 `target` / `handler` / `modifiers` 这些键：
+`model` 的对象写法、`use`、事件对象必须是**对象字面量**，编译器需要在编译期读出 `target` / `handler` / `modifiers` 这些键：
 
 ```tsx
 <input model={{ target: draft }} />        // ✅
-<input model={binding} />                  // ❌ 不是对象字面量
+<input model={draft} />                    // ✅ 裸写法：直接绑定可写源
+<input model={binding} />                  // ❌ 对象写法要求字面量
 <button onClick={{ handler: fn, modifiers: { stop: true } }} />  // ✅
 ```
 
@@ -182,29 +183,33 @@ const content = html`<strong>${title()}</strong>`;
 ### 双向绑定：`model`
 
 ```tsx
-<input model={{ target: title }} />
+<input model={title} />
 <input model={{ target: count, modifiers: { number: true } }} />
 <input type="checkbox" model={{ target: ready, prop: 'checked' }} />
 <input model={{ source: { get: () => draft(), set: (v) => draft.set(v) } }} />
 ```
 
-| 键          | 说明                                    |
-| ----------- | --------------------------------------- |
-| `target`    | 直接绑定一个 Signal                     |
-| `source`    | 绑定自定义读写对，适合非 Signal 状态    |
-| `prop`      | `value`（默认）/ `checked` / `selected` |
-| `modifiers` | `trim` / `number` / `lazy`              |
+| 键          | 说明                                                   |
+| ----------- | ------------------------------------------------------ |
+| 裸写法      | `model={sig}`，直接绑定一个可写源，等价于 `target`     |
+| `target`    | 显式绑定一个可写源，适合搭配 `modifiers` / `prop` 使用 |
+| `source`    | 绑定自定义读写对，适合非 Signal 状态                   |
+| `prop`      | `value`（默认）/ `checked` / `selected`                |
+| `modifiers` | `trim` / `number` / `lazy`                             |
+
+裸写法要求传入可写源：`signal()` 句柄、`{ value }` 对象或带 `.set` 的可调用句柄；
+只读的 `computed()` 不能作为绑定目标。
 
 ### `ref`
 
 ```tsx
-const inputRef = createRef<HTMLInputElement>();
+const inputRef = box<HTMLInputElement>();
 
 <input ref={inputRef} />
 <input ref={(element) => console.log(element)} />
 ```
 
-组件上的 `ref` 收到的是 `createExpose()` 暴露的对象。
+组件上的 `ref` 收到的是 `expose()` 暴露的对象。
 
 ### 自定义指令
 
@@ -229,7 +234,7 @@ import Card from './Card.lania.tsx';
 | `title="hello"`   | 作为 prop 写入组件实例的 Signal                                   |
 | `count={count()}` | 动态 prop                                                         |
 | `onSelect={fn}`   | 回调 prop（不是 `emit`）                                          |
-| `ref={ref}`       | 接收 `createExpose()` 的公开面                                    |
+| `ref={ref}`       | 接收 `expose()` 的公开面                                          |
 | 子节点            | 成为宿主的 light DOM / childBindings，不自动进入 `props.children` |
 | `{...obj}`        | spread **仅支持组件标签**，原生元素上会报错                       |
 | `client:idle` 等  | Island 标记，不作为 prop 传递                                     |
@@ -283,7 +288,7 @@ import Card from './Card.lania.tsx';
 | 多个根节点                                           | 报错，需用 fragment 包裹    |
 | 原生元素上 spread                                    | 报错，spread 只允许组件标签 |
 | `html` 与子节点并存                                  | 报错                        |
-| `model` / `use` / 事件对象不是对象字面量             | 报错                        |
+| `model` 对象写法 / `use` / 事件对象不是对象字面量    | 报错                        |
 | 对象字面量里的 spread / 计算属性名                   | 不支持                      |
 | 使用 `model:` / `class:` / `use:` / `on:` 等旧式指令 | 报错                        |
 | 在未编译的普通 `.ts` 中调用 `onMount` 等             | compile-only 错误           |
@@ -300,7 +305,7 @@ import Card from './Card.lania.tsx';
 | 引用 Signal | —                 | 必须调用 `count()` 才订阅                                           |
 | 属性写法    | 标准 JSX          | 标准 JSX + `class` / `style` / `model` / `use` / `html` 对象协议    |
 | `children`  | `props.children`  | 子节点是 light DOM；需要 `props.children` 请显式传 `children={...}` |
-| `ref`       | DOM 或 forwardRef | DOM 元素，或组件的 `createExpose()` 公开面                          |
+| `ref`       | DOM 或 forwardRef | DOM 元素，或组件的 `expose()` 公开面                                |
 | 样式作用域  | 依赖 CSS 方案     | Shadow DOM + `Component.styles`                                     |
 
 ## 速查卡
@@ -341,7 +346,7 @@ use={{ watermark: { text: 'x' } }}
 <Card title="hi" onSelect={fn}>{child}</Card>
 
 // 组件暴露
-createExpose(props, { focus: () => inputRef?.focus() });
+expose(props, { focus: () => inputRef?.focus() });
 ```
 
 ## 下一步

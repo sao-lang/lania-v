@@ -204,7 +204,13 @@ const ThemeContext = createContext<'light' | 'dark'>('light');
 需要双向绑定时使用 `model`：
 
 ```tsx
-<input model={{ target: draft }} />
+<input model={draft} />
+```
+
+需要挂修饰符或指定 `prop` 时用对象写法：
+
+```tsx
+<input model={{ target: draft, modifiers: { trim: true } }} />
 ```
 
 ### 表单值参与原生提交

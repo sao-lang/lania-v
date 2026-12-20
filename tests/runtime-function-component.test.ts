@@ -22,7 +22,7 @@ import {
   bindHandlers,
   bindProps,
   bindSlots,
-  createExpose,
+  expose,
   createComponentElement,
   createRoot,
   defineComponent,
@@ -591,7 +591,7 @@ describe('function component runtime helpers', () => {
   it('writes function component expose refs and clears them on root teardown', () => {
     const panelRef = { current: null as { focus(): string } | null };
     const Panel = defineComponent((props: { ref?: typeof panelRef }) => {
-      createExpose(props, {
+      expose(props, {
         focus() {
           return 'focused';
         },

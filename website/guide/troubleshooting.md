@@ -66,12 +66,14 @@ return (<><p>a</p><p>b</p></>);
 
 ### `` `modifiers` must be an object literal ``
 
-事件、`model`、`use` 的对象必须是**字面量**，编译器要在编译期读出键名：
+事件、`model` 的对象写法、`use` 的对象必须是**字面量**，编译器要在编译期读出键名：
 
 ```tsx
 <button onClick={{ handler: save, modifiers: { stop: true } }} />  // ✅
 <button onClick={{ handler: save, modifiers: ['stop'] }} />        // ❌
 ```
+
+`model` 的裸写法（`model={draft}`）不走这条规则：它直接绑定一个可写源。
 
 ### `html` 与子节点冲突
 
@@ -167,7 +169,7 @@ state.set((prev) => ({ ...prev, list: [...prev.list, item] })); // ✅ 整体更
 <Card title={title()} />        // 动态 prop
 ```
 
-父组件用 attribute 传对象时，属性会以字符串形式到达。对象请用动态 prop（`{...}`）或 `ref` + `createExpose()`。
+父组件用 attribute 传对象时，属性会以字符串形式到达。对象请用动态 prop（`{...}`）或 `ref` + `expose()`。
 
 ### 7. 事件没触发
 

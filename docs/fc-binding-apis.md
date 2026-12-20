@@ -7,7 +7,7 @@
 - `bindProps()`
 - `bindHandlers()`
 - `bindSlots()`
-- `createExpose()`
+- `expose()`
 
 目标不是搞一套新的组件模型，而是在不改现有 `props` / `slots` / `ref` / `emit` 语义的前提下，给函数组件补一层更顺手的访问面。
 
@@ -26,7 +26,7 @@
 - `bindProps()`
 - `bindHandlers()`
 - `bindSlots()`
-- `createExpose()`
+- `expose()`
 
 现在已经有的东西：
 
@@ -42,7 +42,7 @@
 - `bindSlots()` 同时支持 runtime JSX scope 与编译后 Custom Element 两条路径：
   编译产物会改写成 `bindSlots(this.props)`，从 `children` prop 读取插槽内容
 - `bindSlots().has(name)` 只判断具名槽本身是否存在，不再被默认槽兜底成 `true`
-- `createExpose()` 已经能跟现有 `ref` 体系配合，也会在主卸载路径里自动清空
+- `expose()` 已经能跟现有 `ref` 体系配合，也会在主卸载路径里自动清空
 - scoped slot 已有运行时透传基础（函数型 slot + 额外参数），但 `.lania.tsx` 编译侧的完整 scoped slot 协议仍在收敛中
 
 ## 3. 为什么要做这个
@@ -51,7 +51,7 @@
 
 - 普通函数组件通过 `jsx()` 直接接收 `props` 对象。
 - `children` 会通过 runtime scope 注入为 `slotContent`，供 `Slot` 等能力读取。
-- `ref` / `createRef()` 已经存在，可承接 DOM、组件实例和函数 ref。
+- `ref` / `box()` 已经存在，可承接 DOM、组件实例和函数 ref。
 - `ReactiveElement` 已经有 `emit(name, detail)` 作为组件事件输出主路径。
 
 但真正在组件里写代码的时候，还是有几个很明显的不顺手：
@@ -77,7 +77,7 @@
 bindProps()
 bindHandlers()
 bindSlots(props?)
-createExpose(props, exposed)
+expose(props, exposed)
 ```
 
 推荐写法：
@@ -96,7 +96,7 @@ const Panel = defineComponent((props: PanelProps) => {
   const h = bindHandlers<PanelProps>();
   const slots = bindSlots();
 
-  createExpose(props, {
+  expose(props, {
     toggle: () => {
       h.onToggle?.();
     },
@@ -233,16 +233,16 @@ const Layout = defineComponent((props: { title: string }) => {
 });
 ```
 
-### 5.4 `createExpose()`
+### 5.4 `expose()`
 
-`createExpose()` 就是让函数组件显式声明“我要通过 ref 暴露给父组件什么东西”。
+`expose()` 就是让函数组件显式声明“我要通过 ref 暴露给父组件什么东西”。
 
 它不是要替代类组件实例 ref，而是给函数组件补一条正式的 imperative 输出路径。
 
 建议签名：
 
 ```ts
-export function createExpose<T extends object>(
+export function expose<T extends object>(
   props: {
     ref?: T | import('@lania-v/runtime').RefBinding<T> | null | undefined;
   },
@@ -267,9 +267,9 @@ type InputExpose = {
 };
 
 const Input = defineComponent((props: { ref?: InputExpose }) => {
-  const inputRef = createRef<HTMLInputElement>();
+  const inputRef = box<HTMLInputElement>();
 
-  createExpose(props, {
+  expose(props, {
     focus: () => {
       inputRef?.focus();
     },
@@ -321,9 +321,9 @@ this.emit('submit', '42');
 
 ### 6.4 与 `ref`
 
-- `createExpose()` 建立在现有 `ref` / `createRef()` 之上
+- `expose()` 建立在现有 `ref` / `box()` 之上
 - 类组件和自定义元素组件继续可以直接走实例 ref
-- 函数组件通过 `createExpose()` 收出一份更受控的公开面
+- 函数组件通过 `expose()` 收出一份更受控的公开面
 
 ## 8. 现在到底是怎么落地的
 
@@ -366,13 +366,13 @@ this.emit('submit', '42');
 - 复用现有 `Slot` 的读取和渲染规则
 - 本质上就是补了一层更顺手的读取包装
 
-### 8.4 `createExpose()`
+### 8.4 `expose()`
 
 状态：已实现
 
 现在的做法：
 
-- 复用现有 `ref` / `createRef()` / `setRef()` 基础设施
+- 复用现有 `ref` / `box()` / `setRef()` 基础设施
 - 暴露对象直接走现有 ref 通道传给父组件
 - 主卸载路径里会自动把 ref 清回 `null`
 
@@ -446,7 +446,7 @@ this.emit('submit', '42');
 - 顺手把 scoped slot 一起做掉
 - 为 slot 内容再引入第二套类型模型
 
-### 8.3 `createExpose()`
+### 8.3 `expose()`
 
 运行时流程很直接：
 
@@ -458,7 +458,7 @@ this.emit('submit', '42');
 
 - 对象 ref 就写 `current`
 - 函数 ref 就直接回调（编译组件里的 `ref={panelRef}` 会被改写成这种函数）
-- 多次渲染时以最后一次 `createExpose()` 调用结果为准
+- 多次渲染时以最后一次 `expose()` 调用结果为准
 - 子组件没有暴露面时，父组件 ref 会退回宿主元素
 
 这一期先不做：
@@ -502,17 +502,17 @@ interface SlotBindings {
 如果后面真的需要 named slot 类型增强，再单独设计静态契约。
 作用域插槽类型也等正式协议定下来再补，不急着在现在就把函数签名锁死。
 
-### 9.3 `createExpose()`
+### 9.3 `expose()`
 
-`createExpose<T>()` 的关键点就两个：
+`expose<T>()` 的关键点就两个：
 
 - `ref` 目标类型等于 `T`
-- 父组件通过 `createRef<T>()` 获得同一公开面类型
+- 父组件通过 `box<T>()` 获得同一公开面类型
 
 示例：
 
 ```ts
-const panelRef = createRef<{ open(): void; close(): void }>();
+const panelRef = box<{ open(): void; close(): void }>();
 ```
 
 ## 11. 编译器影响
@@ -522,11 +522,11 @@ const panelRef = createRef<{ open(): void; close(): void }>();
 - `bindProps()`
 - `bindHandlers()`
 - `bindSlots()`
-- `createExpose()`
+- `expose()`
 
 其中：
 
-- `bindSlots()` 与 `createExpose()` 可以优先按公共 runtime API 设计。
+- `bindSlots()` 与 `expose()` 可以优先按公共 runtime API 设计。
 - `bindProps()` 与 `bindHandlers()` 虽然面向 runtime，但需要框架内部约定一份统一的 handler 分类结果。
 
 原因也很直接：
@@ -583,7 +583,7 @@ const panelRef = createRef<{ open(): void; close(): void }>();
 - 已新增 `bindProps()`
 - 已新增 `bindHandlers()`
 - 已新增 `bindSlots()`
-- 已新增 `createExpose()`
+- 已新增 `expose()`
 - 已补最小测试与 playground 样例
 - 已补 `runtime-api.md`
 
@@ -591,7 +591,7 @@ const panelRef = createRef<{ open(): void; close(): void }>();
 
 - 看要不要给 `bindHandlers()` 补更好的类型推导
 - 看要不要给 `bindSlots()` 补 named slot 类型契约
-- 看要不要把 `createExpose()` 和函数组件 ref 的时序再收紧一点
+- 看要不要把 `expose()` 和函数组件 ref 的时序再收紧一点
 - 看要不要单独设计 scoped slot 的正式协议
 
 ## 15. 明确不做
@@ -599,7 +599,7 @@ const panelRef = createRef<{ open(): void; close(): void }>();
 - 不把 `bindHandlers()` 命名成 `bindEmits()`
 - 不把 handler 视图与 `emit()` 语义合并
 - 不要求业务手动传 handler keys
-- 不把 `createExpose()` 设计成新的组件实例系统
+- 不把 `expose()` 设计成新的组件实例系统
 - 不为这组 API 引入新的 TSX 宏入口
 
 ## 16. 一句话结论
@@ -610,7 +610,7 @@ const panelRef = createRef<{ open(): void; close(): void }>();
 bindProps();
 bindHandlers();
 bindSlots();
-createExpose(props, exposed);
+expose(props, exposed);
 ```
 
 分别解决的是：

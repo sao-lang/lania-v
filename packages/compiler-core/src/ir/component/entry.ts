@@ -4,14 +4,14 @@ import type {
   LifecycleCallbackDeclaration,
   SetupBindingDeclaration,
 } from '../../ast';
-import { createEmptyDependencyAnalysis } from '../../analysis/dependency';
+import { emptyDependencyAnalysis } from '../../analysis/dependency';
 import {
   generateRenderCode,
   type RenderCodegenResult,
 } from '../../codegen/render';
-import { createEmptySlotAllocation } from '../../plan/slots';
-import { createEmptyUpdaterGeneration } from '../../plan/updaters';
-import { createEmptyOptimizationPass } from '../../transform/optimization';
+import { emptySlotAllocation } from '../../plan/slots';
+import { emptyUpdaterGeneration } from '../../plan/updaters';
+import { emptyOptimizationPass } from '../../transform/optimization';
 import {
   collectRenderBoundaryBindings,
   collectRenderComponentBindings,
@@ -137,10 +137,10 @@ export const lowerComponentDeclarationToIR = (
       storeBindingMap: {},
     },
     // 下游阶段都会在已有 IR 基础上填充这些字段，这里先提供明确的空结构。
-    optimizationPass: createEmptyOptimizationPass(),
-    dependencyAnalysis: createEmptyDependencyAnalysis(),
-    slotAllocation: createEmptySlotAllocation(),
-    updaterGeneration: createEmptyUpdaterGeneration(),
+    optimizationPass: emptyOptimizationPass(),
+    dependencyAnalysis: emptyDependencyAnalysis(),
+    slotAllocation: emptySlotAllocation(),
+    updaterGeneration: emptyUpdaterGeneration(),
   };
 };
 

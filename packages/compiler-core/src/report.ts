@@ -22,7 +22,7 @@ export interface CompileReport {
   entries: CompileReportEntry[];
 }
 
-export const createCompileReportEntry = (
+export const compileReportEntry = (
   component: ComponentIR
 ): CompileReportEntry => {
   return {
@@ -51,7 +51,7 @@ export const createCompileReportPlugin = (
       entries.length = 0;
     },
     afterGenerateArtifact(artifact) {
-      entries.push(createCompileReportEntry(artifact.component));
+      entries.push(compileReportEntry(artifact.component));
       onReport({ entries: [...entries] });
     },
   };

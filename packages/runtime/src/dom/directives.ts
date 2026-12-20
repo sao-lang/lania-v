@@ -4,6 +4,7 @@
  * - `bind/model` 主要面向表单元素；
  * - `DirectiveSlot` 提供 mounted/updated/unmounted 生命周期封装，避免重复样板代码。
  */
+import { isSignal } from '../reactivity/internal';
 
 export type ModelModifier =
   | 'trim'
@@ -36,7 +37,7 @@ export interface ModelModifierOptions {
 export interface ModelTargetBinding<T = unknown> {
   /**
    * 可读写数据源。既接受可调用句柄 `() => T`（带 `.set`），
-   * 也接受 `signal()` 返回的 `{ value, set }` 对象。
+   * 也接受 `signal()` 返回的 `{ value, peek }` 对象与普通 `{ value }` 对象。
    */
   target: ((() => T) & { set(value: T): unknown }) | { value: T };
   prop?: 'value' | 'checked' | 'selected';
@@ -54,6 +55,66 @@ export interface ModelSourceBinding<T = unknown> {
 
 export type ModelBinding<T = unknown> =
   ModelTargetBinding<T> | ModelSourceBinding<T>;
+
+/** 可读 + 可写的数据源：`model` 双向通道的统一输入形态。 */
+export interface WritableSource {
+  get: () => unknown;
+  set: (next: unknown) => unknown;
+}
+
+/**
+ * 把任意候选值归一化成可写源。
+ *
+ * 依次识别：
+ * 1. Vue 风格可调用句柄（带 `.set`）；
+ * 2. `signal()` 返回的 signal 句柄（`{ value, peek }`）；
+ * 3. 普通 `{ value }` 对象。
+ *
+ * 只读句柄（`computed()`，有 `peek` 但没有写通道）不满足可写要求，返回 null。
+ */
+export const normalizeWritableSource = (
+  value: unknown
+): WritableSource | null => {
+  if (
+    typeof value === 'function' &&
+    typeof (value as { set?: unknown }).set === 'function'
+  ) {
+    const callable = value as (() => unknown) & {
+      set: (next: unknown) => unknown;
+    };
+
+    return { get: () => callable(), set: (next) => callable.set(next) };
+  }
+
+  if (isSignal(value)) {
+    const holder = value as { value: unknown };
+
+    return {
+      get: () => holder.value,
+      set: (next) => {
+        holder.value = next;
+      },
+    };
+  }
+
+  if (value && typeof value === 'object' && 'value' in value) {
+    const holder = value as { value: unknown; peek?: unknown };
+
+    // 只读句柄（computed）没有写通道，按不可写处理，避免写入时抛错。
+    if (typeof holder.peek === 'function') {
+      return null;
+    }
+
+    return {
+      get: () => holder.value,
+      set: (next) => {
+        holder.value = next;
+      },
+    };
+  }
+
+  return null;
+};
 
 export interface DirectiveDef<
   T = unknown,

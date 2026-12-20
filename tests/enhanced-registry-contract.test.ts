@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  createEnhancedParentRequirementErrorMessage,
+  enhancedParentRequirementError,
   doesTransitionPayloadComponentUseSsrWrapperTag,
   getEnhancedEventBackedMetadataPropNames,
   ENHANCED_COMPONENT_NAMES,
@@ -89,10 +89,10 @@ describe('enhanced registry and contract drafts', () => {
     expect(getEnhancedComponentMetadataPropNames('When')).toContain('value');
     expect(getEnhancedComponentMetadataPropNames('Switch')).toContain('value');
     expect(getEnhancedComponentMetadataPropNames('Each')).toContain('value');
-    expect(createEnhancedParentRequirementErrorMessage('Then')).toBe(
+    expect(enhancedParentRequirementError('Then')).toBe(
       '<Then> can only be used as a direct child of <When>.'
     );
-    expect(createEnhancedParentRequirementErrorMessage('Case')).toBe(
+    expect(enhancedParentRequirementError('Case')).toBe(
       '<Case> can only be used as a direct child of <Switch>.'
     );
     expect(

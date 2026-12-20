@@ -15,7 +15,6 @@
  * - keepalive 保活、动态指令定义和旧格式兼容也都在这一层被吸收。
  */
 import { type EventModifier } from '../../../component/events';
-import { isSignal } from '../../../reactivity/internal';
 import {
   applyBoundValue,
   createModelEventHandler,
@@ -24,6 +23,7 @@ import {
   type ModelBinding,
   type ModelModifier,
   normalizeModelValue,
+  normalizeWritableSource,
   parseModelDebounceModifier,
   readModelDebounceMs,
   readModelModifiers,
@@ -283,6 +283,20 @@ export class UseDirectiveSlot implements Slot<unknown>, RetainedSlotLifecycle {
   }
 }
 
+/**
+ * 无法解析为可写源时的降级取值。
+ *
+ * `{ target: x }` 里 `target` 不可写时，退化成把 `target` 的值单向写进元素，
+ * 避免把整个绑定对象写进表单控件（会显示成 `[object Object]`）。
+ */
+const resolveModelFallbackValue = (value: unknown): unknown => {
+  if (value && typeof value === 'object' && 'target' in value) {
+    return (value as { target: unknown }).target;
+  }
+
+  return value;
+};
+
 // `model` 绑定会同时维护值写入和事件回写两个子通道。
 export class ModelBindingSlot implements Slot<unknown> {
   readonly type = 'directive';
@@ -317,7 +331,7 @@ export class ModelBindingSlot implements Slot<unknown> {
       return;
     }
 
-    this.valueSlot.write(value);
+    this.valueSlot.write(resolveModelFallbackValue(value));
     this.syncEventSlot(null, null);
   }
 
@@ -361,29 +375,14 @@ export class ModelBindingSlot implements Slot<unknown> {
     debounceMs?: number;
     eventName: string;
   } | null {
-    // 兼容 signal 直接作为 model 值传入的简写形式。
-    if (typeof value === 'function' && 'set' in value) {
-      const signal = value as (() => unknown) & { set(next: unknown): unknown };
+    // 裸可写源：signal 句柄、`{ value }` 对象或 Vue 风格句柄。
+    const direct = normalizeWritableSource(value);
+    if (direct) {
       const eventName = this.resolveEventName(this.name, this.modifiers);
-      return {
-        get: signal,
-        set: signal.set,
-        prop: this.name,
-        modifiers: this.modifiers,
-        debounceMs: parseModelDebounceModifier(this.modifiers),
-        eventName,
-      };
-    }
 
-    // signal-like：值语义由 `value` 读写承接。
-    if (isSignal(value)) {
-      const holder = value as { value: unknown };
-      const eventName = this.resolveEventName(this.name, this.modifiers);
       return {
-        get: () => holder.value,
-        set: (next) => {
-          holder.value = next;
-        },
+        get: direct.get,
+        set: direct.set,
         prop: this.name,
         modifiers: this.modifiers,
         debounceMs: parseModelDebounceModifier(this.modifiers),
@@ -407,26 +406,26 @@ export class ModelBindingSlot implements Slot<unknown> {
       parseModelDebounceModifier(mergedModifiers);
     const eventName = this.resolveEventName(prop, mergedModifiers);
 
-    // signal 是 `{ get value, set value, peek }` 对象，按 value 读写。
-    if (
-      'target' in binding &&
-      binding.target !== null &&
-      typeof binding.target === 'object' &&
-      'value' in binding.target &&
-      typeof (binding.target as { peek?: unknown }).peek === 'function'
-    ) {
-      const holder = binding.target as { value: unknown };
+    if ('target' in binding && binding.target) {
+      const target = normalizeWritableSource(binding.target);
 
-      return {
-        get: () => holder.value,
-        set: (next) => {
-          holder.value = next;
-        },
-        prop,
-        modifiers: mergedModifiers,
-        debounceMs,
-        eventName,
-      };
+      if (target) {
+        return {
+          get: target.get,
+          set: target.set,
+          prop,
+          modifiers: mergedModifiers,
+          debounceMs,
+          eventName,
+        };
+      }
+
+      // `target` 不是可写源时降级成单向写入，并在 dev 下给出提示。
+      warning(
+        'model `target` must be a writable source (a signal handle or a `{ value }` object).',
+        false
+      );
+      return null;
     }
 
     if (

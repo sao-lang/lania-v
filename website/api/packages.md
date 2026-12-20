@@ -108,7 +108,7 @@ import {
   isDevEnvironment,
   warning,
   assert,
-  createUniqueId,
+  uniqueId,
 } from '@lania-v/runtime/core';
 ```
 
@@ -165,7 +165,7 @@ import {
   SlotTable,
   SimpleUpdater,
   registerDirective,
-  createRef,
+  box,
 } from '@lania-v/runtime/dom';
 ```
 

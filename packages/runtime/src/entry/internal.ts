@@ -37,6 +37,16 @@ export {
   withDomHost,
 } from '../component/host/function-component';
 
+// 函数组件绑定视图与 props 快照：编译器产物改写目标（`bindProps()` 零参调用
+// 会被重写为 `createBoundProps(this.props)`），业务代码请使用 `bindProps()` 等公共 API。
+export {
+  createBoundProps,
+  createBoundHandlers,
+  createComponentPropsSnapshot,
+} from '../component/host/function-component';
+// 渲染值节点收集：仅被增强组件内部链（KeepAlive）消费。
+export { createValueFromNodes } from '../component/renderable';
+
 // 响应式内部能力：编译器产物与 store 集成层使用，不属于用户 API。
 export {
   createComputedAccessor,

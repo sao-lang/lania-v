@@ -780,14 +780,14 @@ theme(); // 当前值
 
 ## 工具
 
-### `createUniqueId()`
+### `uniqueId()`
 
 ```ts
-createUniqueId(prefix?: string): string
+uniqueId(prefix?: string): string
 ```
 
 ```ts
-const id = createUniqueId('field'); // 'field-1'
+const id = uniqueId('field'); // 'field-1'
 ```
 
 - 单调递增；

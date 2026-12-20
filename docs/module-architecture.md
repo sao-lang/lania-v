@@ -257,7 +257,7 @@ TSX / FC -> Component IR -> renderPlan -> Updater -> Slot -> DOM
 
 - 基础 FC 组合
 - Todo 交互主流程
-- `bindProps` / `bindHandlers` / `bindSlots` / `createExpose`
+- `bindProps` / `bindHandlers` / `bindSlots` / `expose`
 - 指令绑定
 - 本地状态
 - 增强组件组合
@@ -592,7 +592,7 @@ signal.set()
 
 ```text
 父组件传 ref
-  -> 子组件 createExpose()
+  -> 子组件 expose()
   -> 暴露公开面给父组件
 ```
 

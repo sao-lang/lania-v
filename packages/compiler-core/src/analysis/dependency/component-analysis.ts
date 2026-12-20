@@ -39,7 +39,7 @@ import {
   pushRecordSetValue,
   sanitizeIdentifierToken,
 } from './utils';
-export const createEmptyDependencyAnalysis = (): DependencyAnalysisIR => {
+export const emptyDependencyAnalysis = (): DependencyAnalysisIR => {
   return {
     entries: [],
     signalToSlotMap: {},

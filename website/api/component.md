@@ -420,12 +420,12 @@ slots.renderDefault('empty', item);
 当宿主有 `shadowRoot` 时，`render()` 可能返回原生 `<slot>` 元素交给浏览器投影；否则直接展开为可渲染值。
 子节点上的 `slot="name"` 属于原生投影路径，不会被 `has(name)` 识别。
 
-### `createExpose()`
+### `expose()`
 
 ```ts
 type RefProp<T> = T | RefBinding<T> | null | undefined;
 
-createExpose<T extends object>(
+expose<T extends object>(
   props: { ref?: RefProp<T> },
   exposed: T
 ): T
@@ -436,7 +436,7 @@ type PanelExpose = {
   focusInput(): void;
 };
 
-createExpose(props, {
+expose(props, {
   focusInput: () => {
     inputRef?.focus();
   },
@@ -450,18 +450,18 @@ createExpose(props, {
 - 组件替换内容或卸载时把 ref 置空；
 - 没有 ref 时原样返回 `exposed`。
 
-编译组件里父组件写 `<Panel ref={panelRef} />` 时，`createRef()` 声明的字段
-会收到这里的 `exposed`；子组件没有调用 `createExpose()` 时退回宿主元素。
+编译组件里父组件写 `<Panel ref={panelRef} />` 时，`box()` 声明的字段
+会收到这里的 `exposed`；子组件没有调用 `expose()` 时退回宿主元素。
 
 ::: tip 用箭头函数声明暴露方法
 编译器会把组件内的本地引用改写成 `this.xxx`，普通对象方法的 `this` 不是组件实例。
-`createExpose()` 的回调请写成箭头函数属性（`focusInput: () => {}`）。
+`expose()` 的回调请写成箭头函数属性（`focusInput: () => {}`）。
 :::
 
 父组件：
 
 ```tsx
-const panelRef = createRef<PanelExpose>();
+const panelRef = box<PanelExpose>();
 
 <Panel ref={panelRef} />;
 

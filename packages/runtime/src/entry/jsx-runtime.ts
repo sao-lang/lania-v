@@ -15,7 +15,6 @@
  * - 末尾的 `jsx()` 分发负责把“原生标签 / 编译产物组件 / 普通函数组件”送进各自路径。
  */
 import { DOM_EVENT_NAMES, withEventModifiers } from '../component/events';
-import { isSignal } from '../reactivity/internal';
 import type { EventModifier } from '../component/events';
 import {
   attachFunctionComponentBindingMetadata,
@@ -51,6 +50,7 @@ import {
   createModelEventHandler,
   type DirectiveDef,
   type ModelBinding,
+  normalizeWritableSource,
 } from '../dom/directives';
 import { applyHtml, type HtmlBindingValue } from '../dom/html-value';
 import { setRef, type RefBinding } from '../dom/ref';
@@ -75,32 +75,10 @@ type WritableSignalLike<T = unknown> =
 /**
  * 统一可读写数据源：既接受可调用句柄 `() => T`，也接受
  * `signal()` 返回的 `{ value }` 对象。
+ *
+ * 与 `ModelBindingSlot` 共用同一套归一化规则，避免两条路径口径不一致。
  */
-const readWritableSource = (
-  value: unknown
-): { get: () => unknown; set: (next: unknown) => unknown } | null => {
-  if (
-    typeof value === 'function' &&
-    typeof (value as { set?: unknown }).set === 'function'
-  ) {
-    const callable = value as (() => unknown) & {
-      set: (next: unknown) => unknown;
-    };
-    return { get: () => callable(), set: (next) => callable.set(next) };
-  }
-
-  if (isSignal(value)) {
-    const holder = value as { value: unknown };
-    return {
-      get: () => holder.value,
-      set: (next) => {
-        holder.value = next;
-      },
-    };
-  }
-
-  return null;
-};
+const readWritableSource = normalizeWritableSource;
 
 // JSX 事件既支持直接传函数，也支持携带 modifiers/listener 选项的对象写法。
 type EventBindingObject<TEvent extends Event = Event> = {

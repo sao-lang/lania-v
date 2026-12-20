@@ -7,7 +7,7 @@ import {
   SimpleUpdater,
   TextSlot,
   bindSlots,
-  createUniqueId,
+  uniqueId,
   defineComponent,
   emitDevtoolsEvent,
   renderToStream,
@@ -117,9 +117,9 @@ describe('runtime primitives', () => {
     element.remove();
   });
 
-  it('createUniqueId returns stable unique ids', () => {
-    const first = createUniqueId();
-    const second = createUniqueId('field');
+  it('uniqueId returns stable unique ids', () => {
+    const first = uniqueId();
+    const second = uniqueId('field');
 
     expect(first).not.toBe(second);
     expect(second.startsWith('field-')).toBe(true);

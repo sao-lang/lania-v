@@ -271,7 +271,7 @@ optimizeComponentUpdaters()  第一次 updater 生成之后
 依赖分析的输出结构：
 
 ```ts
-42  export const createEmptyDependencyAnalysis = (): DependencyAnalysisIR => {
+42  export const emptyDependencyAnalysis = (): DependencyAnalysisIR => {
 43    return {
 44      entries: [],
 45      signalToSlotMap: {},

@@ -38,7 +38,7 @@ import {
   linkTrackedSignals,
   trackSignals,
 } from '@lania-v/runtime/advanced';
-import { createRef } from '@lania-v/runtime/dom';
+import { box } from '@lania-v/runtime/dom';
 import { reactive } from '@lania-v/runtime/internal';
 import ShowcaseCard from './ShowcaseCard.lania.tsx';
 import TodoFc from './TodoFc.lania.tsx';
@@ -422,7 +422,7 @@ function FcShowcase() {
   const watchLog = signal<string[]>([]);
   const watchMultiLog = signal<string[]>([]);
   const watchEnabled = signal(true);
-  const inputRef = createRef<HTMLInputElement>();
+  const inputRef = box<HTMLInputElement>();
   const inputText = signal('focus me');
   const batchLeft = signal(1);
   const batchRight = signal(10);

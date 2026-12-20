@@ -443,12 +443,12 @@ return <div>{slots.renderDefault('empty', item) as any}</div>;
 `<Slot>` 是运行时 JSX 路径的占位组件；`.lania.tsx` 编译组件内请使用 `bindSlots()`
 （见 [插槽 · 编译组件与运行时 JSX](/guide/slots#编译组件与运行时-jsx)）。
 
-## `createExpose()`
+## `expose()`
 
-`createExpose()` 定义组件暴露给父组件 ref 的公开面：
+`expose()` 定义组件暴露给父组件 ref 的公开面：
 
 ```tsx
-import { createExpose, createRef, defineComponent } from '@lania-v/runtime';
+import { expose, box, defineComponent } from '@lania-v/runtime';
 
 type PanelExpose = {
   focusInput(): void;
@@ -461,9 +461,9 @@ type PanelProps = {
 };
 
 export default defineComponent(function Panel(props: PanelProps) {
-  const inputRef = createRef<HTMLInputElement>();
+  const inputRef = box<HTMLInputElement>();
 
-  createExpose(props, {
+  expose(props, {
     focusInput: () => {
       inputRef?.focus();
     },
@@ -481,18 +481,18 @@ export default defineComponent(function Panel(props: PanelProps) {
 父组件：
 
 ```tsx
-const panelRef = createRef<PanelExpose>();
+const panelRef = box<PanelExpose>();
 
 <Panel ref={panelRef} />;
 
 panelRef?.focusInput();
 ```
 
-`createExpose()` 建立在现有 `ref` 通道上，不会引入新的组件实例系统。组件替换内容或卸载时会自动把 ref 置空。
+`expose()` 建立在现有 `ref` 通道上，不会引入新的组件实例系统。组件替换内容或卸载时会自动把 ref 置空。
 
 ::: tip 用箭头函数声明暴露方法
 编译器会把组件内的本地引用改写成 `this.xxx`，而普通对象方法的 `this` 不是组件实例。
-因此 `createExpose()` 的回调请写成箭头函数属性（`focusInput: () => {}`）。
+因此 `expose()` 的回调请写成箭头函数属性（`focusInput: () => {}`）。
 :::
 
 ## `bindProps()` 与 `bindHandlers()`
@@ -609,13 +609,13 @@ Counter.renderMode = 'light';
 
 ```ts
 import {
-  createCSSVariables,
+  toCSSVariables,
   applyCSSVariables,
   provideStyleVariables,
   consumeStyleVariables,
 } from '@lania-v/runtime';
 
-const theme = createCSSVariables({
+const theme = toCSSVariables({
   primaryColor: '#7c3aed',
   radius: '12px',
 });

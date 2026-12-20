@@ -25,6 +25,7 @@ import {
 
 import { printer } from './helpers';
 import type { FunctionBindingContext } from './types';
+import { isIntrinsicElementTag } from '../template';
 
 /** 判断标识符是否处在声明位置，避免把定义本身也重写掉。 */
 const isDeclarationIdentifier = (node: ts.Identifier): boolean => {
@@ -174,11 +175,111 @@ const readPropReplacement = (
   );
 };
 
+/** `model` 指令里 `target` 属性的名字，只有它承载 Signal 句柄。 */
+const MODEL_TARGET_PROPERTY = 'target';
+
+/** 绑定重写的可选模式。 */
+interface BindingRewriteOptions {
+  /**
+   * `model` 指令模式：值位置需要 Signal 句柄本身，
+   * 因此这些位置不参与裸读展开（不会变成 `this.sig.value`）。
+   */
+  modelSource?: boolean;
+}
+
+/** 判断属性名是否是 `model` 的 `target` 键。 */
+const isModelTargetPropertyName = (name: ts.PropertyName): boolean => {
+  if (ts.isIdentifier(name)) {
+    return name.text === MODEL_TARGET_PROPERTY;
+  }
+
+  if (ts.isStringLiteral(name)) {
+    return name.text === MODEL_TARGET_PROPERTY;
+  }
+
+  return false;
+};
+
+/** 从被包装的源码里取出待重写的表达式。 */
+const readWrappedExpression = (root: ts.Node): ts.Expression | null => {
+  const sourceFile = ts.isSourceFile(root) ? root : root.getSourceFile();
+  const statement = sourceFile.statements[0];
+
+  if (!statement || !ts.isVariableStatement(statement)) {
+    return null;
+  }
+
+  const declaration = statement.declarationList.declarations[0];
+
+  if (!declaration?.initializer) {
+    return null;
+  }
+
+  return ts.isParenthesizedExpression(declaration.initializer)
+    ? declaration.initializer.expression
+    : declaration.initializer;
+};
+
+/**
+ * 收集 `model` 指令里必须保持句柄形态的表达式根节点。
+ *
+ * - 对象写法 `{ target: sig }`：只有 `target` 的值是句柄位置；
+ * - 裸写法 `model={sig}`：整个表达式就是句柄位置；
+ * - `source` 内部不在此列，getter / setter 仍按普通裸读语义展开。
+ */
+const collectModelHandleRoots = (root: ts.Node): Set<ts.Node> => {
+  const roots = new Set<ts.Node>();
+  const expression = readWrappedExpression(root);
+
+  if (!expression) {
+    return roots;
+  }
+
+  if (!ts.isObjectLiteralExpression(expression)) {
+    roots.add(expression);
+    return roots;
+  }
+
+  expression.properties.forEach((property) => {
+    if (
+      ts.isPropertyAssignment(property) &&
+      isModelTargetPropertyName(property.name)
+    ) {
+      roots.add(property.initializer);
+    }
+  });
+
+  return roots;
+};
+
 // 绑定重写遵循“先判断作用域遮蔽，再按特殊语义分支重写，最后兜底改成实例字段”的顺序。
 const createBindingTransformer = (
-  bindings: FunctionBindingContext
+  bindings: FunctionBindingContext,
+  options: BindingRewriteOptions = {}
 ): ts.TransformerFactory<ts.SourceFile> => {
   return (context) => {
+    // `model` 指令里需要保持句柄形态的表达式根节点，按每次转换的 root 计算。
+    let modelHandleRoots = new Set<ts.Node>();
+
+    // 判断标识符是否落在句柄位置上（`target` 属性值 / 裸写法整体）。
+    const isModelHandlePosition = (node: ts.Node): boolean => {
+      if (modelHandleRoots.size === 0) {
+        return false;
+      }
+
+      let current: ts.Node | undefined = node;
+
+      while (current) {
+        if (modelHandleRoots.has(current)) {
+          return true;
+        }
+
+        current = current.parent;
+      }
+
+      return false;
+    };
+
     // 作用域栈用于处理嵌套函数和块中的重名变量，只改写组件顶层可见绑定。
     const scopeStack: Set<string>[] = [];
     const isShadowedByLocalScope = (name: string): boolean => {
@@ -280,6 +381,12 @@ const createBindingTransformer = (
         typeof callArgumentIndex === 'number' &&
         isSignalObjectArgumentPosition(node, call, callArgumentIndex)
       ) {
+        return null;
+      }
+
+      // `model` 的值位置要的是 Signal 句柄本身（`target` / 裸写法），
+      // 这里提前返回 null，交由兜底分支改写成 `this.xxx` 句柄访问。
+      if (options.modelSource && isModelHandlePosition(node)) {
         return null;
       }
 
@@ -697,7 +804,7 @@ const createBindingTransformer = (
         );
       }
 
-      // 整体引用 props（如 `createExpose(props, ...)`）时，
+      // 整体引用 props（如 `expose(props, ...)`）时，
       // 实例模型里没有原始形参，改用构造期由宿主注入的 `this.props` 快照。
       if (
         ts.isIdentifier(node) &&
@@ -752,14 +859,22 @@ const createBindingTransformer = (
       return ts.visitEachChild(node, visit, context);
     };
 
-    return (node) => ts.visitNode(node, visit) as ts.SourceFile;
+    return (node) => {
+      // `model` 模式先算出句柄位置，再进入访问重写。
+      modelHandleRoots = options.modelSource
+        ? collectModelHandleRoots(node)
+        : new Set<ts.Node>();
+
+      return ts.visitNode(node, visit) as ts.SourceFile;
+    };
   };
 };
 
 /** 在独立表达式包装中执行重写，并还原为表达式文本。 */
 export const rewriteExpressionWithBindings = (
   expression: string,
-  bindings: FunctionBindingContext
+  bindings: FunctionBindingContext,
+  options: BindingRewriteOptions = {}
 ): string => {
   // 先包成一个最小合法语句，再借助 TS parser/transformer 只重写表达式内部引用。
   const wrapped = parseTypeScriptSource(
@@ -783,7 +898,7 @@ export const rewriteExpressionWithBindings = (
   }
 
   const transformed = ts.transform(wrapped, [
-    createBindingTransformer(bindings),
+    createBindingTransformer(bindings, options),
   ]);
   const nextSourceFile = transformed.transformed[0];
   const nextStatement = nextSourceFile.statements[0] as ts.VariableStatement;
@@ -899,7 +1014,7 @@ export const rewriteFunctionTemplateNode = (
                 /^[A-Za-z_$][\w$]*$/.test(target) &&
                 bindings.refNames.has(target)
               ) {
-                // `createRef()` 声明的 ref：把绑定结果直接写回实例字段，业务侧无需 `.current`。
+                // `box()` 声明的 ref：把绑定结果直接写回实例字段，业务侧无需 `.current`。
                 return {
                   ...directive,
                   expression: `(refValue) => { this.${target} = refValue; }`,
@@ -911,7 +1026,13 @@ export const rewriteFunctionTemplateNode = (
               ...directive,
               expression: rewriteExpressionWithBindings(
                 directive.expression,
-                bindings
+                bindings,
+                // 原生标签的 `model` 指令要 Signal 句柄本身，不能被裸读展开成 `.value`；
+                // 组件标签上的 `model` 只是普通 prop，保持原有取值语义。
+                directive.kind === 'model' &&
+                  isIntrinsicElementTag(child.tagName)
+                  ? { modelSource: true }
+                  : {}
               ),
             };
           }),

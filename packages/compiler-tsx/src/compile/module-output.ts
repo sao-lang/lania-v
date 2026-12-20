@@ -55,13 +55,10 @@ const TSX_RUNTIME_BINDINGS = [
   'useContext',
   'withContextHost',
   'useFormValidity',
-  'createRef',
+  'box',
   'createContext',
   'provideContext',
   'getComponentCreationProps',
-  'createComponentPropsSnapshot',
-  'createBoundProps',
-  'createBoundHandlers',
   'parsePropAttributeValue',
   'reflectPropAttribute',
   'validatePropValue',
@@ -165,7 +162,12 @@ const TSX_ADVANCED_RUNTIME_BINDINGS = [
 const ADVANCED_BINDING_NAMES = new Set<string>(TSX_ADVANCED_RUNTIME_BINDINGS);
 
 // 编译器产物专用的内部能力：不走公共 API，避免把实现细节写进用户可见的导入面。
-const TSX_INTERNAL_RUNTIME_BINDINGS: readonly string[] = [];
+// 按需注入：仅当生成代码真的调用了对应能力时才产出 `@lania-v/runtime/internal` 导入。
+const TSX_INTERNAL_RUNTIME_BINDINGS: readonly string[] = [
+  'createComponentPropsSnapshot',
+  'createBoundProps',
+  'createBoundHandlers',
+];
 
 // 这一小步属于生成结果收口，不改业务语义，只修正打印器对对象字面量箭头函数的包裹形式。
 const normalizeModelObjectUpdaters = (code: string): string => {
@@ -318,9 +320,10 @@ const createLaniaTsxModuleCode = (
 ): string => {
   const exportedNames = classNames.length > 0 ? classNames : [className];
   // 仅当生成代码真的引用了内部能力时才注入对应 import，避免每个产物都多一条无用依赖。
+  // 用词边界匹配而不是 `binding(` 前缀匹配：调用可能带类型参数（`createBoundProps<T>(`）。
   const internalBindings = mergeBindingNames(
     TSX_INTERNAL_RUNTIME_BINDINGS.filter((binding) =>
-      classCode.includes(`${binding}(`)
+      new RegExp(`\\b${binding}\\b`).test(classCode)
     ),
     userInternalBindings
   );

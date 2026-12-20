@@ -170,25 +170,25 @@ const Label = defineComponent(() => {
 - `provideContext(context, value)`：编译组件内的两参语法糖，会被改写成 `provideContext(this, ...)`；未编译时直接调用会抛错。
 - 没有 provider 时，`useContext()` 返回 `context.defaultValue`；在组件外可传第二个参数显式指定宿主。
 
-### `createRef()`
+### `box()`
 
 ```ts
-const buttonRef = createRef<HTMLButtonElement>();
+const buttonRef = box<HTMLButtonElement>();
 // 挂载后直接访问，不需要 .current
 buttonRef?.focus();
 ```
 
-`createRef()` 是编译期 API：编译产物里会变成普通实例字段
+`box()` 是编译期 API：编译产物里会变成普通实例字段
 （`buttonRef: HTMLButtonElement | null = null`），`ref={buttonRef}` 会被改写成对该字段赋值。
 
-### `bindProps()` / `bindHandlers()` / `bindSlots()` / `createExpose()`
+### `bindProps()` / `bindHandlers()` / `bindSlots()` / `expose()`
 
 这 4 个 API 面向 `FC / TSX` 主路径，提供函数组件内部更清晰的访问面：
 
 - `bindProps()`：得到当前组件的普通属性视图
 - `bindHandlers()`：得到父组件传下来的回调型输入视图
 - `bindSlots(props?)`：读取默认槽和具名槽；编译后从 `props.children` 读取
-- `createExpose(props, exposed)`：显式定义函数组件暴露给父组件 ref 的公开面
+- `expose(props, exposed)`：显式定义函数组件暴露给父组件 ref 的公开面
 
 示例：
 
@@ -211,9 +211,9 @@ const Panel = defineComponent((props: PanelProps) => {
   const p = bindProps<PanelProps>();
   const h = bindHandlers<PanelProps>();
   const slots = bindSlots();
-  const inputRef = createRef<HTMLInputElement>();
+  const inputRef = box<HTMLInputElement>();
 
-  createExpose(props, {
+  expose(props, {
     focusInput: () => {
       inputRef?.focus();
     },
@@ -248,8 +248,8 @@ const Panel = defineComponent((props: PanelProps) => {
 - 编译后的组件没有 runtime slot scope，编译器会把 `bindSlots()` 改写成
   `bindSlots(this.props)`，从 `children` prop 读取插槽内容。
 - `has(name)` 只判断具名槽本身是否存在，不会被默认槽兜底。
-- `createExpose()` 建立在现有 `ref` / `createRef()` 之上，不引入新的组件实例系统。
-- `createExpose()` 暴露的是公开面，不等同于组件内部全部状态。
+- `expose()` 建立在现有 `ref` / `box()` 之上，不引入新的组件实例系统。
+- `expose()` 暴露的是公开面，不等同于组件内部全部状态。
 
 Scoped slot 运行时写法：
 
@@ -309,13 +309,16 @@ DOM 事件和组件事件统一使用 `onXxx`：
 ```tsx
 <input value={draft()} />
 <input checked={checked()} />
+<input model={draft} />
 <input model={{ target: draft, modifiers: { trim: true } }} />
 ```
 
 规则：
 
 - `value={...}` / `checked={...}` 是正式单向写入主路径。
-- 双向绑定主路径使用 `model={{ target, modifiers }}`。
+- 双向绑定主路径使用 `model={signal}`（裸写法）或 `model={{ target, modifiers }}`（对象写法）。
+- 裸写法要求传入可写源：`signal()` 句柄、`{ value }` 对象或带 `.set` 的可调用句柄；
+  只读的 `computed()` 不能作为绑定目标。
 - `bind:*`、`model:*` 不再属于 `FC` 标准 TSX 主路径。
 
 ### 5.2.1 props 解构
@@ -399,7 +402,8 @@ const { title, count } = props;
 
 - 正式主路径是 `use={{ name: value }}`。
 - 已注册指令是主路径，inline directive definition 仅保留兼容。
-- `use` / `model` / `attr` / `on` / 对象型事件绑定当前只支持对象字面量、静态 key、无 spread、无计算属性名。
+- `use` / `model` 的对象写法 / `attr` / `on` / 对象型事件绑定当前只支持对象字面量、静态 key、无 spread、无计算属性名。
+  `model` 的裸写法（`model={signal}`）不走这条规则。
 
 ### 5.3.1 `attr` 批量属性
 

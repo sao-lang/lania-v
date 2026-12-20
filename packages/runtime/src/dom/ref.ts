@@ -12,15 +12,15 @@ export type RefBinding<T> = RefObject<T> | ((value: T | null) => void);
 /**
  * 声明一个可直接读取绑定结果的模板引用。
  *
- * 编译期会把 `const input = createRef<HTMLInputElement>()` 改写成组件实例字段
+ * 编译期会把 `const input = box<HTMLInputElement>()` 改写成组件实例字段
  * `input: HTMLInputElement | null = null`，并把 `ref={input}` 改写成对该字段赋值，
  * 因此业务代码可以直接写 `input?.focus()`，不需要 `.current`。
  *
  * 这个函数本身只是编译期标记：未编译直接调用会抛错，避免得到静默失效的空引用。
  */
-export const createRef = <T>(): T => {
+export const box = <T>(): T => {
   throw new Error(
-    'createRef() is compile-time only. It must be rewritten by the Lania compiler inside a compiled component instead of running in the public runtime directly.'
+    'box() is compile-time only. It must be rewritten by the Lania compiler inside a compiled component instead of running in the public runtime directly.'
   );
 };
 
@@ -82,7 +82,7 @@ export const setRef = <T>(
   applyRefValue(ref, value);
 };
 
-// `createExpose()` 记录的暴露面：组件 ref 需要优先写入它，而不是宿主元素。
+// `expose()` 记录的暴露面：组件 ref 需要优先写入它，而不是宿主元素。
 const exposedRefValues = new WeakMap<object, unknown>();
 
 export const markRefExposed = (ref: unknown, exposed: object): void => {

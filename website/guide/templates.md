@@ -264,20 +264,30 @@ enableEventDelegation(document.querySelector('#app')!);
 <input model={{ target: draft, modifiers: { trim: true } }} />
 ```
 
+也可以直接绑定一个可写源：
+
+```tsx
+<input model={draft} />
+```
+
 支持的目标：
 
 ```tsx
-<input model={{ target: title }} />                       // value（默认）
+<input model={title} />                                 // 裸写法
+<input model={{ target: title }} />                     // value（默认）
 <input type="number" model={{ target: count, modifiers: { number: true } }} />
 <input type="checkbox" model={{ target: ready, prop: 'checked' }} />
 <select model={{ target: selected, prop: 'selected' }} />
 ```
 
+裸写法与 `target` 都要求可写源：`signal()` 句柄、`{ value }` 对象，或带 `.set` 的可调用句柄；
+只读的 `computed()` 不能作为绑定目标。
+
 完整类型：
 
 ```ts
 interface ModelTargetBinding<T> {
-  target: Signal<T>;
+  target: Signal<T> | { value: T };
   prop?: 'value' | 'checked' | 'selected';
   modifiers?: {
     trim?: boolean;
@@ -307,9 +317,9 @@ interface ModelSourceBinding<T> {
 ## `ref`
 
 ```tsx
-import { createRef } from '@lania-v/runtime';
+import { box } from '@lania-v/runtime';
 
-const inputRef = createRef<HTMLInputElement>();
+const inputRef = box<HTMLInputElement>();
 
 <input ref={inputRef} />;
 // 挂载后直接访问即可，mount 之前为 null
@@ -331,7 +341,7 @@ queueRefWrite(inputRef, element); // 合并到微任务
 setRef(inputRef, element); // 立即写入
 ```
 
-组件 ref 会拿到 `createExpose()` 暴露的对象，详见 [组件](/guide/components#createexpose)。
+组件 ref 会拿到 `expose()` 暴露的对象，详见 [组件](/guide/components#createexpose)。
 
 ## 自定义指令
 
@@ -405,7 +415,7 @@ import Card from './Card.lania.tsx';
 - `onXxx` 会作为回调 prop 传入；
 - 子节点会成为宿主的 light DOM / childBindings，不会自动写入 `props.children`；
   需要 `bindSlots()` 时请显式传 `children={...}`（见 [插槽](/guide/slots)）；
-- `ref={...}` 会收到 `createExpose()` 的返回值；
+- `ref={...}` 会收到 `expose()` 的返回值；
 - `client:idle` 等 island 标记不会作为 prop 传递。
 
 ## 编译约束

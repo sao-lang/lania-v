@@ -2,8 +2,8 @@ import {
   bindHandlers,
   bindProps,
   bindSlots,
-  createExpose,
-  createRef,
+  expose,
+  box,
   defineComponent,
 } from '@lania-v/runtime';
 import { signal } from '@lania-v/runtime/reactivity';
@@ -37,9 +37,9 @@ const BindingPanel = defineComponent(function BindingPanel(
   const p = bindProps<BindingPanelProps>();
   const h = bindHandlers<BindingPanelProps>();
   const slots = bindSlots();
-  const inputRef = createRef<HTMLInputElement>();
+  const inputRef = box<HTMLInputElement>();
   // 编译组件里本地引用会被改写成 `this.xxx`，因此这里用箭头函数保留组件 `this`。
-  createExpose(props, {
+  expose(props, {
     focusInput: () => {
       inputRef?.focus();
     },
@@ -120,7 +120,7 @@ const BindingPanel = defineComponent(function BindingPanel(
         <input
           ref={inputRef}
           className="input"
-          placeholder="focus / clear via createExpose"
+          placeholder="focus / clear via expose"
           value={p.title}
         />
         <button className="btn" onClick={() => h.onToggle?.()}>
@@ -141,9 +141,9 @@ const BindingInput = defineComponent(function BindingInput(props: {
   value: string;
   ref?: BindingInputExpose;
 }) {
-  const inputRef = createRef<HTMLInputElement>();
+  const inputRef = box<HTMLInputElement>();
 
-  createExpose(props, {
+  expose(props, {
     focus: () => {
       inputRef?.focus();
     },
@@ -168,8 +168,7 @@ const BindingInput = defineComponent(function BindingInput(props: {
     >
       <p className="summary">InputExpose minimal example</p>
       <p className="empty">
-        这个例子只聚焦 `createExpose(props, exposed)` + `createRef()`
-        的最小组合。
+        这个例子只聚焦 `expose(props, exposed)` + `box()` 的最小组合。
       </p>
       <input
         ref={inputRef}
@@ -185,8 +184,8 @@ export default defineComponent(function FcBindingApiDemo() {
   const collapsed = signal(false);
   const panelTitle = signal('FC Binding Panel');
   const footerEnabled = signal(true);
-  const panelRef = createRef<BindingPanelExpose>();
-  const inputExposeRef = createRef<BindingInputExpose>();
+  const panelRef = box<BindingPanelExpose>();
+  const inputExposeRef = box<BindingInputExpose>();
   const submitLog = signal<string[]>([]);
 
   const pushSubmitLog = (label: string) => {
@@ -226,8 +225,7 @@ export default defineComponent(function FcBindingApiDemo() {
       <header>
         <h3>FC Binding APIs Demo</h3>
         <p className="summary">
-          完整演示
-          `bindProps()`、`bindHandlers()`、`bindSlots()`、`createExpose()`
+          完整演示 `bindProps()`、`bindHandlers()`、`bindSlots()`、`expose()`
           的组合用法。
         </p>
       </header>
@@ -279,7 +277,7 @@ export default defineComponent(function FcBindingApiDemo() {
             </button>
           </div>
           <p className="empty">
-            这个 ref 公开面来自子组件内部的 `createExpose(props, exposed)`。
+            这个 ref 公开面来自子组件内部的 `expose(props, exposed)`。
           </p>
         </div>
 

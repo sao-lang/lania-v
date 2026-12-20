@@ -79,7 +79,7 @@ export class ComponentSlot<
     const props = value as Record<string, unknown>;
 
     if (!this.instance) {
-      // 组件 ref 需要以 prop 形式进入子组件，`createExpose()` 才能读到并回写暴露面。
+      // 组件 ref 需要以 prop 形式进入子组件，`expose()` 才能读到并回写暴露面。
       const initialRef = readComponentRefBinding(props);
       if (initialRef) {
         props.ref = initialRef.value;
@@ -192,7 +192,7 @@ export class ComponentSlot<
       this.currentRef = refValue;
 
       if (refValue) {
-        // 子组件调用过 `createExpose()` 时回写暴露面，否则退回宿主元素。
+        // 子组件调用过 `expose()` 时回写暴露面，否则退回宿主元素。
         const exposed = readRefExposed(refValue);
         setRef(refValue, (exposed ?? this.instance) as unknown);
       }

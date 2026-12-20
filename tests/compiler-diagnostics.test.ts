@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  createCodeFrame,
-  createSourceDiagnosticOptions,
-  createSourceRange,
+  codeFrame,
+  sourceDiagnosticOptions,
+  sourceRange,
   getOffsetFromLineColumn,
   getSourcePosition,
   SourceDiagnosticError,
@@ -24,7 +24,7 @@ describe('compiler diagnostics', () => {
       column: 1,
     });
     expect(getOffsetFromLineColumn(source, 2, 1)).toBe(offset);
-    expect(createSourceRange(source, offset, offset + 6)).toEqual({
+    expect(sourceRange(source, offset, offset + 6)).toEqual({
       start: {
         offset,
         line: 2,
@@ -36,13 +36,13 @@ describe('compiler diagnostics', () => {
         column: 7,
       },
     });
-    expect(createCodeFrame(source, offset)).toContain('2 | second line');
+    expect(codeFrame(source, offset)).toContain('2 | second line');
   });
 
   it('creates reusable source diagnostic options for specialized compile errors', () => {
     const source = ['alpha', 'beta', 'gamma'].join('\n');
     const offset = source.indexOf('beta');
-    const diagnostic = createSourceDiagnosticOptions({
+    const diagnostic = sourceDiagnosticOptions({
       fileName: '/virtual/example.tsx',
       source,
       message: 'broken expression',

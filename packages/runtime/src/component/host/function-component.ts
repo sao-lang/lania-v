@@ -573,7 +573,7 @@ export const bindSlots = (props?: { children?: unknown }): SlotBindings => {
  */
 export type RefProp<T> = T | RefBinding<T> | null | undefined;
 
-export const createExpose = <T extends object>(
+export const expose = <T extends object>(
   props: { ref?: RefProp<T> },
   exposed: T
 ): T => {

@@ -60,7 +60,7 @@
 | 事件                  | `onClick={fn}`、`onClick={ { handler, modifiers } }`                                                   | [模板与绑定](/guide/templates#事件)             |
 | 事件修饰符            | `stop` / `prevent` / `self` / `immediate` / `passive` / `left`·`middle`·`right` / `key:*` / `system:*` | [模板与绑定](/guide/templates#对象写法与修饰符) |
 | 事件委托              | `enableEventDelegation(root)`                                                                          | [模板与绑定](/guide/templates#事件委托)         |
-| 双向绑定              | `model={ { target, prop, modifiers } }`                                                                | [模板与绑定](/guide/templates#双向绑定-model)   |
+| 双向绑定              | `model={signal}`、`model={ { target, prop, modifiers } }`                                              | [模板与绑定](/guide/templates#双向绑定-model)   |
 | 元素引用              | `ref={ref}`、函数 ref                                                                                  | [模板与绑定](/guide/templates#ref)              |
 | 自定义指令            | `use={ { name: value } }` + `registerDirective()`                                                      | [模板与绑定](/guide/templates#自定义指令)       |
 | 条件与列表            | `<When>`、`<Each>`、`<Switch>`                                                                         | [条件与列表](/guide/control-flow)               |
@@ -77,7 +77,7 @@
 | 生命周期                       | `onMount()` / `onUpdated(changedProps)` / `onCleanup()`                  | [组件](/guide/components#生命周期)                  |
 | 派发事件                       | `this.emit(name, detail)`                                                | [组件](/guide/components#派发事件)                  |
 | 插槽                           | `props.children`、`bindSlots()`、具名槽、作用域槽                        | [插槽](/guide/slots)                                |
-| 对外暴露                       | `createExpose()`，父组件用 `ref` 拿到公开面                              | [组件](/guide/components#createexpose)              |
+| 对外暴露                       | `expose()`，父组件用 `ref` 拿到公开面                                    | [组件](/guide/components#createexpose)              |
 | 属性 / 回调分流                | `bindProps()` / `bindHandlers()`                                         | [组件](/guide/components#bindprops-与-bindhandlers) |
 | 样式                           | `` css`...` `` + `Component.styles`，注入 Shadow Root                    | [组件](/guide/components#样式)                      |
 | 渲染模式                       | `static renderMode = 'shadow' \| 'light'`                                | [组件](/guide/components#渲染模式)                  |

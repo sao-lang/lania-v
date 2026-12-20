@@ -38,7 +38,7 @@ export interface OptimizationPassIR {
   prunedSignals: string[];
 }
 
-export const createEmptyOptimizationPass = (): OptimizationPassIR => {
+export const emptyOptimizationPass = (): OptimizationPassIR => {
   return {
     staticDomHoisted: false,
     constantFoldedExpressions: [],

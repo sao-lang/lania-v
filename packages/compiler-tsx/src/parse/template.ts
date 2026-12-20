@@ -19,7 +19,7 @@
 import ts from 'typescript';
 
 import {
-  createEnhancedParentRequirementErrorMessage,
+  enhancedParentRequirementError,
   getEnhancedComponentRegistryEntry,
   getRequiredEnhancedParentComponentName,
 } from '@lania-v/shared';
@@ -75,7 +75,7 @@ const validateEnhancedBranchPlacement = (
   const tagName = getJsxTagNameText(node);
   const requiredParentTagName = getRequiredEnhancedParentComponentName(tagName);
   if (requiredParentTagName && parentTagName !== requiredParentTagName) {
-    throw new Error(createEnhancedParentRequirementErrorMessage(tagName)!);
+    throw new Error(enhancedParentRequirementError(tagName)!);
   }
 
   if (ts.isJsxSelfClosingElement(node)) {
@@ -181,7 +181,7 @@ const classifyDirectiveKind = (
   }
 };
 
-const isIntrinsicElementTag = (tagName: string): boolean => {
+export const isIntrinsicElementTag = (tagName: string): boolean => {
   // 增强组件虽然名字也可能看起来像标签，但它们不走原生元素那套属性/事件语义。
   if (getEnhancedComponentRegistryEntry(tagName)) {
     return false;
@@ -1228,22 +1228,25 @@ const parseJsxAttributes = (
           return;
         }
 
-        // `model` 在标准 TSX 中只有对象入口，避免与普通属性赋值语义混淆。
+        // `model` 在标准 TSX 中支持两种入口：对象协议与裸可写源。
         if (intrinsicTag && analysis.kind === 'model-directive') {
-          if (
-            !expressionNode ||
-            !ts.isObjectLiteralExpression(expressionNode)
-          ) {
-            throw createTemplateParseError(
-              tagName,
-              'model',
-              'TSX `model` must use an object literal.'
+          if (expressionNode && ts.isObjectLiteralExpression(expressionNode)) {
+            // 对象写法：`target` / `source` 协议，修饰符在编译期静态读出。
+            directiveNodes.push(
+              collectModelObjectDirective(expressionNode, sourceFile, tagName)
             );
+            return;
           }
 
-          directiveNodes.push(
-            collectModelObjectDirective(expressionNode, sourceFile, tagName)
-          );
+          // 裸写法：`model={sig}` 直接把可写源交给运行时，
+          // 运行时按 signal 句柄识别并建立双向通道。
+          directiveNodes.push({
+            type: 'DirectiveNode',
+            kind: 'model',
+            name: 'value',
+            expression: `{ target: ${expressionText} }`,
+            modifiers: [],
+          });
           return;
         }
 

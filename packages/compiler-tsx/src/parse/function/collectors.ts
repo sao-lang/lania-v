@@ -246,7 +246,7 @@ export const collectFunctionPropDestructuring = (
   return { aliases, replacements };
 };
 
-/** 收集 `createRef()` 声明的模板引用名。 */
+/** 收集 `box()` 声明的模板引用名。 */
 export const collectFunctionRefNames = (
   functionDeclaration: FunctionComponentLike,
   _sourceFile: ts.SourceFile
@@ -926,7 +926,7 @@ export const collectFunctionSetupBindings = (
         }
 
         if (calleeName && REF_FACTORIES.has(calleeName)) {
-          // `createRef()` 在编译产物里就是普通实例字段：初值为 null，由模板 ref 赋值。
+          // `box()` 在编译产物里就是普通实例字段：初值为 null，由模板 ref 赋值。
           bindings.push({
             type: 'SetupBindingDeclaration',
             name: declaration.name.text,

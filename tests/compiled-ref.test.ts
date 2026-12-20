@@ -65,14 +65,14 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
-describe('compiled createRef bindings', () => {
+describe('compiled box bindings', () => {
   it('assigns the DOM element directly to the ref field', async () => {
     const ElementRef = loadComponent(`
-import { createRef, defineComponent } from '@lania-v/runtime';
+import { box, defineComponent } from '@lania-v/runtime';
 import { signal } from '@lania-v/runtime/reactivity';
 
 export default defineComponent(function ElementRef() {
-  const inputRef = createRef<HTMLInputElement>();
+  const inputRef = box<HTMLInputElement>();
   const status = signal('unbound');
   return (
     <section>
@@ -107,11 +107,11 @@ export default defineComponent(function ElementRef() {
 
   it('keeps legacy .current reads working for compiled refs', async () => {
     const LegacyRef = loadComponent(`
-import { createRef, defineComponent } from '@lania-v/runtime';
+import { box, defineComponent } from '@lania-v/runtime';
 import { signal } from '@lania-v/runtime/reactivity';
 
 export default defineComponent(function LegacyRef() {
-  const inputRef = createRef<HTMLInputElement>();
+  const inputRef = box<HTMLInputElement>();
   const status = signal('unbound');
   return (
     <section>
@@ -136,16 +136,16 @@ export default defineComponent(function LegacyRef() {
 
   it('delivers the exposed surface for component refs', async () => {
     const Parent = loadComponent(`
-import { createRef, defineComponent, createExpose } from '@lania-v/runtime';
+import { box, defineComponent, expose } from '@lania-v/runtime';
 import { signal } from '@lania-v/runtime/reactivity';
 
 const Child = defineComponent(function Child(props: { ref?: { focus(): string } }) {
-  createExpose(props, { focus: () => 'focused' });
+  expose(props, { focus: () => 'focused' });
   return <span>child</span>;
 });
 
 export default defineComponent(function Parent() {
-  const childRef = createRef<{ focus(): string }>();
+  const childRef = box<{ focus(): string }>();
   const status = signal('unbound');
   return (
     <section>

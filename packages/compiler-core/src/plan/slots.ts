@@ -70,7 +70,7 @@ export interface SlotAllocationIR {
   totalSlots: number;
 }
 
-export const createEmptySlotAllocation = (): SlotAllocationIR => {
+export const emptySlotAllocation = (): SlotAllocationIR => {
   return {
     slots: [],
     totalSlots: 0,

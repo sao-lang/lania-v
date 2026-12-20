@@ -10,7 +10,7 @@
  * 而不是原始散乱异常。
  */
 import {
-  createSourceDiagnosticOptions,
+  sourceDiagnosticOptions,
   getOffsetFromLineColumn,
   SourceDiagnosticError,
 } from '@lania-v/compiler-core';
@@ -80,7 +80,7 @@ export const createLaniaTsxCompileError = (
 ): LaniaTsxCompileError => {
   return new LaniaTsxCompileError(
     // 统一复用共享诊断选项构造逻辑，保持所有编译入口的错误外观一致。
-    createSourceDiagnosticOptions({
+    sourceDiagnosticOptions({
       fileName,
       source,
       message,

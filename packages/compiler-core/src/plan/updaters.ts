@@ -43,7 +43,7 @@ export interface UpdaterGenerationIR {
   effectUpdaterNames: string[];
 }
 
-export const createEmptyUpdaterGeneration = (): UpdaterGenerationIR => {
+export const emptyUpdaterGeneration = (): UpdaterGenerationIR => {
   return {
     updaters: [],
     singleSlotUpdaterNames: [],

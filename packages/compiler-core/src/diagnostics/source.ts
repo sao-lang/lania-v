@@ -67,7 +67,7 @@ export const getSourcePosition = (
   };
 };
 
-export const createSourceRange = (
+export const sourceRange = (
   source: string,
   startOffset: number,
   endOffset: number
@@ -100,7 +100,7 @@ export const getOffsetFromLineColumn = (
   return Math.max(0, Math.min(offset + column - 1, source.length));
 };
 
-export const createCodeFrame = (source: string, offset: number): string => {
+export const codeFrame = (source: string, offset: number): string => {
   const position = getSourcePosition(source, offset);
   const lines = source.split('\n');
   const lineIndex = Math.max(0, position.line - 1);
@@ -125,7 +125,7 @@ export const createCodeFrame = (source: string, offset: number): string => {
     .join('\n');
 };
 
-export const createSourceDiagnosticOptions = (options: {
+export const sourceDiagnosticOptions = (options: {
   fileName: string;
   source: string;
   message: string;
@@ -140,7 +140,7 @@ export const createSourceDiagnosticOptions = (options: {
     fileName: options.fileName,
     line: position.line,
     column: position.column,
-    frame: createCodeFrame(options.source, options.offset),
+    frame: codeFrame(options.source, options.offset),
     cause: options.cause,
   };
 };

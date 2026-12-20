@@ -11,6 +11,6 @@ export {
   analyzeExpressionDependencies,
 } from './expression';
 export {
-  createEmptyDependencyAnalysis,
+  emptyDependencyAnalysis,
   analyzeComponentDependencies,
 } from './component-analysis';

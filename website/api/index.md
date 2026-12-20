@@ -79,7 +79,7 @@ onMount(() => {
 });
 provideContext(ThemeContext, theme);
 useFormValue(() => account());
-const inputRef = createRef<HTMLInputElement>();
+const inputRef = box<HTMLInputElement>();
 ```
 
 ### 3. 编辑器 / 类型 API

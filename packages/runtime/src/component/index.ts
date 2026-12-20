@@ -10,7 +10,18 @@ export * from './enhanced-marker';
 export * from './events';
 export * from './host/prop-options';
 export * from './host/reactive-element';
-export * from './renderable';
+// createValueFromNodes 仅被增强组件内部链消费，不下放公共 API（见 entry/internal.ts）。
+export type { Renderable, RenderableValue } from './renderable';
+export {
+  appendRenderable,
+  asRenderable,
+  collectRenderableNodes,
+  getRenderableElements,
+  hasRenderableContent,
+  invokeRenderable,
+  resolveRenderableIdentity,
+  toRenderableArray,
+} from './renderable';
 export * from './renderable-types';
 export * from './styles';
 export type {
@@ -31,11 +42,8 @@ export {
   bindHandlers,
   bindProps,
   bindSlots,
-  createBoundHandlers,
-  createBoundProps,
-  createExpose,
+  expose,
   createComponentElement,
-  createComponentPropsSnapshot,
   createRoot,
   defineComponent,
   getComponentCreationProps,
