@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { type ChangedProps, ReactiveElement } from '@lania-v/runtime';
-import { createSignal } from '@lania-v/runtime/reactivity';
+import { signal } from '@lania-v/runtime/reactivity';
 import { AttrSlot, ClassSlot, StyleSlot, TextSlot } from '@lania-v/runtime';
 
 const flushMicrotasks = async (times = 2): Promise<void> => {
@@ -15,8 +15,8 @@ const flushMicrotasks = async (times = 2): Promise<void> => {
 class CounterElement extends ReactiveElement {
   static observedAttributes = ['data-label'];
 
-  readonly count = createSignal(0);
-  readonly active = createSignal(false);
+  readonly count = signal(0);
+  readonly active = signal(false);
   private textSlot!: TextSlot;
   private attrSlot!: AttrSlot;
   private styleSlot!: StyleSlot;

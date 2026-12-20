@@ -88,10 +88,10 @@ function PluginHost() {
   it('separates compile and emit stages for TSX module output', () => {
     const source = `
 import helper from './helper';
-import { createSignal } from '@lania-v/runtime/reactivity';
+import { signal } from '@lania-v/runtime/reactivity';
 
 function PluginHost() {
-  const count = createSignal(1);
+  const count = signal(1);
   return <section>{helper}{count.value}</section>;
 }
 `.trim();

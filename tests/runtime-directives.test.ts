@@ -19,7 +19,7 @@ import {
   UseDirectiveSlot,
   setDevEnvironmentOverride,
 } from '@lania-v/runtime';
-import { createSignal } from '@lania-v/runtime/reactivity';
+import { signal } from '@lania-v/runtime/reactivity';
 
 describe('runtime directives', () => {
   it('warns in dev mode when a named use directive is missing', () => {
@@ -128,33 +128,33 @@ describe('runtime directives', () => {
   });
 
   it('supports model:value with trim and number modifiers', () => {
-    const signal = createSignal<number | string>('');
-    const handler = createModelEventHandler(signal, ['trim', 'number']);
+    const s = signal<number | string>('');
+    const handler = createModelEventHandler(s, ['trim', 'number']);
     const input = document.createElement('input');
 
     input.value = ' 42 ';
     handler({ target: input } as Event);
 
-    expect(signal.value).toBe(42);
+    expect(s.value).toBe(42);
   });
 
   it('supports empty, boolean and debounce model modifiers', () => {
     vi.useFakeTimers();
     try {
-      const emptyTarget = createSignal<string | undefined>('seed');
+      const emptyTarget = signal<string | undefined>('seed');
       const emptyHandler = createModelEventHandler(emptyTarget, ['empty']);
       const input = document.createElement('input');
       input.value = '   ';
       emptyHandler({ target: input } as Event);
       expect(emptyTarget.value).toBe('   ');
 
-      const trimmed = createSignal<string | undefined>('seed');
+      const trimmed = signal<string | undefined>('seed');
       createModelEventHandler(trimmed, ['trim', 'empty'])({
         target: input,
       } as Event);
       expect(trimmed.value).toBeUndefined();
 
-      const checkboxState = createSignal<boolean | string>('');
+      const checkboxState = signal<boolean | string>('');
       const checkbox = document.createElement('input');
       checkbox.type = 'checkbox';
       checkbox.checked = true;
@@ -165,7 +165,7 @@ describe('runtime directives', () => {
       )({ target: checkbox } as Event);
       expect(checkboxState.value).toBe(true);
 
-      const debounced = createSignal('');
+      const debounced = signal('');
       const debouncedHandler = createModelEventHandler(
         debounced,
         ['debounce'],
@@ -190,7 +190,7 @@ describe('runtime directives', () => {
   it('applies debounceMs from the static model modifiers', () => {
     vi.useFakeTimers();
     try {
-      const target = createSignal('');
+      const target = signal('');
       const input = document.createElement('input');
       const slot = new ModelBindingSlot(input, 'value', 0, [
         'debounce',
@@ -248,7 +248,7 @@ describe('runtime directives', () => {
   });
 
   it('keeps model:value inputs in sync when the backing signal is cleared programmatically', () => {
-    const draft = createSignal('hello');
+    const draft = signal('hello');
     const input = document.createElement('input');
     const slot = new ModelBindingSlot(input, 'value', 0, []);
 

@@ -69,11 +69,11 @@ describe('compiled createRef bindings', () => {
   it('assigns the DOM element directly to the ref field', async () => {
     const ElementRef = loadComponent(`
 import { createRef, defineComponent } from '@lania-v/runtime';
-import { createSignal } from '@lania-v/runtime/reactivity';
+import { signal } from '@lania-v/runtime/reactivity';
 
 export default defineComponent(function ElementRef() {
   const inputRef = createRef<HTMLInputElement>();
-  const status = createSignal('unbound');
+  const status = signal('unbound');
   return (
     <section>
       <input ref={inputRef} value="seed" />
@@ -108,11 +108,11 @@ export default defineComponent(function ElementRef() {
   it('keeps legacy .current reads working for compiled refs', async () => {
     const LegacyRef = loadComponent(`
 import { createRef, defineComponent } from '@lania-v/runtime';
-import { createSignal } from '@lania-v/runtime/reactivity';
+import { signal } from '@lania-v/runtime/reactivity';
 
 export default defineComponent(function LegacyRef() {
   const inputRef = createRef<HTMLInputElement>();
-  const status = createSignal('unbound');
+  const status = signal('unbound');
   return (
     <section>
       <input ref={inputRef} value="legacy" />
@@ -137,7 +137,7 @@ export default defineComponent(function LegacyRef() {
   it('delivers the exposed surface for component refs', async () => {
     const Parent = loadComponent(`
 import { createRef, defineComponent, createExpose } from '@lania-v/runtime';
-import { createSignal } from '@lania-v/runtime/reactivity';
+import { signal } from '@lania-v/runtime/reactivity';
 
 const Child = defineComponent(function Child(props: { ref?: { focus(): string } }) {
   createExpose(props, { focus: () => 'focused' });
@@ -146,7 +146,7 @@ const Child = defineComponent(function Child(props: { ref?: { focus(): string } 
 
 export default defineComponent(function Parent() {
   const childRef = createRef<{ focus(): string }>();
-  const status = createSignal('unbound');
+  const status = signal('unbound');
   return (
     <section>
       <Child ref={childRef} />

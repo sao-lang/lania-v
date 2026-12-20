@@ -30,9 +30,9 @@ import {
   useContext,
 } from '@lania-v/runtime';
 import {
-  createEffect,
-  createMemo,
-  createSignal,
+  effect,
+  computed,
+  signal,
   readonly,
   untrack,
   watch,
@@ -3559,7 +3559,7 @@ describe('function component runtime helpers', () => {
 
 describe('function reactive apis', () => {
   it('creates readonly wrappers without exposing setters', () => {
-    const count = createSignal(1);
+    const count = signal(1);
     const publicCount = readonly(count);
 
     expect(publicCount.value).toBe(1);
@@ -3567,7 +3567,7 @@ describe('function reactive apis', () => {
   });
 
   it('reports tracking state and allows untracked reads', () => {
-    const count = createSignal(2);
+    const count = signal(2);
     const tracked = trackSignals(() => {
       expect(isTracking()).toBe(true);
       return {
@@ -3584,9 +3584,9 @@ describe('function reactive apis', () => {
     expect([...tracked.deps]).toEqual([count]);
   });
 
-  it('recomputes createMemo values when dependencies change', async () => {
-    const count = createSignal(1);
-    const doubled = createMemo(() => count.value * 2);
+  it('recomputes computed values when dependencies change', async () => {
+    const count = signal(1);
+    const doubled = computed(() => count.value * 2);
 
     expect(doubled.value).toBe(2);
 
@@ -3596,11 +3596,11 @@ describe('function reactive apis', () => {
     expect(doubled.value).toBe(8);
   });
 
-  it('runs createEffect immediately and after dependency updates with cleanup', async () => {
-    const count = createSignal(0);
+  it('runs effect immediately and after dependency updates with cleanup', async () => {
+    const count = signal(0);
     const events: string[] = [];
 
-    createEffect(() => {
+    effect(() => {
       events.push(`run:${count.value}`);
       return () => {
         events.push(`cleanup:${count.peek()}`);
@@ -3614,8 +3614,8 @@ describe('function reactive apis', () => {
   });
 
   it('watches single and multiple signals without running immediately', async () => {
-    const count = createSignal(1);
-    const name = createSignal('a');
+    const count = signal(1);
+    const name = signal('a');
     const singleEvents: Array<[number, number]> = [];
     const multiEvents: Array<
       [readonly [number, string], readonly [number, string]]

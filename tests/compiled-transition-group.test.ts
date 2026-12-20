@@ -65,18 +65,18 @@ describe('compiled transition group', () => {
   it('fires enter/move/leave hooks', async () => {
     const Demo = loadComponent(`
 import { defineComponent } from '@lania-v/runtime';
-import { createSignal } from '@lania-v/runtime/reactivity';
+import { signal } from '@lania-v/runtime/reactivity';
 import { TransitionGroup, Each } from '@lania-v/runtime/advanced';
 
 type Item = { id: string; label: string };
 
 export default defineComponent(function Demo() {
-  const items = createSignal<Item[]>([
+  const items = signal<Item[]>([
     { id: 'a', label: 'A' },
     { id: 'b', label: 'B' },
     { id: 'c', label: 'C' },
   ]);
-  const log = createSignal<string[]>([]);
+  const log = signal<string[]>([]);
   const push = (line: string) => log.value = ((prev) => [line, ...prev])(log.value);
   const keyOf = ((item: Item) => item.id) as never;
 

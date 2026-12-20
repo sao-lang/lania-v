@@ -20,7 +20,7 @@ import {
   ssrRenderTeleportContainer,
   ssrRenderTeleportSlot,
 } from '@lania-v/runtime';
-import { createSignal } from '@lania-v/runtime/reactivity';
+import { signal } from '@lania-v/runtime/reactivity';
 
 const flushMicrotasks = async (times = 2): Promise<void> => {
   for (let index = 0; index < times; index += 1) {
@@ -40,7 +40,7 @@ const GeneratedRenderElement = (() => {
   }
 
   class GeneratedRenderElementImpl extends ReactiveElement {
-    readonly count = createSignal(0);
+    readonly count = signal(0);
     mountCalls = 0;
     writeCalls = 0;
     private countSlot!: TextSlot;

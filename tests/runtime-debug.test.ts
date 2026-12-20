@@ -14,7 +14,7 @@ import {
   assert,
   setDevEnvironmentOverride,
 } from '@lania-v/runtime';
-import { createSignal } from '@lania-v/runtime/reactivity';
+import { signal } from '@lania-v/runtime/reactivity';
 import { Scheduler, getSignalUpdaters } from '@lania-v/runtime/internal';
 
 const flushMicrotasks = async (times = 2): Promise<void> => {
@@ -43,7 +43,7 @@ describe('runtime debug hooks', () => {
       },
     });
     const scheduler = new Scheduler();
-    const count = createSignal(0, scheduler);
+    const count = signal(0, scheduler);
     getSignalUpdaters(count).add(() => undefined);
 
     count.value = 1;
@@ -57,7 +57,7 @@ describe('runtime debug hooks', () => {
     expect(schedulerEvents).toContain('flush-end');
   });
 
-  it('emits value-free signal, updater, and slot events with correlatable ids', async () => {
+  it('emits value-free s, updater, and slot events with correlatable ids', async () => {
     setDevEnvironmentOverride(true);
     const events: Array<{ type: string; payload?: unknown }> = [];
     registerRuntimeDebugHooks({
@@ -72,12 +72,12 @@ describe('runtime debug hooks', () => {
       },
     });
 
-    const signal = createSignal('secret-value');
+    const s = signal('secret-value');
     const slot = new TextSlot(document.createTextNode(''), 4);
-    const updater = new SimpleUpdater(() => signal.value, slot);
-    updater.deps.add(signal);
+    const updater = new SimpleUpdater(() => s.value, slot);
+    updater.deps.add(s);
     updater.attach();
-    signal.value = 'changed-secret';
+    s.value = 'changed-secret';
     await flushMicrotasks();
 
     const signalEvent = events.find((event) => event.type === 'signal-set');

@@ -16,7 +16,7 @@ import {
   setRef,
   type RefObject,
 } from '@lania-v/runtime';
-import { createSignal, type Signal } from '@lania-v/runtime/reactivity';
+import { signal, type Signal } from '@lania-v/runtime/reactivity';
 
 const flushMicrotasks = async (times = 2): Promise<void> => {
   for (let index = 0; index < times; index += 1) {
@@ -33,8 +33,8 @@ const CommunicationChildElement = (() => {
 
   class CommunicationChildElementImpl extends ReactiveElement {
     static observedAttributes = ['label', 'count'];
-    private readonly _label = createSignal('');
-    private readonly _count = createSignal(0);
+    private readonly _label = signal('');
+    private readonly _count = signal(0);
 
     get label(): Signal<string> {
       return this._label;
@@ -113,8 +113,8 @@ describe('communication runtime', () => {
     expect(slot.instance?.label.value).toBe('static-label');
     expect(slot.instance?.count.value).toBe(1);
 
-    const labelSignal = createSignal('dynamic-a');
-    const countSignal = createSignal(2);
+    const labelSignal = signal('dynamic-a');
+    const countSignal = signal(2);
     const updater = new SimpleUpdater(
       () => ({
         label: labelSignal.value,

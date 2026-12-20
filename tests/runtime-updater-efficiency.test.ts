@@ -8,7 +8,7 @@ import {
   SimpleUpdater,
   TextSlot,
 } from '@lania-v/runtime';
-import { createSignal } from '@lania-v/runtime/reactivity';
+import { signal } from '@lania-v/runtime/reactivity';
 import { Scheduler } from '@lania-v/runtime/internal';
 
 const flushMicrotasks = async (times = 3): Promise<void> => {
@@ -20,7 +20,7 @@ const flushMicrotasks = async (times = 3): Promise<void> => {
 describe('updater scheduling efficiency', () => {
   it('runs a signal-driven updater exactly once per change', async () => {
     const scheduler = new Scheduler();
-    const value = createSignal(0, scheduler);
+    const value = signal(0, scheduler);
     const slot = new TextSlot(document.createTextNode(''), 0);
     let computes = 0;
 
@@ -79,7 +79,7 @@ describe('updater scheduling efficiency', () => {
     class EfficiencyElement extends ReactiveElement {
       static tagName = 'efficiency-element';
 
-      readonly value = createSignal(0);
+      readonly value = signal(0);
 
       computes = 0;
 

@@ -2,18 +2,18 @@ import { describe, expect, it } from 'vitest';
 
 import { compileFunctionComponentTsxToModule } from '@lania-v/compiler-tsx';
 
-describe('createReactive compiler integration', () => {
+describe('reactive compiler integration', () => {
   it('keeps runtime/internal imports and lifts reactive state into instance fields', () => {
     const moduleCode = compileFunctionComponentTsxToModule(
       'Counter.lania.tsx',
       `
-import { createReactive } from '@lania-v/runtime/internal';
-import { createMemo } from '@lania-v/runtime/reactivity';
+import { reactive } from '@lania-v/runtime/internal';
+import { computed } from '@lania-v/runtime/reactivity';
 import { defineComponent } from '@lania-v/runtime';
 
 export default defineComponent(function Counter() {
-  const count = createReactive(0);
-  const doubled = createMemo(() => count.value * 2);
+  const count = reactive(0);
+  const doubled = computed(() => count.value * 2);
 
   return (
     <div>
@@ -27,18 +27,18 @@ export default defineComponent(function Counter() {
 
     expect(moduleCode).toContain('this.count');
     expect(moduleCode).toContain('this.doubled');
-    expect(moduleCode).toContain('createReactive');
+    expect(moduleCode).toContain('reactive');
   });
 
   it('wires reactive path reads into updater deps via pathVersion', () => {
     const moduleCode = compileFunctionComponentTsxToModule(
       'ReactiveWiring.lania.tsx',
       `
-import { createReactive } from '@lania-v/runtime/internal';
+import { reactive } from '@lania-v/runtime/internal';
 import { defineComponent } from '@lania-v/runtime';
 
 export default defineComponent(function ReactiveWiring() {
-  const form = createReactive({ user: { name: 'Ada' } });
+  const form = reactive({ user: { name: 'Ada' } });
   return (
     <div>
       <output>{form.value.user.name}</output>

@@ -63,11 +63,11 @@ describe('compiled transition', () => {
       '/virtual/TransitionBinding.lania.tsx',
       `
 import { defineComponent } from '@lania-v/runtime';
-import { createSignal } from '@lania-v/runtime/reactivity';
+import { signal } from '@lania-v/runtime/reactivity';
 import { Transition } from '@lania-v/runtime/advanced';
 
 export default defineComponent(function Demo() {
-  const visible = createSignal(true);
+  const visible = signal(true);
   return (
     <Transition name="fade" onEnter={() => undefined}>
       <section>{String(visible.value)}</section>
@@ -86,12 +86,12 @@ export default defineComponent(function Demo() {
   it('fires enter and leave hooks', async () => {
     const Demo = loadComponent(`
 import { defineComponent } from '@lania-v/runtime';
-import { createSignal } from '@lania-v/runtime/reactivity';
+import { signal } from '@lania-v/runtime/reactivity';
 import { Transition, When } from '@lania-v/runtime/advanced';
 
 export default defineComponent(function Demo() {
-  const visible = createSignal(true);
-  const log = createSignal<string[]>([]);
+  const visible = signal(true);
+  const log = signal<string[]>([]);
   const push = (line: string) => log.value = ((prev) => [line, ...prev])(log.value);
 
   return (
@@ -138,11 +138,11 @@ export default defineComponent(function Demo() {
   it('removes every leaving snapshot after the transition settles', async () => {
     const Demo = loadComponent(`
 import { defineComponent } from '@lania-v/runtime';
-import { createSignal } from '@lania-v/runtime/reactivity';
+import { signal } from '@lania-v/runtime/reactivity';
 import { Transition, When } from '@lania-v/runtime/advanced';
 
 export default defineComponent(function LeaveCleanupDemo() {
-  const visible = createSignal(true);
+  const visible = signal(true);
   return (
     <section>
       <button onClick={() => visible.value = !visible.value}>toggle</button>

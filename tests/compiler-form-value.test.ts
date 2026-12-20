@@ -9,10 +9,10 @@ describe('compiler form value support', () => {
   it('emits formAssociated and a synchronized effect updater', () => {
     const moduleCode = compile(`
 import { defineComponent, useFormValue } from '@lania-v/runtime';
-import { createSignal } from '@lania-v/runtime/reactivity';
+import { signal } from '@lania-v/runtime/reactivity';
 
 export default defineComponent(function FormField() {
-  const value = createSignal('seed');
+  const value = signal('seed');
   useFormValue(() => value.value);
   return <input value={value.value} />;
 });
@@ -33,10 +33,10 @@ export default defineComponent(function FormField() {
   it('does not treat useFormValue as a setup field', () => {
     const moduleCode = compile(`
 import { defineComponent, useFormValue } from '@lania-v/runtime';
-import { createSignal } from '@lania-v/runtime/reactivity';
+import { signal } from '@lania-v/runtime/reactivity';
 
 export default defineComponent(function FormField() {
-  const value = createSignal('seed');
+  const value = signal('seed');
   useFormValue(() => value.value);
   return <p>{value.value}</p>;
 });
@@ -49,10 +49,10 @@ export default defineComponent(function FormField() {
   it('supports the variable declaration form', () => {
     const moduleCode = compile(`
 import { defineComponent, useFormValue } from '@lania-v/runtime';
-import { createSignal } from '@lania-v/runtime/reactivity';
+import { signal } from '@lania-v/runtime/reactivity';
 
 export default defineComponent(function FormField() {
-  const value = createSignal(1);
+  const value = signal(1);
   const formValue = useFormValue(() => value.value);
   return <p>{value.value}{formValue === undefined ? '' : ''}</p>;
 });
@@ -65,10 +65,10 @@ export default defineComponent(function FormField() {
   it('skips form association when useFormValue is absent', () => {
     const moduleCode = compile(`
 import { defineComponent } from '@lania-v/runtime';
-import { createSignal } from '@lania-v/runtime/reactivity';
+import { signal } from '@lania-v/runtime/reactivity';
 
 export default defineComponent(function PlainField() {
-  const value = createSignal('seed');
+  const value = signal('seed');
   return <p>{value.value}</p>;
 });
 `);
@@ -81,10 +81,10 @@ export default defineComponent(function PlainField() {
     expect(() =>
       compile(`
 import { defineComponent, useFormValue } from '@lania-v/runtime';
-import { createSignal } from '@lania-v/runtime/reactivity';
+import { signal } from '@lania-v/runtime/reactivity';
 
 export default defineComponent(function FormField() {
-  const value = createSignal('seed');
+  const value = signal('seed');
   useFormValue(() => { const next = value.value; return next; });
   return <p>{value.value}</p>;
 });

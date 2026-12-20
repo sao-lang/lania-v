@@ -51,18 +51,18 @@ describe('compiler tsx module output', () => {
   it('keeps component body declaration order for signal initializers', () => {
     const moduleCode = compile(`
 import { defineComponent } from '@lania-v/runtime';
-import { createSignal } from '@lania-v/runtime/reactivity';
+import { signal } from '@lania-v/runtime/reactivity';
 import { readSeed } from './seed';
 
 export default defineComponent(function OrderHost() {
   const remembered = readSeed();
-  const account = createSignal(remembered);
+  const account = signal(remembered);
   return <p>{account.value}</p>;
 });
 `);
 
     const declaration = 'protected remembered = readSeed();';
-    const initializer = 'protected account = createSignal(this.remembered);';
+    const initializer = 'protected account = signal(this.remembered);';
 
     expect(moduleCode).toContain(declaration);
     expect(moduleCode).toContain(initializer);
@@ -72,13 +72,13 @@ export default defineComponent(function OrderHost() {
     );
   });
 
-  it('treats createReactive object state as signal dependencies', () => {
+  it('treats reactive object state as signal dependencies', () => {
     const moduleCode = compile(`
-import { createReactive } from '@lania-v/runtime/internal';
+import { reactive } from '@lania-v/runtime/internal';
 import { defineComponent } from '@lania-v/runtime';
 
 export default defineComponent(function AtomHost() {
-  const user = createReactive({ name: 'Ada' });
+  const user = reactive({ name: 'Ada' });
   return (
     <button onClick={() => user.set('name', 'Grace')}>
       {user.value.name}
@@ -87,7 +87,7 @@ export default defineComponent(function AtomHost() {
 });
 `);
 
-    expect(moduleCode).toContain('createReactive');
+    expect(moduleCode).toContain('reactive');
     expect(moduleCode).toContain('this.user');
     // 对象状态句柄直接加入 updater，不再注入额外的依赖解析函数。
     expect(moduleCode).not.toContain('__laniaInternal.');
@@ -95,7 +95,7 @@ export default defineComponent(function AtomHost() {
 
   it('preserves aliased runtime/internal imports', () => {
     const moduleCode = compile(`
-import { createReactive as cr } from '@lania-v/runtime/internal';
+import { reactive as cr } from '@lania-v/runtime/internal';
 import { defineComponent } from '@lania-v/runtime';
 
 export default defineComponent(function AliasHost() {
@@ -105,7 +105,7 @@ export default defineComponent(function AliasHost() {
 `);
 
     // 注入的必须是「导出名: 本地别名」的解构绑定，否则运行时 cr 取不到函数。
-    expect(moduleCode).toContain('createReactive: cr');
+    expect(moduleCode).toContain('reactive: cr');
     expect(moduleCode).toContain('__laniaInternal');
   });
 
@@ -115,7 +115,7 @@ import * as rt from '@lania-v/runtime/internal';
 import { defineComponent } from '@lania-v/runtime';
 
 export default defineComponent(function NamespaceHost() {
-  const state = rt.createReactive({ name: 'Ada' });
+  const state = rt.reactive({ name: 'Ada' });
   return <span>{state.value.name}</span>;
 });
 `);
@@ -129,11 +129,11 @@ export default defineComponent(function NamespaceHost() {
   it('tracks unary negation reads as updater dependencies', () => {
     const moduleCode = compile(`
 import { defineComponent } from '@lania-v/runtime';
-import { createMemo, createSignal } from '@lania-v/runtime/reactivity';
+import { computed, signal } from '@lania-v/runtime/reactivity';
 
 export default defineComponent(function NegationHost() {
-  const ready = createSignal(false);
-  const blocked = createMemo(() => !ready.value);
+  const ready = signal(false);
+  const blocked = computed(() => !ready.value);
   return <button disabled={!blocked.value}>go</button>;
 });
 `);
@@ -146,12 +146,12 @@ export default defineComponent(function NegationHost() {
   it('expands nested computed chains down to leaf signals', () => {
     const moduleCode = compile(`
 import { defineComponent } from '@lania-v/runtime';
-import { createMemo, createSignal } from '@lania-v/runtime/reactivity';
+import { computed, signal } from '@lania-v/runtime/reactivity';
 
 export default defineComponent(function NestedComputedHost() {
-  const count = createSignal(0);
-  const positive = createMemo(() => count.value > 0);
-  const visible = createMemo(() => positive.value);
+  const count = signal(0);
+  const positive = computed(() => count.value > 0);
+  const visible = computed(() => positive.value);
   return <p className={visible.value ? 'on' : 'off'}>status</p>;
 });
 `);
@@ -164,11 +164,11 @@ export default defineComponent(function NestedComputedHost() {
   it('rewrites signal and computed references in lifecycle callbacks', () => {
     const moduleCode = compile(`
 import { defineComponent, onMount } from '@lania-v/runtime';
-import { createMemo, createSignal } from '@lania-v/runtime/reactivity';
+import { computed, signal } from '@lania-v/runtime/reactivity';
 
 export default defineComponent(function LifecycleBindingsHost() {
-  const account = createSignal('');
-  const accountMissing = createMemo(() => account.value.trim().length === 0);
+  const account = signal('');
+  const accountMissing = computed(() => account.value.trim().length === 0);
   onMount(() => {
     console.log({ account: account, accountMissing: accountMissing });
   });
@@ -188,12 +188,12 @@ export default defineComponent(function LifecycleBindingsHost() {
   it('rewrites two-arg provideContext to the current component host', () => {
     const moduleCode = compile(`
 import { createContext, defineComponent, provideContext } from '@lania-v/runtime';
-import { createSignal } from '@lania-v/runtime/reactivity';
+import { signal } from '@lania-v/runtime/reactivity';
 
 const ThemeContext = createContext<'light' | 'dark'>('light');
 
 export default defineComponent(function ProviderHost() {
-  const theme = createSignal<'light' | 'dark'>('dark');
+  const theme = signal<'light' | 'dark'>('dark');
   provideContext(ThemeContext, theme);
   return <div />;
 });
@@ -208,12 +208,12 @@ export default defineComponent(function ProviderHost() {
   it('keeps computed call syntax and nested computed chains', () => {
     const moduleCode = compile(`
 import { defineComponent, onMount } from '@lania-v/runtime';
-import { createMemo, createSignal } from '@lania-v/runtime/reactivity';
+import { computed, signal } from '@lania-v/runtime/reactivity';
 
 export default defineComponent(function ComputedParityHost() {
-  const count = createSignal(0);
-  const positive = createMemo(() => count.value > 0);
-  const label = createMemo(() => (positive.value ? 'on' : 'off'));
+  const count = signal(0);
+  const positive = computed(() => count.value > 0);
+  const label = computed(() => (positive.value ? 'on' : 'off'));
   onMount(() => {
     console.log(label);
   });

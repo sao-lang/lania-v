@@ -29,11 +29,11 @@ const flush = async (): Promise<void> => {
 
 const SOURCE = `
 import { defineComponent } from '@lania-v/runtime';
-import { createSignal } from '@lania-v/runtime/reactivity';
+import { signal } from '@lania-v/runtime/reactivity';
 import { Suspense } from '@lania-v/runtime/advanced';
 
 export default defineComponent(function StreamDashboard() {
-  const count = createSignal(0);
+  const count = signal(0);
   const load = () => Promise.resolve('dashboard ready');
   return (
     <section>

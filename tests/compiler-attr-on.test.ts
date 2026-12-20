@@ -7,11 +7,11 @@ const compile = (body: string): string =>
     '/virtual/AttrOn.lania.tsx',
     `
 import { defineComponent } from '@lania-v/runtime';
-import { createSignal } from '@lania-v/runtime/reactivity';
+import { signal } from '@lania-v/runtime/reactivity';
 
 export default defineComponent(function Demo() {
-  const alt = createSignal('a');
-  const label = createSignal('b');
+  const alt = signal('a');
+  const label = signal('b');
   return (
     <div>
 ${body}

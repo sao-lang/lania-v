@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { createSignal, watch } from '@lania-v/runtime/reactivity';
-import { createReactive } from '@lania-v/runtime/internal';
+import { signal, watch } from '@lania-v/runtime/reactivity';
+import { reactive } from '@lania-v/runtime/internal';
 
 const flush = async (times = 3): Promise<void> => {
   for (let index = 0; index < times; index += 1) {
@@ -11,7 +11,7 @@ const flush = async (times = 3): Promise<void> => {
 
 describe('watch getter sources', () => {
   it('accepts a getter that returns a signal-bearing expression', async () => {
-    const count = createSignal(0);
+    const count = signal(0);
     const events: Array<[number, number | undefined]> = [];
 
     watch(
@@ -27,7 +27,7 @@ describe('watch getter sources', () => {
   });
 
   it('subscribes to a single store path without firing on sibling fields', async () => {
-    const form = createReactive({ status: 'idle', account: '' });
+    const form = reactive({ status: 'idle', account: '' });
     const events: string[] = [];
 
     watch(
@@ -52,7 +52,7 @@ describe('watch getter sources', () => {
   });
 
   it('tracks a whole store object when the getter returns it', async () => {
-    const form = createReactive({ status: 'idle', account: '' });
+    const form = reactive({ status: 'idle', account: '' });
     const seen: Array<{ status: string; account: string }> = [];
 
     watch(
@@ -75,9 +75,9 @@ describe('watch getter sources', () => {
   });
 
   it('resubscribes when the getter switches branches', async () => {
-    const flag = createSignal(true);
-    const left = createSignal('L');
-    const right = createSignal('R');
+    const flag = signal(true);
+    const left = signal('L');
+    const right = signal('R');
     const events: string[] = [];
 
     watch(
@@ -107,7 +107,7 @@ describe('watch getter sources', () => {
   });
 
   it('stops watching a getter after the stop handle runs', async () => {
-    const count = createSignal(0);
+    const count = signal(0);
     const events: number[] = [];
 
     const stop = watch(

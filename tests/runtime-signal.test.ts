@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { batch } from '@lania-v/runtime/reactivity';
 import { Scheduler } from '@lania-v/runtime/internal';
-import { createSignal } from '@lania-v/runtime/reactivity';
+import { signal } from '@lania-v/runtime/reactivity';
 import {
   createComputedAccessor,
   getSignalUpdaters,
@@ -14,17 +14,17 @@ const flushMicrotasks = async (times = 1): Promise<void> => {
   }
 };
 
-describe('createSignal', () => {
+describe('signal', () => {
   it('short-circuits when Object.is reports no change', async () => {
     const scheduler = new Scheduler();
-    const signal = createSignal(1, scheduler);
+    const s = signal(1, scheduler);
     let calls = 0;
 
-    getSignalUpdaters(signal).add(() => {
+    getSignalUpdaters(s).add(() => {
       calls += 1;
     });
 
-    signal.value = 1;
+    s.value = 1;
     await flushMicrotasks();
 
     expect(calls).toBe(0);
@@ -32,31 +32,31 @@ describe('createSignal', () => {
 
   it('coalesces multiple writes into one scheduled updater run', async () => {
     const scheduler = new Scheduler();
-    const signal = createSignal(0, scheduler);
+    const s = signal(0, scheduler);
     const values: number[] = [];
     const job = () => {
-      values.push(signal.value);
+      values.push(s.value);
     };
 
-    getSignalUpdaters(signal).add(job);
-    signal.value = 1;
-    signal.value = 2;
+    getSignalUpdaters(s).add(job);
+    s.value = 1;
+    s.value = 2;
     await flushMicrotasks();
 
     expect(values).toEqual([2]);
   });
 
   it('merges multiple signal writes inside batch', async () => {
-    const signal = createSignal(0);
+    const s = signal(0);
     const values: number[] = [];
 
-    getSignalUpdaters(signal).add(() => {
-      values.push(signal.value);
+    getSignalUpdaters(s).add(() => {
+      values.push(s.value);
     });
 
     batch(() => {
-      signal.value = 1;
-      signal.value = 2;
+      s.value = 1;
+      s.value = 2;
     });
 
     await flushMicrotasks();
@@ -66,7 +66,7 @@ describe('createSignal', () => {
 
   it('maintains updater add/delete semantics after compact storage expansion', async () => {
     const scheduler = new Scheduler();
-    const signal = createSignal(0, scheduler);
+    const s = signal(0, scheduler);
     const calls: number[] = [];
     const jobs = Array.from({ length: 12 }, (_, index) => {
       return () => {
@@ -75,23 +75,23 @@ describe('createSignal', () => {
     });
 
     jobs.forEach((job) => {
-      getSignalUpdaters(signal).add(job);
+      getSignalUpdaters(s).add(job);
     });
-    getSignalUpdaters(signal).delete(jobs[3]!);
-    getSignalUpdaters(signal).delete(jobs[8]!);
-    signal.value = 1;
+    getSignalUpdaters(s).delete(jobs[3]!);
+    getSignalUpdaters(s).delete(jobs[8]!);
+    s.value = 1;
     await flushMicrotasks();
 
     expect(calls).toHaveLength(10);
     expect(calls).not.toContain(3);
     expect(calls).not.toContain(8);
-    expect(getSignalUpdaters(signal).size).toBe(10);
+    expect(getSignalUpdaters(s).size).toBe(10);
   });
 });
 
 describe('createComputedAccessor', () => {
   it('recomputes on every read and exposes the same .value shape as a signal', () => {
-    const count = createSignal(1);
+    const count = signal(1);
     const doubled = createComputedAccessor(() => count.value * 2);
 
     expect(typeof doubled.value).toBe('number');

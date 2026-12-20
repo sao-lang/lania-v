@@ -48,7 +48,7 @@ describe('compiler render codegen', () => {
       name: 'CounterElement',
       sourceKind: 'tsx-class-component',
       props: [],
-      signals: [{ name: 'count', initializer: 'createSignal(0)' }],
+      signals: [{ name: 'count', initializer: 'signal(0)' }],
       computed: [{ name: 'double', expression: 'this.count() * 2' }],
       effects: [{ name: 'syncLog', body: 'console.log(this.count());' }],
       lifecycle: {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  createSignal,
+  signal,
   watch,
   type WatchStopHandle,
 } from '@lania-v/runtime/reactivity';
@@ -15,7 +15,7 @@ const flush = async (times = 3): Promise<void> => {
 
 describe('watch options', () => {
   it('runs the callback immediately when immediate is true', async () => {
-    const count = createSignal(1);
+    const count = signal(1);
     const events: Array<[number, number | undefined]> = [];
 
     watch(
@@ -37,7 +37,7 @@ describe('watch options', () => {
   });
 
   it('does not run immediately by default', async () => {
-    const count = createSignal(1);
+    const count = signal(1);
     const events: number[] = [];
 
     watch(count, (current) => {
@@ -52,7 +52,7 @@ describe('watch options', () => {
   });
 
   it('accepts a scheduler as the fourth argument', async () => {
-    const count = createSignal(0);
+    const count = signal(0);
     const scheduled: string[] = [];
     const scheduler: Scheduler = {
       scheduleEffect(job) {

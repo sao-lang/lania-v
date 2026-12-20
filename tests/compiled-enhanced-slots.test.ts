@@ -90,11 +90,11 @@ export default defineComponent(function CustomElementParent() {
   it('mounts a top-level KeepAlive through KeepAliveSlot', async () => {
     const source = `
 import { defineComponent } from '@lania-v/runtime';
-import { createSignal } from '@lania-v/runtime/reactivity';
+import { signal } from '@lania-v/runtime/reactivity';
 import { KeepAlive } from '@lania-v/runtime/advanced';
 
 export default defineComponent(function KeepAliveParent() {
-  const key = createSignal('a');
+  const key = signal('a');
   return (
     <section>
       <button onClick={() => key.set(key.value === 'a' ? 'b' : 'a')}>switch</button>

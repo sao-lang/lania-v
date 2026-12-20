@@ -1,17 +1,17 @@
 import { describe, expect, it } from 'vitest';
 
-import { createReactive, isReactive } from '@lania-v/runtime/internal';
+import { reactive, isReactive } from '@lania-v/runtime/internal';
 import {
   batch,
-  createMemo,
+  computed,
   isSignal,
   tick,
   watch,
 } from '@lania-v/runtime/reactivity';
 
-describe('createReactive (path-subscribing object state)', () => {
+describe('reactive (path-subscribing object state)', () => {
   it('reads and writes through value, and is signal-like', () => {
-    const count = createReactive(0);
+    const count = reactive(0);
     expect(count.value).toBe(0);
     count.value = 5;
     expect(count.value).toBe(5);
@@ -20,7 +20,7 @@ describe('createReactive (path-subscribing object state)', () => {
   });
 
   it('supports dot / array / segmented paths and updater functions', () => {
-    const state = createReactive({ user: { name: 'Ada', tags: ['a'] } });
+    const state = reactive({ user: { name: 'Ada', tags: ['a'] } });
     state.set('user.name', 'Grace');
     expect(state.value.user.name).toBe('Grace');
     state.set(['user', 'tags', 0], 'b');
@@ -32,7 +32,7 @@ describe('createReactive (path-subscribing object state)', () => {
   });
 
   it('updates immutably along the changed path (siblings keep identity)', () => {
-    const state = createReactive({
+    const state = reactive({
       user: { name: 'Ada', age: 20 },
       page: 1,
     });
@@ -45,7 +45,7 @@ describe('createReactive (path-subscribing object state)', () => {
   });
 
   it('tracks nested reads by path: sibling change does not wake the reader', async () => {
-    const state = createReactive({ user: { name: 'Ada', age: 20 }, page: 1 });
+    const state = reactive({ user: { name: 'Ada', age: 20 }, page: 1 });
     const seen: number[] = [];
 
     watch(
@@ -63,7 +63,7 @@ describe('createReactive (path-subscribing object state)', () => {
   });
 
   it('reading an object itself does not subscribe; enumerating or reading leaves does', async () => {
-    const state = createReactive({ user: { name: 'Ada', age: 20 } });
+    const state = reactive({ user: { name: 'Ada', age: 20 } });
 
     let objectReadRuns = 0;
     watch(
@@ -90,8 +90,8 @@ describe('createReactive (path-subscribing object state)', () => {
   });
 
   it('recomputes memos only for the affected path', async () => {
-    const state = createReactive({ a: 1, b: 2 });
-    const a = createMemo(() => state.value.a * 10);
+    const state = reactive({ a: 1, b: 2 });
+    const a = computed(() => state.value.a * 10);
     expect(a.value).toBe(10);
     state.set('a', 2);
     await tick();
@@ -99,8 +99,8 @@ describe('createReactive (path-subscribing object state)', () => {
   });
 
   it('batches multiple writes into one notification', async () => {
-    const a = createReactive(0);
-    const b = createReactive(0);
+    const a = reactive(0);
+    const b = reactive(0);
     let runs = 0;
 
     watch([a, b], () => {
@@ -116,7 +116,7 @@ describe('createReactive (path-subscribing object state)', () => {
   });
 
   it('resets, snapshots and hydrates the whole store', () => {
-    const state = createReactive({ a: 1, b: { c: 2 } });
+    const state = reactive({ a: 1, b: { c: 2 } });
     state.set('a', 9);
     const snapshot = state.snapshot();
     expect(snapshot.a).toBe(9);
@@ -130,7 +130,7 @@ describe('createReactive (path-subscribing object state)', () => {
   });
 
   it('disposes its subscriptions', async () => {
-    const count = createReactive(0);
+    const count = reactive(0);
     let runs = 0;
     const stop = watch(count, () => {
       runs += 1;

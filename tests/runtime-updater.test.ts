@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { Scheduler } from '@lania-v/runtime/internal';
-import { createSignal } from '@lania-v/runtime/reactivity';
+import { signal } from '@lania-v/runtime/reactivity';
 import { SlotTable } from '@lania-v/runtime';
 import { IfSlot, TextSlot } from '@lania-v/runtime';
 import {
@@ -31,19 +31,19 @@ describe('SimpleUpdater', () => {
 
   it('attaches to signals and reacts through the scheduler', async () => {
     const scheduler = new Scheduler();
-    const signal = createSignal(1, scheduler);
+    const s = signal(1, scheduler);
     const slot = new TextSlot(document.createTextNode(''), 0);
-    const updater = new SimpleUpdater(() => signal.value, slot);
+    const updater = new SimpleUpdater(() => s.value, slot);
 
-    updater.deps.add(signal);
+    updater.deps.add(s);
     updater.attach();
-    signal.value = 5;
+    s.value = 5;
     await flushMicrotasks();
 
     expect(slot.node.data).toBe('5');
 
     updater.detach();
-    signal.value = 9;
+    s.value = 9;
     await flushMicrotasks();
 
     expect(slot.node.data).toBe('5');
@@ -51,21 +51,21 @@ describe('SimpleUpdater', () => {
 
   it('tracks dirty bits with slot table and clears them after run', async () => {
     const scheduler = new Scheduler();
-    const signal = createSignal(1, scheduler);
+    const s = signal(1, scheduler);
     const slot = new TextSlot(document.createTextNode(''), 0);
     const slotTable = new SlotTable();
     slotTable.register(slot);
     const updater = new SimpleUpdater(
-      () => signal.value,
+      () => s.value,
       slot,
       'normal',
       scheduler,
       slotTable
     );
 
-    updater.deps.add(signal);
+    updater.deps.add(s);
     updater.attach();
-    signal.value = 2;
+    s.value = 2;
     await flushMicrotasks();
 
     expect(slot.node.data).toBe('2');
@@ -112,18 +112,18 @@ describe('EffectUpdater', () => {
   it('runs as an effect-tail updater through scheduler', async () => {
     const scheduler = new Scheduler();
     const calls: string[] = [];
-    const signal = createSignal(0, scheduler);
+    const s = signal(0, scheduler);
     const updater = new EffectUpdater(
       () => {
-        calls.push(`effect:${signal.value}`);
+        calls.push(`effect:${s.value}`);
       },
       'low',
       scheduler
     );
 
-    updater.deps.add(signal);
+    updater.deps.add(s);
     updater.attach();
-    signal.value = 3;
+    s.value = 3;
     await flushMicrotasks();
 
     expect(calls).toEqual(['effect:3']);

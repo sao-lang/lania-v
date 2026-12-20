@@ -129,15 +129,15 @@ describe('runtime bundling', () => {
     expect(bundle).not.toContain('process.env.NODE_ENV');
   });
 
-  it('tree-shakes unrelated runtime modules when only createSignal is imported', async () => {
+  it('tree-shakes unrelated runtime modules when only signal is imported', async () => {
     const entryImport = toAbsoluteImportPath(
       path.join(workspaceRoot, 'packages/runtime/src/reactivity/index.ts')
     );
     const bundle = await buildBundle(
-      `import { createSignal } from ${JSON.stringify(entryImport)};\nconst count = createSignal(0);\ncount.value = 1;\nexport default count.value;\n`
+      `import { signal } from ${JSON.stringify(entryImport)};\nconst count = signal(0);\ncount.value = 1;\nexport default count.value;\n`
     );
 
-    expect(bundle).toContain('createSignal');
+    expect(bundle).toContain('signal');
     expect(bundle).not.toContain('IntersectionObserver');
     expect(bundle).not.toContain('lania.enhanced-component');
     expect(bundle).not.toContain('data-laniaLazy');
@@ -152,9 +152,9 @@ describe('runtime bundling', () => {
     >;
 
     for (const api of [
-      'createSignal',
-      'createEffect',
-      'createMemo',
+      'signal',
+      'effect',
+      'computed',
       'readonly',
       'untrack',
       'batch',

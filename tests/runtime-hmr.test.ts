@@ -71,9 +71,9 @@ const loadComponent = (
 
 const cardSource = (label: string, name = 'HmrCard'): string => `
 import { defineComponent } from '@lania-v/runtime';
-import { createSignal } from '@lania-v/runtime/reactivity';
+import { signal } from '@lania-v/runtime/reactivity';
 const ${name} = defineComponent(function ${name}(props: { title: string }) {
-  const count = createSignal(0);
+  const count = signal(0);
   return (
     <div>
       <button onClick={() => count.value = count.value + 1}>inc</button>
@@ -88,10 +88,10 @@ export default ${name};
 // dev 产物：多一个新的 setup 状态 + 改模板，用于验证 HMR 能补建新状态且保留旧值。
 const cardWithExtraStateSource = (name = 'HmrSetupCard'): string => `
 import { defineComponent } from '@lania-v/runtime';
-import { createSignal } from '@lania-v/runtime/reactivity';
+import { signal } from '@lania-v/runtime/reactivity';
 const ${name} = defineComponent(function ${name}(props: { title: string }) {
-  const count = createSignal(0);
-  const note = createSignal('fresh');
+  const count = signal(0);
+  const note = signal('fresh');
   return (
     <div>
       <button onClick={() => count.value = count.value + 1}>inc</button>
@@ -105,9 +105,9 @@ export default ${name};
 
 const cardWithoutExtraStateSource = (name = 'HmrSetupCard'): string => `
 import { defineComponent } from '@lania-v/runtime';
-import { createSignal } from '@lania-v/runtime/reactivity';
+import { signal } from '@lania-v/runtime/reactivity';
 const ${name} = defineComponent(function ${name}(props: { title: string }) {
-  const count = createSignal(0);
+  const count = signal(0);
   return (
     <div>
       <button onClick={() => count.value = count.value + 1}>inc</button>

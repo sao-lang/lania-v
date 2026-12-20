@@ -13,12 +13,7 @@ import {
   renderToStream,
   renderToString,
 } from '@lania-v/runtime';
-import {
-  createEffect,
-  createMemo,
-  createSignal,
-  tick,
-} from '@lania-v/runtime/reactivity';
+import { effect, computed, signal, tick } from '@lania-v/runtime/reactivity';
 import { createScope } from '@lania-v/runtime/internal';
 import { Slot } from '@lania-v/runtime/advanced';
 import { jsx } from '../packages/runtime/src/entry/jsx-runtime';
@@ -35,7 +30,7 @@ describe('runtime primitives', () => {
     class DynamicDepsElement extends ReactiveElement {
       static tagName = 'dynamic-deps-element';
 
-      readonly count = (() => createSignal(0))();
+      readonly count = (() => signal(0))();
 
       protected _renderAndMount(): void {
         const node = document.createTextNode('');
@@ -89,14 +84,14 @@ describe('runtime primitives', () => {
   });
 
   it('createScope disposes effects and memos created inside it', async () => {
-    const value = createSignal(0);
+    const value = signal(0);
     let effectRuns = 0;
     const scope = createScope(() => {
-      createEffect(() => {
+      effect(() => {
         value.value;
         effectRuns += 1;
       });
-      createMemo(() => value.value * 2);
+      computed(() => value.value * 2);
       return value;
     });
 

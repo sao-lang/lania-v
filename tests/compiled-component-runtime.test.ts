@@ -66,11 +66,11 @@ describe('compiled component runtime integration', () => {
   it('promotes object destructured setup bindings to instance fields', async () => {
     const DestructuredSetup = loadComponent(`
 import { defineComponent } from '@lania-v/runtime';
-import { createSignal } from '@lania-v/runtime/reactivity';
+import { signal } from '@lania-v/runtime/reactivity';
 
 export default defineComponent(function DestructuredSetup() {
   const { label, nested, ...rest } = { label: 'ready', nested: { count: 2 }, extra: 7 };
-  const count = createSignal(0);
+  const count = signal(0);
   return (
     <section>
       <button onClick={() => count.value = ((v) => v + 1)(count.value)}>go</button>
@@ -143,9 +143,9 @@ export default defineComponent(function CardAliasView(props: CardAliasProps & Ca
   it('updates signals returned from a composable', async () => {
     const CardComposable = loadComponent(`
 import { defineComponent } from '@lania-v/runtime';
-import { createSignal } from '@lania-v/runtime/reactivity';
+import { signal } from '@lania-v/runtime/reactivity';
 export default defineComponent(function CardComposable() {
-  const useCounter = () => createSignal(0);
+  const useCounter = () => signal(0);
   const count = useCounter();
   return (
     <div>
@@ -168,10 +168,10 @@ export default defineComponent(function CardComposable() {
 
   it('updates compiled atom paths through atom.set', async () => {
     const ReactiveView = loadComponent(`
-import { createReactive } from '@lania-v/runtime/internal';
+import { reactive } from '@lania-v/runtime/internal';
 import { defineComponent } from '@lania-v/runtime';
 export default defineComponent(function ReactiveView() {
-  const store = createReactive({
+  const store = reactive({
     user: { name: 'Ada' },
     list: [{ title: 'a' }],
   });
