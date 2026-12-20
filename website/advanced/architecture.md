@@ -19,7 +19,7 @@ Integration       Vite Plugin / HMR / Devtools / SSR
 ```text
 packages/
 ├── runtime/
-│   ├── reactivity/     Signal、Computed、Effect、reactive（createReactive）、Scheduler
+│   ├── reactivity/     Signal、Computed、Effect、reactive（reactive）、Scheduler
 │   ├── dom/            Slot、Updater、指令、class/style/html 绑定
 │   ├── render/         DOM 渲染、SSR、DSD、Hydration
 │   ├── component/      组件宿主、增强组件、生命周期、Transition
@@ -50,7 +50,7 @@ packages/
 
 ```tsx
 export default defineComponent(function Counter() {
-  let count = createSignal(0);
+  let count = signal(0);
   return <button onClick={() => (count = count + 1)}>{count}</button>;
 });
 ```
@@ -130,7 +130,7 @@ abstract class ReactiveElement extends HTMLElement {
 ### Signal / Scheduler
 
 ```text
-createSignal
+signal
   → set()
   → scheduler.scheduleSignal(updater.job)
   → microtask flush

@@ -36,9 +36,9 @@ onKeydown.enter → onKeydown__LANIA_DOT__enter
 | 产物          | 说明                                  |
 | ------------- | ------------------------------------- |
 | props         | 参数名、类型声明、解构信息            |
-| signals       | `createSignal` 声明                   |
-| computed      | `createMemo` 声明                     |
-| effects       | `createEffect` 声明                   |
+| signals       | `signal` 声明                         |
+| computed      | `computed` 声明                       |
+| effects       | `effect` 声明                         |
 | lifecycle     | `onMount` / `onCleanup` / `onUpdated` |
 | setupBindings | 其余语句与方法                        |
 | 模板          | `return` 的 JSX                       |
@@ -268,7 +268,7 @@ class Counter extends ReactiveElement {
   static propOptions = ...;
   static observedAttributes = ...;
 
-  count = createSignal(0);
+  count = signal(0);
 
   static render(props) { ... }
   static renderStream(props) { ... }

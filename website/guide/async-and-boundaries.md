@@ -10,12 +10,12 @@
 框架不内置 resource 原语。用 `watch` + `fetch` 组合即可，状态仍是普通 Signal：
 
 ```ts
-import { createSignal, watch } from '@lania-v/runtime/reactivity';
+import { signal, watch } from '@lania-v/runtime/reactivity';
 
-const userId = createSignal('1');
-const user = createSignal<any>(null);
-const loading = createSignal(false);
-const error = createSignal<unknown>(null);
+const userId = signal('1');
+const user = signal<any>(null);
+const loading = signal(false);
+const error = signal<unknown>(null);
 
 let requestId = 0;
 const load = async (): Promise<void> => {
@@ -240,14 +240,14 @@ LazyPanel.resolved(); // 已解析的组件或 null
 ## 完整示例
 
 ```tsx
-import { createSignal, watch } from '@lania-v/runtime/reactivity';
+import { signal, watch } from '@lania-v/runtime/reactivity';
 import { defineComponent } from '@lania-v/runtime';
 import { ErrorBoundary, When } from '@lania-v/runtime/advanced';
 
 const UserCard = defineComponent(function UserCard(props: { id: string }) {
-  const user = createSignal<any>(null);
-  const loading = createSignal(true);
-  const error = createSignal<unknown>(null);
+  const user = signal<any>(null);
+  const loading = signal(true);
+  const error = signal<unknown>(null);
 
   const load = async (): Promise<void> => {
     loading.value = true;
@@ -287,6 +287,6 @@ const UserCard = defineComponent(function UserCard(props: { id: string }) {
 
 ## 下一步
 
-- [状态管理](/guide/state)：`createReactive`、`createMemo`。
+- [状态管理](/guide/state)：`reactive`、`computed`。
 - [SSR 与部分水合](/guide/ssr)：异步边界的服务端输出与 hydration 标记。
 - [增强组件 API](/api/enhanced-components)：完整 props 参考。

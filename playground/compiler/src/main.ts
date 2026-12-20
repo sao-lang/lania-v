@@ -2,7 +2,7 @@ import { compileFunctionComponentTsx } from '@lania-v/compiler-tsx';
 
 const source = `
 const CounterCard = defineComponent((props: { title: string }) => {
-  const count = createSignal(1);
+  const count = signal(1);
   return (
     <section className="counter-card">
       <h1>{props.title}</h1>

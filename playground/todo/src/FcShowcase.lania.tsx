@@ -1,8 +1,8 @@
 import {
   batch,
-  createEffect,
-  createMemo,
-  createSignal,
+  effect,
+  computed,
+  signal,
   readonly,
   untrack,
   watch,
@@ -39,7 +39,7 @@ import {
   trackSignals,
 } from '@lania-v/runtime/advanced';
 import { createRef } from '@lania-v/runtime/dom';
-import { createReactive } from '@lania-v/runtime/internal';
+import { reactive } from '@lania-v/runtime/internal';
 import ShowcaseCard from './ShowcaseCard.lania.tsx';
 import TodoFc from './TodoFc.lania.tsx';
 
@@ -68,14 +68,14 @@ type LifecycleHistory = {
  * 也避免日志信号反过来触发整段 Tab 内容重挂。
  */
 function TransitionDemoSection() {
-  const visible = createSignal(true);
-  const logs = createSignal<string[]>([]);
-  const items = createSignal<TransitionListItem[]>([
+  const visible = signal(true);
+  const logs = signal<string[]>([]);
+  const items = signal<TransitionListItem[]>([
     { id: 'a', label: 'A' },
     { id: 'b', label: 'B' },
     { id: 'c', label: 'C' },
   ]);
-  const nextItemId = createSignal(3);
+  const nextItemId = signal(3);
   const itemKey = ((item: TransitionListItem, _index: number) =>
     item.id) as never;
 
@@ -403,43 +403,43 @@ function FcShowcase() {
       },
     };
   });
-  const tab = createSignal<DemoTab>('reactivity');
+  const tab = signal<DemoTab>('reactivity');
 
   // 1) Reactivity
-  const count = createSignal(0);
-  const doubled = createMemo(() => count.value * 2);
+  const count = signal(0);
+  const doubled = computed(() => count.value * 2);
   const readonlyCount = readonly(count);
-  const deferredCount = createSignal(count.value);
+  const deferredCount = signal(count.value);
   watch(count, (next) => {
     setTimeout(() => {
       deferredCount.value = next;
     }, 400);
   });
-  const trackingFlag = createMemo(() =>
+  const trackingFlag = computed(() =>
     isTracking() ? 'tracking' : 'not-tracking'
   );
-  const untrackedSnapshot = createMemo(() => untrack(() => count.value));
-  const watchLog = createSignal<string[]>([]);
-  const watchMultiLog = createSignal<string[]>([]);
-  const watchEnabled = createSignal(true);
+  const untrackedSnapshot = computed(() => untrack(() => count.value));
+  const watchLog = signal<string[]>([]);
+  const watchMultiLog = signal<string[]>([]);
+  const watchEnabled = signal(true);
   const inputRef = createRef<HTMLInputElement>();
-  const inputText = createSignal('focus me');
-  const batchLeft = createSignal(1);
-  const batchRight = createSignal(10);
-  const batchSum = createMemo(() => batchLeft.value + batchRight.value);
-  const batchEffectRuns = createSignal(0);
-  const transitionUrgent = createSignal(0);
-  const transitionDeferred = createSignal(0);
-  const transitionPendingState = createSignal(false);
+  const inputText = signal('focus me');
+  const batchLeft = signal(1);
+  const batchRight = signal(10);
+  const batchSum = computed(() => batchLeft.value + batchRight.value);
+  const batchEffectRuns = signal(0);
+  const transitionUrgent = signal(0);
+  const transitionDeferred = signal(0);
+  const transitionPendingState = signal(false);
   const startSchedulerTransition = (run: () => void) => batch(run);
-  const transitionStateLog = createSignal<string[]>([]);
-  const lifecycleMountCount = createSignal(0);
-  const lifecycleUnmountCount = createSignal(0);
-  const lifecycleLog = createSignal<string[]>([]);
-  const lifecycleHookLog = createSignal<string[]>([]);
-  const lifecycleReady = createSignal(false);
-  const lifecycleWillUpdateCount = createSignal(0);
-  const lifecycleUpdatedCount = createSignal(0);
+  const transitionStateLog = signal<string[]>([]);
+  const lifecycleMountCount = signal(0);
+  const lifecycleUnmountCount = signal(0);
+  const lifecycleLog = signal<string[]>([]);
+  const lifecycleHookLog = signal<string[]>([]);
+  const lifecycleReady = signal(false);
+  const lifecycleWillUpdateCount = signal(0);
+  const lifecycleUpdatedCount = signal(0);
 
   watch(count, (current, previous) => {
     watchLog.value = ((prev) =>
@@ -458,7 +458,7 @@ function FcShowcase() {
     }
   );
 
-  const trackedDeps = createSignal<number | null>(null);
+  const trackedDeps = signal<number | null>(null);
   const runTrackSignals = () => {
     const tracked = trackSignals(() => {
       // Intentionally do not read count.value directly here. We "link" deps from inner trackers.
@@ -530,27 +530,27 @@ function FcShowcase() {
     });
   };
 
-  // 2) Atom（createReactive）
-  const reactive = createReactive({
+  // 2) Atom（reactive）
+  const atom = reactive({
     user: { name: 'lania', clicks: 0 },
     nested: { counter: 0 },
     list: [{ id: 'a' }, { id: 'b' }] as ReactiveListItem[],
   });
-  const reactiveUserName = createMemo(() => reactive.value.user.name);
-  const reactiveUserClicks = createMemo(() => reactive.value.user.clicks);
-  const reactiveNestedCounter = createMemo(() => reactive.value.nested.counter);
-  const reactiveListIds = createMemo(() =>
+  const reactiveUserName = computed(() => atom.value.user.name);
+  const reactiveUserClicks = computed(() => atom.value.user.clicks);
+  const reactiveNestedCounter = computed(() => atom.value.nested.counter);
+  const reactiveListIds = computed(() =>
     Array.from(
-      { length: reactive.value.list.length },
-      (_value, index) => reactive.value.list[index]?.id ?? `item-${index + 1}`
+      { length: atom.value.list.length },
+      (_value, index) => atom.value.list[index]?.id ?? `item-${index + 1}`
     )
   );
 
   // 3) Resource (async + auto refetch on deps)
-  const query = createSignal('hello');
-  const result = createSignal<string | null>(null);
-  const resourceLoading = createSignal(false);
-  const resourceError = createSignal<unknown>(null);
+  const query = signal('hello');
+  const result = signal<string | null>(null);
+  const resourceLoading = signal(false);
+  const resourceError = signal<unknown>(null);
   let requestId = 0;
   const refetch = async (): Promise<void> => {
     const current = ++requestId;
@@ -572,19 +572,19 @@ function FcShowcase() {
     error: readonly(resourceError),
   };
   watch(query, refetch);
-  const contextValue = createSignal('ctx: A');
+  const contextValue = signal('ctx: A');
   // Declarative provider: compiler rewrites to `provideContext(this, DemoContext, contextValue)`.
   provideContext(DemoContext, contextValue);
-  const contextSnapshot = createMemo(() => {
+  const contextSnapshot = computed(() => {
     return useContext(DemoContext).value;
   });
 
-  const whenFlag = createSignal(true);
-  const whenBranchFlag = createSignal(true);
-  const whenModeDemoVisible = createSignal(true);
-  const switchCase = createSignal<0 | 1 | 2 | 3>(1);
-  const switchMode = createSignal<'retain' | 'remount'>('retain');
-  const eachItems = createSignal<EnhancedListItem[]>([
+  const whenFlag = signal(true);
+  const whenBranchFlag = signal(true);
+  const whenModeDemoVisible = signal(true);
+  const switchCase = signal<0 | 1 | 2 | 3>(1);
+  const switchMode = signal<'retain' | 'remount'>('retain');
+  const eachItems = signal<EnhancedListItem[]>([
     { id: '1', text: 'Each item A' },
     { id: '2', text: 'Each item B' },
     { id: '3', text: 'Each item C' },
@@ -592,8 +592,8 @@ function FcShowcase() {
   // JSX reserves `key`, so this callback prop needs a type-only cast for TS.
   const eachItemKey = ((item: EnhancedListItem, _index: number) =>
     item.id) as never;
-  const dynamicTag = createSignal<any>('section');
-  const dynamicLabel = createMemo(() => {
+  const dynamicTag = signal<any>('section');
+  const dynamicLabel = computed(() => {
     const v = dynamicTag.value;
     if (typeof v === 'string') {
       return v;
@@ -608,10 +608,10 @@ function FcShowcase() {
     }
     return String(v);
   });
-  const keepAliveKey = createSignal<'page-a' | 'page-b'>('page-a');
-  const keepAliveLog = createSignal<string[]>([]);
-  const enhancedTabSession = createSignal(0);
-  const keepAliveViews = createSignal({
+  const keepAliveKey = signal<'page-a' | 'page-b'>('page-a');
+  const keepAliveLog = signal<string[]>([]);
+  const enhancedTabSession = signal(0);
+  const keepAliveViews = signal({
     pageA: (
       <div data-key="page-a">
         <p className="summary">Page A (cached)</p>
@@ -685,9 +685,9 @@ function FcShowcase() {
   });
 
   // 5) Suspense + ErrorBoundary
-  const lazyName = createSignal('world');
-  const throwError = createSignal(false);
-  const suspenseTabSession = createSignal(0);
+  const lazyName = signal('world');
+  const throwError = signal(false);
+  const suspenseTabSession = signal(0);
   const resetSuspenseTabState = () => {
     lazyName.value = 'world';
     throwError.value = false;
@@ -695,7 +695,7 @@ function FcShowcase() {
   };
 
   // 6) Transition tab：LazyLoad 可见性日志与演示共用同一个日志面板入口
-  const transitionLog = createSignal<string[]>([]);
+  const transitionLog = signal<string[]>([]);
   const pushTransitionLog = (msg: string) => {
     transitionLog.value = ((prev) => [msg, ...prev].slice(0, 8))(
       transitionLog.value
@@ -726,11 +726,11 @@ function FcShowcase() {
     refreshLifecycleLogs();
   });
 
-  createEffect(() => {
+  effect(() => {
     // Basic proof that effects run and track signals.
     void count.value;
   });
-  createEffect(() => {
+  effect(() => {
     void batchSum.value;
     batchEffectRuns.value = batchEffectRuns.peek() + 1;
   });
@@ -810,9 +810,7 @@ function FcShowcase() {
         <When value={tab.value === 'reactivity'} mode="remount">
           <div>
             <div className="item">
-              <p className="summary">
-                createSignal / createMemo / createEffect
-              </p>
+              <p className="summary">signal / computed / effect</p>
               <p>
                 count: <span>{count.value}</span> | doubled:{' '}
                 <span>{doubled.value}</span>
@@ -1028,39 +1026,35 @@ function FcShowcase() {
 
         <When value={tab.value === 'reactive'}>
           <div className="item">
-            <p className="summary">createReactive 原子读写链路</p>
-            <p>reactive.value.user.name: {reactiveUserName.value}</p>
-            <p>reactive.value.user.clicks: {reactiveUserClicks.value}</p>
-            <p>reactive.value.nested.counter: {reactiveNestedCounter.value}</p>
+            <p className="summary">reactive 原子读写链路</p>
+            <p>atom.value.user.name: {reactiveUserName.value}</p>
+            <p>atom.value.user.clicks: {reactiveUserClicks.value}</p>
+            <p>atom.value.nested.counter: {reactiveNestedCounter.value}</p>
             <div className="row">
               <button
                 className="btn"
-                onClick={() =>
-                  reactive.set('user', 'clicks', (v: number) => v + 1)
-                }
+                onClick={() => atom.set('user', 'clicks', (v: number) => v + 1)}
               >
                 click +1
               </button>
               <button
                 className="btn"
                 onClick={() =>
-                  reactive.set('nested', 'counter', (v: number) => v + 1)
+                  atom.set('nested', 'counter', (v: number) => v + 1)
                 }
               >
                 nested +1
               </button>
               <button
                 className="btn"
-                onClick={() =>
-                  reactive.set('user', 'name', (v: string) => `${v}!`)
-                }
+                onClick={() => atom.set('user', 'name', (v: string) => `${v}!`)}
               >
                 name +!
               </button>
               <button
                 className="btn"
                 onClick={() =>
-                  reactive.set('list', (prev: ReactiveListItem[]) =>
+                  atom.set('list', (prev: ReactiveListItem[]) =>
                     prev.concat({ id: `item-${prev.length + 1}` })
                   )
                 }
@@ -1069,7 +1063,7 @@ function FcShowcase() {
               </button>
             </div>
             <p>
-              reactive.value.list ids: {reactiveListIds.value.join(', ') || '-'}
+              atom.value.list ids: {reactiveListIds.value.join(', ') || '-'}
             </p>
           </div>
         </When>

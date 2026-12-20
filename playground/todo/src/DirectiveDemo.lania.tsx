@@ -1,15 +1,15 @@
 import { defineComponent } from '@lania-v/runtime';
-import { createSignal } from '@lania-v/runtime/reactivity';
+import { signal } from '@lania-v/runtime/reactivity';
 import { Each, When } from '@lania-v/runtime/advanced';
 import './watermark-directive';
 import type { PlaygroundWatermarkValue } from './watermark-directive';
 
 export default defineComponent(function DirectiveDemo() {
-  const directiveVisible = createSignal(true);
-  const watermarkText = createSignal('LANIA DEMO');
-  const directiveTone = createSignal<'violet' | 'emerald'>('violet');
-  const rotate = createSignal(-18);
-  const directiveLog = createSignal<string[]>([]);
+  const directiveVisible = signal(true);
+  const watermarkText = signal('LANIA DEMO');
+  const directiveTone = signal<'violet' | 'emerald'>('violet');
+  const rotate = signal(-18);
+  const directiveLog = signal<string[]>([]);
   const renderEmpty = (text: string): any => <p className="empty">{text}</p>;
 
   const pushDirectiveLog = (

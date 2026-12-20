@@ -11,11 +11,11 @@
 
 ```ts
 // playground/todo/src/bare-signal-store.lania.ts
-import { createMemo, createSignal } from '@lania-v/runtime/reactivity-lania';
+import { computed, signal } from '@lania-v/runtime/reactivity-lania';
 
-let count = createSignal(0);
+let count = signal(0);
 
-export const doubled = createMemo(() => count * 2);
+export const doubled = computed(() => count * 2);
 
 export const readCount = () => count;
 
@@ -40,11 +40,7 @@ export const reset = () => {
 ```tsx
 // playground/todo/src/BareSignalDemo.lania.tsx
 import { defineComponent } from '@lania-v/runtime';
-import {
-  createMemo,
-  createSignal,
-  watch,
-} from '@lania-v/runtime/reactivity-lania';
+import { computed, signal, watch } from '@lania-v/runtime/reactivity-lania';
 
 import {
   decrement,
@@ -55,9 +51,9 @@ import {
 } from './bare-signal-store.lania.ts';
 
 export default defineComponent(function BareSignalDemo() {
-  let local = createSignal(0);
-  let name = createSignal('Lania');
-  const localDouble = createMemo(() => local * 2);
+  let local = signal(0);
+  let name = signal('Lania');
+  const localDouble = computed(() => local * 2);
 
   watch(local, (current, previous) => {
     console.log(`[bare-signal] local: ${previous} -> ${current}`);
@@ -86,10 +82,10 @@ export default defineComponent(function BareSignalDemo() {
 | 写 `count = x` / `count += n` / `count++`                            | `this.count.value = ...`                                   |
 | `watch(count, cb)` / `watch([count, other], cb)`                     | `watch(() => this.count.value, ...)`                       |
 | `readonly(count)` / `isSignal(count)` / `provideContext(ctx, count)` | 保留 Signal 对象                                           |
-| `createReactive(...)` 句柄                                           | 不受影响，保持 `state.value.path` 路径视图语义             |
+| `reactive(...)` 句柄                                                 | 不受影响，保持 `state.value.path` 路径视图语义             |
 
 - **裸赋值需要用 `let` 声明信号**（`const` 在 TS 层面不可重新赋值）。
-- 类型入口 `@lania-v/runtime/reactivity-lania` 下 `createSignal` / `createMemo` 返回裸值 `T`；
+- 类型入口 `@lania-v/runtime/reactivity-lania` 下 `signal` / `computed` 返回裸值 `T`；
   需要类型安全的显式 `.value` 时，可从普通 `@lania-v/runtime/reactivity` 入口导入——
   两者运行时是同一实现。
 - 在 `tsconfig.json` 中为 `@lania-v/runtime/reactivity-lania` 配置 `paths` 映射（playground 已内置）。

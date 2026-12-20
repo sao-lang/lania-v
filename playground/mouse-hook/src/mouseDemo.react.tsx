@@ -28,7 +28,7 @@ const MouseDemo = () => {
     createElement(
       'p',
       { className: 'mouse-page-note', key: 'note' },
-      'useMouse uses createSignal and createEffect; the Lania component attaches and removes its listeners with onMount and onCleanup.'
+      'useMouse uses signal and effect; the Lania component attaches and removes its listeners with onMount and onCleanup.'
     ),
   ]);
 };

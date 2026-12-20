@@ -3,8 +3,8 @@
 这个示例来自 `playground/login/src/LoginPage.lania.tsx`，覆盖：
 
 - 表单状态与校验；
-- `createMemo` 派生；
-- `createEffect`；
+- `computed` 派生；
+- `effect`；
 - `onMount`；
 - `When`；
 - `useFormValue` 表单关联；
@@ -91,9 +91,9 @@ const client = new AxiosWrapper(
 
 ```tsx
 import {
-  createEffect,
-  createMemo,
-  createSignal,
+  effect,
+  computed,
+  signal,
   defineComponent,
   onMount,
   useFormValue,
@@ -103,30 +103,30 @@ import { When } from '@lania-v/runtime/advanced';
 type LoginStatus = 'idle' | 'submitting' | 'success';
 
 export default defineComponent(function LoginPage() {
-  const account = createSignal('');
-  const password = createSignal('');
-  const remember = createSignal(false);
-  const passwordVisible = createSignal(false);
-  const status = createSignal<LoginStatus>('idle');
-  const accountTouched = createSignal(false);
-  const passwordTouched = createSignal(false);
+  const account = signal('');
+  const password = signal('');
+  const remember = signal(false);
+  const passwordVisible = signal(false);
+  const status = signal<LoginStatus>('idle');
+  const accountTouched = signal(false);
+  const passwordTouched = signal(false);
 
-  const accountMissing = createMemo(() => account.value.trim().length === 0);
-  const passwordMissing = createMemo(() => password.value.length === 0);
-  const submitting = createMemo(() => status() === 'submitting');
-  const canSubmit = createMemo(
+  const accountMissing = computed(() => account.value.trim().length === 0);
+  const passwordMissing = computed(() => password.value.length === 0);
+  const submitting = computed(() => status() === 'submitting');
+  const canSubmit = computed(
     () => !accountMissing.value && !passwordMissing.value && !submitting.value
   );
-  const accountInvalid = createMemo(
+  const accountInvalid = computed(
     () => accountTouched.value && accountMissing.value
   );
-  const passwordInvalid = createMemo(
+  const passwordInvalid = computed(
     () => passwordTouched.value && passwordMissing.value
   );
 
   useFormValue(() => account.value);
 
-  createEffect(() => {
+  effect(() => {
     console.log('account changed:', account.value);
   });
 
@@ -146,7 +146,7 @@ export default defineComponent(function LoginPage() {
 - `accountInvalid`；
 - 模板中的错误提示。
 
-用 `createMemo` 可以避免重复计算，并让每个读取点只订阅需要的结果。
+用 `computed` 可以避免重复计算，并让每个读取点只订阅需要的结果。
 
 ### `useFormValue`
 
@@ -380,7 +380,7 @@ Scheduler.flush-end
 
 ## 可以继续练习
 
-1. 用 `@lania-v/runtime/internal` 的 `createReactive` 管理整份状态；
+1. 用 `@lania-v/runtime/internal` 的 `reactive` 管理整份状态；
 2. 用 `useFormValidity` 把校验接入原生表单；
 3. 用 `Await` 模拟真实登录请求；
 4. 用 `ErrorBoundary` 捕获请求错误；

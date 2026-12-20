@@ -193,15 +193,15 @@ useFormValidity(() =>
 
 ### Signal / Memo / Effect
 
-| 源码                                           | 编译后                                                    |
-| ---------------------------------------------- | --------------------------------------------------------- |
-| `const count = createSignal(0)`                | 实例字段 `count = createSignal(0)`                        |
-| `const double = createMemo(() => count() * 2)` | `double = createComputedAccessor(() => this.count() * 2)` |
-| `createEffect(() => {...})`                    | `EffectUpdater`，随组件 attach / detach                   |
+| 源码                                         | 编译后                                                    |
+| -------------------------------------------- | --------------------------------------------------------- |
+| `const count = signal(0)`                    | 实例字段 `count = signal(0)`                              |
+| `const double = computed(() => count() * 2)` | `double = createComputedAccessor(() => this.count() * 2)` |
+| `effect(() => {...})`                        | `EffectUpdater`，随组件 attach / detach                   |
 
 注意：
 
-- `createMemo` 在编译组件里不再缓存；
+- `computed` 在编译组件里不再缓存；
 - 模板依赖由编译器静态注入；
 - `watch()` 不会被改写。
 
@@ -242,7 +242,7 @@ useFormValidity(() =>
 
 | 源码                                   | 编译后                                                 |
 | -------------------------------------- | ------------------------------------------------------ |
-| `const count = createReactive(0)`      | `count = createReactive(0)`，引用变为 `this.count`     |
+| `const count = reactive(0)`            | `count = reactive(0)`，引用变为 `this.count`           |
 | `const { a: alias, ...rest } = source` | `alias` / `rest` 各自成为实例字段，`source` 只求值一次 |
 | `const [first, second] = pair()`       | `__setup_tuple_0 = pair()`，元素按索引取字段           |
 
@@ -309,10 +309,10 @@ import { compileFunctionComponentTsx } from '@lania-v/compiler-tsx';
 const result = compileFunctionComponentTsx(
   'Counter.lania.tsx',
   `
-  import { createSignal, defineComponent } from '@lania-v/runtime';
+  import { signal, defineComponent } from '@lania-v/runtime';
 
   export default defineComponent(function Counter() {
-    const count = createSignal(0);
+    const count = signal(0);
     return <button onClick={() => count.set((v) => v + 1)}>{count()}</button>;
   });
   `

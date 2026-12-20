@@ -618,7 +618,7 @@ protected trackSignal<T>(signal: Signal<T>): void
 
 ```ts
 class Counter extends ReactiveElement {
-  count = createSignal(0);
+  count = signal(0);
 
   constructor() {
     super();
@@ -739,7 +739,7 @@ useFormValue(getter: () => unknown): void // compile-only
 ```
 
 ```tsx
-const account = createSignal('');
+const account = signal('');
 useFormValue(() => account());
 ```
 

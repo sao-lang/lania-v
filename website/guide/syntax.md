@@ -27,8 +27,8 @@ return (<><p>a</p><p>b</p></>); // ✅
 ```tsx
 export default defineComponent(function Demo(props: DemoProps) {
   // ── setup 区：顶层语句会被收集为实例字段 ──
-  const count = createSignal(0);
-  const double = createMemo(() => count() * 2);
+  const count = signal(0);
+  const double = computed(() => count() * 2);
   const label = 'count'; // 普通值 → 本地绑定
   onMount(() => console.log('mounted'));
 
@@ -45,8 +45,8 @@ export default defineComponent(function Demo(props: DemoProps) {
 
 | setup 区写法                                | 编译结果                                      |
 | ------------------------------------------- | --------------------------------------------- |
-| `const count = createSignal(0)`             | 实例字段 `this.count`（Signal）               |
-| `const double = createMemo(...)`            | 实例字段 `this.double`（Computed）            |
+| `const count = signal(0)`                   | 实例字段 `this.count`（Signal）               |
+| `const double = computed(...)`              | 实例字段 `this.double`（Computed）            |
 | `const label = 'count'`                     | 本地绑定（不会变成实例 Signal 字段）          |
 | `onMount()` / `onUpdated()` / `onCleanup()` | 生命周期槽（compile-only 标记）               |
 | `props`                                     | 属性快照，每个 prop 的 getter 回读同名 Signal |
@@ -66,7 +66,7 @@ setup 区的语句不会在每次更新时重跑；模板区的表达式才会�
 <p>{double}</p>    // ✅ 同上
 ```
 
-`.lania.tsx` 与 `.lania.ts` 中，`createSignal` / `createMemo` 的绑定可以裸读写（写 `count` 等价
+`.lania.tsx` 与 `.lania.ts` 中，`signal` / `computed` 的绑定可以裸读写（写 `count` 等价
 于 `count.value`，写 `count = 1` 等价于 `count.value = 1`）；`.value` 写法保持兼容。详见
 [响应式基础 · 裸信号读写（`.lania.*`）](/guide/reactivity#裸信号读写-lania)。
 
@@ -77,7 +77,7 @@ setup 区的语句不会在每次更新时重跑；模板区的表达式才会�
 - 依赖为空且可求值的表达式会被优化成静态值。
 
 ```ts
-const state = createReactive({ list: [{ name: 'a' }] });
+const state = reactive({ list: [{ name: 'a' }] });
 
 state.value.list[0].name; // 稳定路径，可精确订阅
 state.value.list[index].name; // 动态下标 → 截断到 list

@@ -176,7 +176,7 @@
 
 - [x] 定义 `Signal<T>` 类型接口
 - [x] 定义 `SignalSetter<T>` 类型
-- [x] 实现 `createSignal(initialValue)`
+- [x] 实现 `signal(initialValue)`
 - [x] 实现 signal 读取函数语义
 - [x] 实现 `.set(value)`
 - [x] 实现 `.set(updaterFn)`
@@ -616,9 +616,9 @@
 
 ### 14.2 基础响应式 API
 
-- [x] 支持 `createSignal`
-- [x] 支持 `createMemo`
-- [x] 支持 `createEffect`
+- [x] 支持 `signal`
+- [x] 支持 `computed`
+- [x] 支持 `effect`
 - [x] 支持 `watch`
 - [x] 支持 `readonly`
 - [x] 支持 `untrack`
@@ -626,7 +626,7 @@
 
 ### 14.3 数据与异步 API
 
-- [x] 支持 `createReactive`（`@lania-v/runtime/internal`：深层对象状态 + 路径订阅）
+- [x] 支持 `reactive`（`@lania-v/runtime/internal`：深层对象状态 + 路径订阅）
 - [x] 删除 `packages/store`（`@lania-v/store`）：对象状态并入 runtime 内部原语
 - [x] 深层响应式
 - [x] 支持 `lazy`

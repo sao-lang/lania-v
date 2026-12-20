@@ -11,12 +11,7 @@
 ## 完整代码
 
 ```tsx
-import {
-  createMemo,
-  createSignal,
-  defineComponent,
-  Each,
-} from '@lania-v/runtime';
+import { computed, signal, defineComponent, Each } from '@lania-v/runtime';
 
 type TodoItem = {
   id: string;
@@ -32,18 +27,18 @@ const createTodoId = () => `todo-${++nextId}`;
 export default defineComponent(function TodoFc() {
   const normalizeText = (value: string) => value.trim().replace(/\s+/g, ' ');
 
-  const todos = createSignal<TodoItem[]>([
+  const todos = signal<TodoItem[]>([
     { id: createTodoId(), text: 'FC: return TSX', completed: false },
     { id: createTodoId(), text: 'FC: list via Each', completed: true },
   ]);
-  const draft = createSignal('');
-  const filter = createSignal<TodoFilter>('all');
+  const draft = signal('');
+  const filter = signal<TodoFilter>('all');
 
-  const remainingCount = createMemo(
+  const remainingCount = computed(
     () => todos().filter((item) => !item.completed).length
   );
 
-  const filteredTodos = createMemo(() => {
+  const filteredTodos = computed(() => {
     const current = filter();
     const items = todos();
 
@@ -165,9 +160,9 @@ export default defineComponent(function TodoFc() {
 ### 状态
 
 ```ts
-const todos = createSignal<TodoItem[]>([]);
-const draft = createSignal('');
-const filter = createSignal<TodoFilter>('all');
+const todos = signal<TodoItem[]>([]);
+const draft = signal('');
+const filter = signal<TodoFilter>('all');
 ```
 
 三个 Signal 分别表示：
@@ -179,7 +174,7 @@ const filter = createSignal<TodoFilter>('all');
 ### 派生值
 
 ```ts
-const remainingCount = createMemo(
+const remainingCount = computed(
   () => todos().filter((item) => !item.completed).length
 );
 ```
@@ -187,7 +182,7 @@ const remainingCount = createMemo(
 `remainingCount` 只依赖 `todos`。`todos.set()` 会让它重新计算。
 
 ```ts
-const filteredTodos = createMemo(() => {
+const filteredTodos = computed(() => {
   const current = filter();
   const items = todos();
   // ...
@@ -244,7 +239,7 @@ __laniaCompile.TodoFc.renderPlan.runtimeUpdaters;
 
 ## 可以继续练习
 
-1. 把 `todos` 换成 `@lania-v/runtime/internal` 的 `createReactive`，按路径更新；
-2. 用 `createMemo` 派生选中态；
+1. 把 `todos` 换成 `@lania-v/runtime/internal` 的 `reactive`，按路径更新；
+2. 用 `computed` 派生选中态；
 3. 给 `Each` 加 `TransitionGroup` 做增删动画；
 4. 用 `watch` + `fetch` 从接口加载初始数据。

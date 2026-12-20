@@ -4,9 +4,9 @@ import {
   onMount,
   useFormValue,
 } from '@lania-v/runtime';
-import { createMemo, watch } from '@lania-v/runtime/reactivity';
+import { computed, watch } from '@lania-v/runtime/reactivity';
 import { Case, Default, Switch, When } from '@lania-v/runtime/advanced';
-import { createReactive } from '@lania-v/runtime/internal';
+import { reactive } from '@lania-v/runtime/internal';
 import {
   ApiError,
   type AuthSession,
@@ -39,7 +39,7 @@ export default defineComponent(function LoginPage() {
   const rememberedAccount = readRememberedAccount();
 
   // 表单是一份整体状态，用 atom 按字段路径精确订阅；写入统一走 set()。
-  const form = createReactive({
+  const form = reactive({
     mode: 'login' as AuthMode,
     account: rememberedAccount,
     password: '',
@@ -56,32 +56,32 @@ export default defineComponent(function LoginPage() {
   });
 
   // 登录态：初始值取本地缓存，刷新页面后先按已登录渲染，再由 /auth/me 校验。
-  const session = createReactive<{ current: AuthSession | null }>({
+  const session = reactive<{ current: AuthSession | null }>({
     current: getSession(),
   });
 
   // 让宿主元素参与原生表单提交：<form> 里提交时会带上当前账号。
   useFormValue(() => form.value.account);
 
-  const isRegister = createMemo(() => form.value.mode === 'register');
-  const isForgot = createMemo(() => form.value.mode === 'forgot');
-  const needsPassword = createMemo(() => !isForgot.value);
-  const submitting = createMemo(() => form.value.status === 'submitting');
-  const accountMissing = createMemo(
+  const isRegister = computed(() => form.value.mode === 'register');
+  const isForgot = computed(() => form.value.mode === 'forgot');
+  const needsPassword = computed(() => !isForgot.value);
+  const submitting = computed(() => form.value.status === 'submitting');
+  const accountMissing = computed(
     () => form.value.account.trim().length < ACCOUNT_MIN_LENGTH
   );
-  const passwordMissing = createMemo(
+  const passwordMissing = computed(
     () => form.value.password.length < PASSWORD_MIN_LENGTH
   );
-  const newPasswordMissing = createMemo(
+  const newPasswordMissing = computed(
     () => form.value.newPassword.length < PASSWORD_MIN_LENGTH
   );
-  const confirmMismatch = createMemo(
+  const confirmMismatch = computed(
     () =>
       form.value.confirmPassword.length > 0 &&
       form.value.confirmPassword !== form.value.newPassword
   );
-  const canSubmit = createMemo(() => {
+  const canSubmit = computed(() => {
     if (submitting.value || accountMissing.value) return false;
     if (isForgot.value) {
       return (
@@ -91,10 +91,10 @@ export default defineComponent(function LoginPage() {
     }
     return !passwordMissing.value;
   });
-  const accountInvalid = createMemo(
+  const accountInvalid = computed(
     () => form.value.accountTouched && accountMissing.value
   );
-  const passwordInvalid = createMemo(
+  const passwordInvalid = computed(
     () =>
       form.value.passwordTouched && needsPassword.value && passwordMissing.value
   );
@@ -199,12 +199,12 @@ export default defineComponent(function LoginPage() {
     form.set('passwordTouched', false);
   };
 
-  const headline = createMemo(() => {
+  const headline = computed(() => {
     if (form.value.mode === 'forgot') return '重置密码';
     return form.value.mode === 'register' ? '创建账号' : '欢迎回来';
   });
 
-  const summary = createMemo(() => {
+  const summary = computed(() => {
     if (form.value.mode === 'forgot')
       return '输入账号并设置新密码，重置后旧会话会失效。';
     return form.value.mode === 'register'
@@ -212,7 +212,7 @@ export default defineComponent(function LoginPage() {
       : '登录后继续查看编译产物与运行时演示。';
   });
 
-  const submitLabel = createMemo(() => {
+  const submitLabel = computed(() => {
     if (submitting.value) {
       if (form.value.mode === 'forgot') return '正在重置…';
       return form.value.mode === 'register' ? '正在注册…' : '正在登录…';

@@ -1,9 +1,5 @@
 import { defineComponent } from '@lania-v/runtime';
-import {
-  createMemo,
-  createSignal,
-  watch,
-} from '@lania-v/runtime/reactivity-lania';
+import { computed, signal, watch } from '@lania-v/runtime/reactivity-lania';
 
 import {
   decrement,
@@ -15,10 +11,10 @@ import {
 
 export default defineComponent(function BareSignalDemo() {
   // `.lania.*` 里可以省略 `.value` 直接读写；可写信号用 let 声明。
-  let local = createSignal(0);
-  let name = createSignal('Lania');
-  const localDouble = createMemo(() => local * 2);
-  const greeting = createMemo(() => `Hello, ${name}!`);
+  let local = signal(0);
+  let name = signal('Lania');
+  const localDouble = computed(() => local * 2);
+  const greeting = computed(() => `Hello, ${name}!`);
 
   watch(local, (current, previous) => {
     console.log(`[bare-signal] local: ${previous} -> ${current}`);

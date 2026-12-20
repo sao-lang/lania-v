@@ -23,7 +23,7 @@ features:
   - title: 编译优先，不做整树 Diff
     details: 编译器把 TSX 拆成 Component IR、renderPlan、Slot 与 Updater。运行时只执行已经规划好的精确更新。
   - title: Signal 驱动的细粒度更新
-    details: createSignal / createMemo / createEffect 组成依赖图，变更按优先级进入 Scheduler，只写入真正变化的 Slot。
+    details: signal / computed / effect 组成依赖图，变更按优先级进入 Scheduler，只写入真正变化的 Slot。
   - title: 原生 Web Components
     details: 每个组件最终是一个 Custom Element，可单独分发、在任意页面挂载，也可以与 React、Vue 等框架共存。
   - title: 声明式增强组件
@@ -54,7 +54,7 @@ TSX / FC
 所以一次更新可以短到只有几步：
 
 ```ts
-const count = createSignal(0);
+const count = signal(0);
 
 // 编译后的 updater 只订阅 count，只写入绑定 count 的文本 Slot
 count.set((value) => value + 1);
@@ -63,10 +63,10 @@ count.set((value) => value + 1);
 ## 从一个组件开始
 
 ```tsx
-import { createSignal, defineComponent } from '@lania-v/runtime';
+import { signal, defineComponent } from '@lania-v/runtime';
 
 export default defineComponent(function Counter() {
-  const count = createSignal(0);
+  const count = signal(0);
 
   return (
     <button onClick={() => count.set((value) => value + 1)}>

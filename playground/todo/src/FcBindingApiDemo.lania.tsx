@@ -6,7 +6,7 @@ import {
   createRef,
   defineComponent,
 } from '@lania-v/runtime';
-import { createSignal } from '@lania-v/runtime/reactivity';
+import { signal } from '@lania-v/runtime/reactivity';
 import { Each } from '@lania-v/runtime/advanced';
 
 type BindingPanelExpose = {
@@ -182,12 +182,12 @@ const BindingInput = defineComponent(function BindingInput(props: {
 });
 
 export default defineComponent(function FcBindingApiDemo() {
-  const collapsed = createSignal(false);
-  const panelTitle = createSignal('FC Binding Panel');
-  const footerEnabled = createSignal(true);
+  const collapsed = signal(false);
+  const panelTitle = signal('FC Binding Panel');
+  const footerEnabled = signal(true);
   const panelRef = createRef<BindingPanelExpose>();
   const inputExposeRef = createRef<BindingInputExpose>();
-  const submitLog = createSignal<string[]>([]);
+  const submitLog = signal<string[]>([]);
 
   const pushSubmitLog = (label: string) => {
     submitLog.value = ((previous) => [label, ...previous].slice(0, 6))(

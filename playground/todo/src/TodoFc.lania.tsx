@@ -1,6 +1,6 @@
 // @ts-nocheck
 import { defineComponent } from '@lania-v/runtime';
-import { createMemo, createSignal } from '@lania-v/runtime/reactivity';
+import { computed, signal } from '@lania-v/runtime/reactivity';
 
 import type { TodoFilter, TodoItem } from './todo-shared';
 import { createTodoId } from './todo-shared';
@@ -9,17 +9,17 @@ const TodoFc = defineComponent(function TodoFc() {
   const normalizeText = (value: string): string =>
     value.trim().replace(/\s+/g, ' ');
 
-  const todos = createSignal<TodoItem[]>([
+  const todos = signal<TodoItem[]>([
     { id: createTodoId(), text: 'FC: return TSX', completed: false },
     { id: createTodoId(), text: 'FC: list via map()', completed: true },
   ]);
-  const draft = createSignal('');
-  const filter = createSignal<TodoFilter>('all');
+  const draft = signal('');
+  const filter = signal<TodoFilter>('all');
 
-  const remainingCount = createMemo(
+  const remainingCount = computed(
     () => todos().filter((item) => !item.completed).length
   );
-  const filteredTodos = createMemo(() => {
+  const filteredTodos = computed(() => {
     const f = filter();
     const items = todos();
     if (f === 'active') return items.filter((item) => !item.completed);

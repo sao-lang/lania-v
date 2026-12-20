@@ -65,11 +65,11 @@ export * from './dev/hmr';
 
 ```ts
 import { defineComponent, createRoot } from '@lania-v/runtime';
-import { createSignal, createEffect } from '@lania-v/runtime/reactivity';
+import { signal, effect } from '@lania-v/runtime/reactivity';
 import { When, Each } from '@lania-v/runtime/advanced';
 ```
 
-对象型状态请使用 `@lania-v/runtime/internal` 的 `createReactive()`；单一值用 `createSignal()`。
+对象型状态请使用 `@lania-v/runtime/internal` 的 `reactive()`；单一值用 `signal()`。
 
 ### 为什么有 `dev` / `prod`
 
@@ -122,7 +122,7 @@ import {
 ### `reactivity`
 
 ```ts
-import { createSignal } from '@lania-v/runtime/reactivity';
+import { signal } from '@lania-v/runtime/reactivity';
 ```
 
 响应式核心随 runtime 一起分发，但**不从一级入口导出**，必须显式按此子路径引入。
@@ -130,14 +130,10 @@ import { createSignal } from '@lania-v/runtime/reactivity';
 ### `reactivity-lania`
 
 `.lania.tsx` / `.lania.ts` 文件专用入口：运行时与 `reactivity` 相同，只是类型上
-`createSignal` / `createMemo` 返回裸值 `T`、`watch` 接受裸 source（编译器会改写为 `.value` 访问）。
+`signal` / `computed` 返回裸值 `T`、`watch` 接受裸 source（编译器会改写为 `.value` 访问）。
 
 ```ts
-import {
-  createSignal,
-  createMemo,
-  watch,
-} from '@lania-v/runtime/reactivity-lania';
+import { signal, computed, watch } from '@lania-v/runtime/reactivity-lania';
 ```
 
 ### `component`
@@ -276,31 +272,31 @@ import {
 - runtime 一级入口保持精简，只携带基础能力；
 - SSR 的 `ssrRenderEnhancedBoundary` 等底层能力留在 runtime 内部。
 
-## 对象状态：`createReactive`
+## 对象状态：`reactive`
 
 深层对象状态从 runtime 内部入口使用，不再有独立的 `@lania-v/store` 包：
 
 ```ts
-import { createReactive } from '@lania-v/runtime/internal';
+import { reactive } from '@lania-v/runtime/internal';
 
-const state = createReactive({ user: { name: 'Ada' }, list: [] });
+const state = reactive({ user: { name: 'Ada' }, list: [] });
 state.value.user.name;            // 路径级订阅
 state.set('user.name', 'Grace');  // 按路径不可变更新
 state.snapshot(); / state.hydrate(next); / state.dispose();
 ```
 
-`createReactive` 不是公共业务 API：它走 `@lania-v/runtime/internal`，由编译器按对象状态句柄识别。
+`reactive` 不是公共业务 API：它走 `@lania-v/runtime/internal`，由编译器按对象状态句柄识别。
 
 | API                              | 作用                                                                 |
 | -------------------------------- | -------------------------------------------------------------------- |
-| `createReactive(initial)`        | 深层对象状态：`state.value.x` 按路径精确订阅，`.set(path, v)` 路径写 |
+| `reactive(initial)`              | 深层对象状态：`state.value.x` 按路径精确订阅，`.set(path, v)` 路径写 |
 | `isReactive(value)`              | 判断是否为对象状态句柄                                               |
 | `state.peek()` / `state.reset()` | 无订阅读取 / 恢复初始值                                              |
 | `state.snapshot()` / `hydrate()` | 整份快照 / 恢复                                                      |
 | `state.dispose()`                | 清空订阅与路径版本                                                   |
 | `state.pathVersion(path)`        | 取某路径的版本号 signal；编译器生成的静态依赖即来自它                |
 
-派生值用 `createMemo()`，批量写入用 `batch()`，状态的组织与共享用 `createContext()` / `provideContext()`。
+派生值用 `computed()`，批量写入用 `batch()`，状态的组织与共享用 `createContext()` / `provideContext()`。
 
 ## `@lania-v/runtime/reactivity`
 
@@ -308,9 +304,9 @@ state.snapshot(); / state.hydrate(next); / state.dispose();
 
 ```ts
 import {
-  createSignal,
-  createMemo,
-  createEffect,
+  signal,
+  computed,
+  effect,
   watch,
   batch,
   tick,
@@ -467,7 +463,7 @@ import { laniaFcVitePlugin, laniaVitePlugin } from '@lania-v/vite-plugin';
 业务构建通常只需要：
 
 ```ts
-import { createSignal, defineComponent } from '@lania-v/runtime';
+import { signal, defineComponent } from '@lania-v/runtime';
 ```
 
 ## 版本

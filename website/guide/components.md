@@ -5,10 +5,10 @@
 ## 定义组件
 
 ```tsx
-import { createSignal, defineComponent } from '@lania-v/runtime';
+import { signal, defineComponent } from '@lania-v/runtime';
 
 export default defineComponent(function Counter() {
-  const count = createSignal(0);
+  const count = signal(0);
 
   return (
     <button onClick={() => count.set((value) => value + 1)}>
@@ -531,7 +531,7 @@ Context 通过 DOM 事件冒泡查找最近的 provider，不依赖组件树全�
 ```tsx
 import {
   createContext,
-  createSignal,
+  signal,
   defineComponent,
   provideContext,
   useContext,
@@ -542,7 +542,7 @@ const ThemeContext = createContext<'light' | 'dark'>('light');
 const ThemeProvider = defineComponent(function ThemeProvider(props: {
   children?: unknown;
 }) {
-  const theme = createSignal<'light' | 'dark'>('dark');
+  const theme = signal<'light' | 'dark'>('dark');
 
   // 编译期改写成 provideContext(this, ThemeContext, theme)
   provideContext(ThemeContext, theme);
@@ -635,15 +635,15 @@ const variables = consumeStyleVariables(child);
 
 ```tsx
 import {
-  createSignal,
+  signal,
   defineComponent,
   useFormValue,
   useFormValidity,
 } from '@lania-v/runtime';
 
 export default defineComponent(function CredentialField() {
-  const account = createSignal('');
-  const valid = createSignal(false);
+  const account = signal('');
+  const valid = signal(false);
 
   useFormValue(() => account.value);
 

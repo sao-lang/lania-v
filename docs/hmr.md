@@ -48,10 +48,10 @@ class Card extends ReactiveElement {
   private __prop_title: any;
   protected count: any;
   protected __laniaSetup(): void {
-    this.__prop_title = createSignal(
+    this.__prop_title = signal(
       resolvePropInitialValue(this, 'title', undefined)
     );
-    this.count = createSignal(0);
+    this.count = signal(0);
   }
   constructor() {
     super();

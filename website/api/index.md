@@ -12,7 +12,7 @@
 
 ```ts
 // 运行时主入口：绝大多数业务代码只需要它
-import { createSignal, defineComponent } from '@lania-v/runtime';
+import { signal, defineComponent } from '@lania-v/runtime';
 
 // 高级调试入口
 import {
@@ -47,16 +47,16 @@ import { ENHANCED_COMPONENT_NAMES } from '@lania-v/shared';
 
 ## API 分区
 
-| 分区                                     | 内容                                                                        |
-| ---------------------------------------- | --------------------------------------------------------------------------- |
-| [响应式 API](/api/reactivity)            | Signal、Memo、Effect、Scheduler、对象状态（createReactive）、Owner、Context |
-| [组件 API](/api/component)               | `defineComponent`、挂载、生命周期、slots、expose、表单、`ReactiveElement`   |
-| [DOM 与绑定 API](/api/dom)               | class、style、html、model、ref、指令、Slot、Updater                         |
-| [增强组件 API](/api/enhanced-components) | `When`、`Each`、`Teleport`、`KeepAlive`、`Transition`、`Suspense` 等        |
-| [编译期 API](/api/compile-time)          | compile-only 标记、编译器入口、插件                                         |
-| [SSR API](/api/ssr)                      | 字符串渲染、DSD、Islands、水合                                              |
-| [Vite 插件](/api/plugin)                 | 插件选项、transform、HMR、调试                                              |
-| [包与导出入口](/api/packages)            | 各包职责与子路径                                                            |
+| 分区                                     | 内容                                                                      |
+| ---------------------------------------- | ------------------------------------------------------------------------- |
+| [响应式 API](/api/reactivity)            | Signal、Memo、Effect、Scheduler、对象状态（reactive）、Owner、Context     |
+| [组件 API](/api/component)               | `defineComponent`、挂载、生命周期、slots、expose、表单、`ReactiveElement` |
+| [DOM 与绑定 API](/api/dom)               | class、style、html、model、ref、指令、Slot、Updater                       |
+| [增强组件 API](/api/enhanced-components) | `When`、`Each`、`Teleport`、`KeepAlive`、`Transition`、`Suspense` 等      |
+| [编译期 API](/api/compile-time)          | compile-only 标记、编译器入口、插件                                       |
+| [SSR API](/api/ssr)                      | 字符串渲染、DSD、Islands、水合                                            |
+| [Vite 插件](/api/plugin)                 | 插件选项、transform、HMR、调试                                            |
+| [包与导出入口](/api/packages)            | 各包职责与子路径                                                          |
 
 ## 三种 API
 
@@ -65,8 +65,8 @@ import { ENHANCED_COMPONENT_NAMES } from '@lania-v/shared';
 可以在任何 JS/TS 环境调用：
 
 ```ts
-const count = createSignal(0);
-const double = createMemo(() => count() * 2);
+const count = signal(0);
+const double = computed(() => count() * 2);
 ```
 
 ### 2. 编译链 API

@@ -1,9 +1,5 @@
 import { css, defineComponent, onCleanup, onMount } from '@lania-v/runtime';
-import {
-  createEffect,
-  createSignal,
-  type Signal,
-} from '@lania-v/runtime/reactivity';
+import { effect, signal, type Signal } from '@lania-v/runtime/reactivity';
 import {
   createMouseSnapshot,
   initialMouseSnapshot,
@@ -11,7 +7,7 @@ import {
 } from './mouseSnapshot';
 
 const MouseTracker = defineComponent(function MouseTracker() {
-  const mouse = createSignal<MouseSnapshot>(initialMouseSnapshot);
+  const mouse = signal<MouseSnapshot>(initialMouseSnapshot);
   const useMouse = (snapshot: Signal<MouseSnapshot>) => {
     const eventTypes = [
       'mousemove',
@@ -29,7 +25,7 @@ const MouseTracker = defineComponent(function MouseTracker() {
       snapshot.value = createMouseSnapshot(event);
     };
 
-    createEffect(() => {
+    effect(() => {
       console.log('[useMouse]', snapshot.value);
     });
 

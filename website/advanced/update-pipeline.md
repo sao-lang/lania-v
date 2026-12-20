@@ -223,7 +223,7 @@ for (const updater of runtimeUpdaters) {
 
 ## 8. effect 队列
 
-`createEffect()` 与 `watch()` 使用 `scheduleEffect()`：
+`effect()` 与 `watch()` 使用 `scheduleEffect()`：
 
 ```ts
 triggerEffect = () => scheduler.scheduleEffect(runEffect);

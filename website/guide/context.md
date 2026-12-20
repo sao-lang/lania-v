@@ -22,7 +22,7 @@ consumer dispatch 'lania:context-request'
 ```tsx
 import {
   createContext,
-  createSignal,
+  signal,
   defineComponent,
   provideContext,
   useContext,
@@ -33,7 +33,7 @@ const ThemeContext = createContext<'light' | 'dark'>('light');
 const ThemeProvider = defineComponent(function ThemeProvider(props: {
   children?: unknown;
 }) {
-  const theme = createSignal<'light' | 'dark'>('dark');
+  const theme = signal<'light' | 'dark'>('dark');
 
   // 编译期改写成 provideContext(this, ThemeContext, theme)
   provideContext(ThemeContext, theme);

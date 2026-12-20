@@ -82,7 +82,7 @@ interface ComponentIR {
 对于状态路径，编译器只保留**可静态命名**的部分。遇到动态下标会截断到最后一个静态前缀：
 
 ```ts
-const state = createReactive({ list: [{ name: 'a' }] });
+const state = reactive({ list: [{ name: 'a' }] });
 
 state.value.list[0].name; // 可稳定分析的路径
 state.value.list[index].name; // 动态下标，截断到 list
@@ -181,7 +181,7 @@ interface ComponentRenderPlanIR {
 
 ```tsx
 const Counter = defineComponent(function Counter() {
-  const count = createSignal(0);
+  const count = signal(0);
   return (
     <button onClick={() => count.set((v) => v + 1)}>count: {count()}</button>
   );
@@ -195,7 +195,7 @@ class Counter extends ReactiveElement {
   static tagName = 'x-counter';
   static renderMode = 'shadow';
 
-  count = createSignal(0);
+  count = signal(0);
 
   _renderAndMount() {
     const template = __Counter_staticTemplate;

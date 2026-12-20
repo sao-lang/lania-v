@@ -5,30 +5,35 @@
 - 说明 `@lania-v/runtime` 当前已经落地并可直接使用的 API。
 - 说明 `FC / TSX` 的正式主路径写法，避免语法规则散落在多份文档中。
 
+> **命名变更（2026-12-20）**：`createSignal` → `signal`，`createMemo` → `computed`，
+> `createEffect` → `effect`，`createReactive` → `reactive`。旧名已移除（破坏性变更，
+> 随 0.1.0 发布）。对象状态改为 Vue 风格裸读写：`const state = reactive({...});
+state.user.name = 'Grace';`（`state.value.x` 与 `state.set(path, v)` 兼容保留）。
+
 ## 1. 核心响应式 API
 
-### `createSignal()`
+### `signal()`
 
 ```ts
-const count = createSignal(0);
+const count = signal(0);
 
 count.value;
 count.set(1);
 count.update((value) => value + 1);
 ```
 
-### `createMemo()`
+### `computed()`
 
 ```ts
-const count = createSignal(1);
-const doubled = createMemo(() => count.value * 2);
+const count = signal(1);
+const doubled = computed(() => count.value * 2);
 ```
 
-在 `FC / .lania.tsx` 里，`createMemo` 声明的计算属性会被编译成组件实例上的**可读句柄字段**：
+在 `FC / .lania.tsx` 里，`computed` 声明的计算属性会被编译成组件实例上的**可读句柄字段**：
 
 ```ts
-const account = createSignal('');
-const accountMissing = createMemo(() => account.value.trim().length === 0);
+const account = signal('');
+const accountMissing = computed(() => account.value.trim().length === 0);
 
 onMount(() => {
   // 裸引用拿到的是句柄本身，和 signal 一样是可调用对象
@@ -44,11 +49,11 @@ onMount(() => {
 - `this.accountMissing` 不调用时得到的是句柄，而不是布尔值，便于把计算属性当参数传递。
 - 句柄不缓存，每次读取都重新求值；模板 updater 的订阅依赖由编译期静态注入，不依赖运行时调度。
 
-### `createEffect()`
+### `effect()`
 
 ```ts
-const count = createSignal(0);
-const stop = createEffect(() => {
+const count = signal(0);
+const stop = effect(() => {
   console.log(count.value);
 });
 
@@ -58,7 +63,7 @@ stop();
 ### `readonly()`
 
 ```ts
-const count = createSignal(1);
+const count = signal(1);
 const publicCount = readonly(count);
 ```
 
@@ -533,10 +538,10 @@ export default Parent;
 默认情况下组件是普通自定义元素，不参与原生表单提交。需要参与时显式声明：
 
 ```tsx
-import { createSignal, defineComponent, useFormValue } from '@lania-v/runtime';
+import { signal, defineComponent, useFormValue } from '@lania-v/runtime';
 
 export default defineComponent(function CredentialField() {
-  const account = createSignal('');
+  const account = signal('');
 
   // 组件对外暴露的表单值
   useFormValue(() => account.value);
@@ -562,7 +567,7 @@ export default defineComponent(function CredentialField() {
 校验参与原生表单校验：
 
 ```tsx
-const valid = createSignal(false);
+const valid = signal(false);
 
 useFormValidity(() =>
   valid.value ? true : { valid: false, message: '请输入有效值' }

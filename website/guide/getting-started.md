@@ -93,10 +93,10 @@ declare namespace JSX {
 
 ```tsx
 import { defineComponent } from '@lania-v/runtime';
-import { createSignal } from '@lania-v/runtime/reactivity-lania';
+import { signal } from '@lania-v/runtime/reactivity-lania';
 
 export default defineComponent(function Counter() {
-  let count = createSignal(0);
+  let count = signal(0);
 
   return (
     <section className="counter">

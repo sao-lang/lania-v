@@ -1,5 +1,5 @@
 import { defineComponent } from '@lania-v/runtime';
-import { createSignal } from '@lania-v/runtime/reactivity';
+import { signal } from '@lania-v/runtime/reactivity';
 import { Each, When } from '@lania-v/runtime/advanced';
 
 import {
@@ -12,12 +12,12 @@ import {
 
 export default defineComponent(function BenchmarkFc() {
   const eachItemKey = ((item: BenchItem) => item.id) as never;
-  const count = createSignal(0);
-  const items = createSignal(buildBenchItems());
-  const patchVersion = createSignal(0);
-  const toggleVisible = createSignal(true);
-  const draft = createSignal('seed');
-  const middleSnapshot = createSignal(
+  const count = signal(0);
+  const items = signal(buildBenchItems());
+  const patchVersion = signal(0);
+  const toggleVisible = signal(true);
+  const draft = signal('seed');
+  const middleSnapshot = signal(
     describeBenchItem(items.value[BENCH_MIDDLE_ROW_INDEX])
   );
 

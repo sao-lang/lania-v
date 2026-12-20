@@ -601,10 +601,10 @@ computed 依赖递归展开：
 317      ),
 ```
 
-| 行      | 逐行解释                                                                                                                        |
-| ------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| 307-309 | 只在类代码真的用到内部能力时才注入 `__laniaInternal` import。                                                                   |
-| 312-317 | 统一生成 runtime 与 reactivity 的命名空间导入 + 解构，保证生成代码中的 `TextSlot`、`SimpleUpdater`、`createSignal` 等名字可用。 |
+| 行      | 逐行解释                                                                                                                  |
+| ------- | ------------------------------------------------------------------------------------------------------------------------- |
+| 307-309 | 只在类代码真的用到内部能力时才注入 `__laniaInternal` import。                                                             |
+| 312-317 | 统一生成 runtime 与 reactivity 的命名空间导入 + 解构，保证生成代码中的 `TextSlot`、`SimpleUpdater`、`signal` 等名字可用。 |
 
 最终模块组装：
 
@@ -789,7 +789,7 @@ computed 依赖递归展开：
 ### 11.1 创建 signal
 
 ```ts
-540  export const createSignal = <T>(
+540  export const signal = <T>(
 541    initialValue: T,
 542    scheduler: Scheduler = defaultScheduler
 543  ): Signal<T> => {
@@ -1357,7 +1357,7 @@ collectUsedSignalNames()
 | 27    | 取出 `optimizationPass`，优化记录会写回这里，便于调试时看到做了哪些折叠。             |
 | 28    | `usedComputed` 收集“被内联到模板里”的 computed 名字。                                 |
 | 29    | 先保守估算哪些 signal 真的被使用，作为静态折叠的准入条件。                            |
-| 30    | 构建可折叠 signal 表；只有未被写入的 `createSignal(<const>)` 才进去。                 |
+| 30    | 构建可折叠 signal 表；只有未被写入的 `signal(<const>)` 才进去。                       |
 | 31-37 | 递归优化模板节点，做静态 signal 内联、computed 内联、常量折叠。                       |
 | 38-39 | 把稀疏 slot 编号压紧成连续索引，减少运行时表空洞。                                    |
 | 40    | 用优化后的节点重建 `staticHtml` 与各类绑定表。                                        |
@@ -1568,11 +1568,11 @@ updater 合并入口：
 390  };
 ```
 
-| 行      | 逐行解释                                        |
-| ------- | ----------------------------------------------- |
-| 375     | 尝试从 `createSignal(<const>)` 提取常量字面量。 |
-| 378-384 | 三个否决条件：提取失败、可能被写入、已被使用。  |
-| 386     | 通过后才生成 `[signalName, foldedValue]`。      |
+| 行      | 逐行解释                                       |
+| ------- | ---------------------------------------------- |
+| 375     | 尝试从 `signal(<const>)` 提取常量字面量。      |
+| 378-384 | 三个否决条件：提取失败、可能被写入、已被使用。 |
+| 386     | 通过后才生成 `[signalName, foldedValue]`。     |
 
 替换动作：
 
@@ -2094,7 +2094,7 @@ DOM 移除 / 移动
 ## 26. Effect / composable 的清理：`signal.ts:819-855`
 
 ```ts
-819  export const createEffect = (
+819  export const effect = (
 820    effect: EffectCallback,
 821    scheduler: Scheduler = defaultScheduler
 822  ): WatchStopHandle => {

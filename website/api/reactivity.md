@@ -3,12 +3,7 @@
 响应式核心位于 `@lania-v/runtime/reactivity` 二级入口：
 
 ```ts
-import {
-  createSignal,
-  createMemo,
-  createEffect,
-  watch,
-} from '@lania-v/runtime/reactivity';
+import { signal, computed, effect, watch } from '@lania-v/runtime/reactivity';
 ```
 
 `@lania-v/runtime` 会整体再导出它，所以 `from '@lania-v/runtime'` 同样可用；框架内部（组件宿主、slot updater、SSR）也统一从这里取用。
@@ -30,18 +25,18 @@ Signal.set
 
 ## Signal
 
-### `createSignal()`
+### `signal()`
 
 ```ts
-createSignal<T>(initialValue: T, scheduler?: Scheduler): Signal<T>
+signal<T>(initialValue: T, scheduler?: Scheduler): Signal<T>
 ```
 
 创建一个 Signal。第二个参数允许你把该 Signal 的更新交给自定义调度器；绝大多数场景使用默认值即可。
 
 ```ts
-import { createSignal } from '@lania-v/runtime';
+import { signal } from '@lania-v/runtime';
 
-const count = createSignal(0);
+const count = signal(0);
 ```
 
 #### 为什么用 `.value` 读取
@@ -59,7 +54,7 @@ count.value; // 0
 
 ```ts
 function useDouble(source: ReadonlySignal<number>) {
-  return createMemo(() => source.value * 2);
+  return computed(() => source.value * 2);
 }
 
 const double = useDouble(count);
@@ -106,9 +101,7 @@ count.set(Number.NaN); // 相等，不会触发更新
 因为 `set()` 会把函数当作 updater，所以存储函数值需要显式使用 `setValue()`：
 
 ```ts
-const formatter = createSignal<(value: number) => string>((value) =>
-  String(value)
-);
+const formatter = signal<(value: number) => string>((value) => String(value));
 
 formatter.setValue((value) => `${value}%`); // 存函数
 formatter()(42); // '42%'
@@ -117,7 +110,7 @@ formatter()(42); // '42%'
 #### 调度器参数
 
 ```ts
-const custom = createSignal(0, myScheduler);
+const custom = signal(0, myScheduler);
 ```
 
 `Signal.set()` 本身不执行订阅者，而是调用：
@@ -160,7 +153,7 @@ type ReadonlySignal<T> = (() => T) & {
 };
 ```
 
-`createMemo()`、`readonly()` 都返回这种形态。
+`computed()`、`readonly()` 都返回这种形态。
 
 ### `readonly()`
 
@@ -171,7 +164,7 @@ readonly<T>(signal: SignalSource<T>): ReadonlySignal<T>
 创建一个只读视图。它**不复制**内部值，也不复制订阅集合：
 
 ```ts
-const count = createSignal(0);
+const count = signal(0);
 const publicCount = readonly(count);
 
 publicCount(); // 0
@@ -189,28 +182,28 @@ publicCount.peek(); // 0
 
 ## Memo
 
-### `createMemo()`
+### `computed()`
 
 ```ts
-createMemo<T>(compute: () => T, scheduler?: Scheduler): ReadonlySignal<T>
+computed<T>(compute: () => T, scheduler?: Scheduler): ReadonlySignal<T>
 ```
 
 创建一个派生 Signal：
 
 ```ts
-const first = createSignal('Ada');
-const last = createSignal('Lovelace');
+const first = signal('Ada');
+const last = signal('Lovelace');
 
-const fullName = createMemo(() => `${first()} ${last()}`);
+const fullName = computed(() => `${first()} ${last()}`);
 fullName(); // 'Ada Lovelace'
 ```
 
 #### 创建时就会计算一次
 
-与某些“惰性 memo”不同，`createMemo()` 在创建时会立即计算初始值，并且这次计算是 `untrack()` 的：
+与某些“惰性 memo”不同，`computed()` 在创建时会立即计算初始值，并且这次计算是 `untrack()` 的：
 
 ```ts
-createMemo(() => {
+computed(() => {
   // 首次计算不会把外层的依赖误加进来
   return expensiveWork();
 });
@@ -233,17 +226,17 @@ createMemo(() => {
 
 不适合：
 
-- 纯副作用（用 `createEffect()`）；
+- 纯副作用（用 `effect()`）；
 - 只读一次的普通值（直接读 Signal）；
 - 结果依赖非响应式外部变量，但你又期望自动更新。
 
 #### 编译组件中的差异
 
-在 `.lania.tsx` 中，编译器会把 `createMemo()` 声明编译成实例上的 `createComputedAccessor`：
+在 `.lania.tsx` 中，编译器会把 `computed()` 声明编译成实例上的 `createComputedAccessor`：
 
 ```ts
 // 源码
-const double = createMemo(() => count() * 2);
+const double = computed(() => count() * 2);
 
 // 编译后（概念上）
 double = createComputedAccessor(() => this.count() * 2);
@@ -251,7 +244,7 @@ double = createComputedAccessor(() => this.count() * 2);
 
 差异：
 
-| `createMemo`          | `createComputedAccessor`                 |
+| `computed`            | `createComputedAccessor`                 |
 | --------------------- | ---------------------------------------- |
 | 缓存结果              | 每次调用重新计算                         |
 | 有内部 Signal         | 没有内部 Signal                          |
@@ -280,17 +273,17 @@ accessor.peek(); // 重新计算
 
 ## Effect
 
-### `createEffect()`
+### `effect()`
 
 ```ts
-createEffect(effect: EffectCallback, scheduler?: Scheduler): WatchStopHandle
+effect(effect: EffectCallback, scheduler?: Scheduler): WatchStopHandle
 
 type EffectCallback = () => void | (() => void);
 type WatchStopHandle = () => void;
 ```
 
 ```ts
-const stop = createEffect(() => {
+const stop = effect(() => {
   console.log('count =', count());
 });
 ```
@@ -303,7 +296,7 @@ const stop = createEffect(() => {
 4. 调用 `stop()` 时执行清理并解绑依赖。
 
 ```ts
-const stop = createEffect(() => {
+const stop = effect(() => {
   const id = setInterval(() => console.log(count()), 1000);
   return () => clearInterval(id);
 });
@@ -325,11 +318,11 @@ Signal 更新
 
 #### 自动清理
 
-`createEffect()` 会调用 `onOwnerCleanup(stop)`。如果当前存在 Owner（例如 `createScope()`），Effect 会随作用域销毁自动停止。
+`effect()` 会调用 `onOwnerCleanup(stop)`。如果当前存在 Owner（例如 `createScope()`），Effect 会随作用域销毁自动停止。
 
 ```ts
 const scope = createScope(() => {
-  createEffect(() => console.log(count()));
+  effect(() => console.log(count()));
 });
 
 scope.dispose(); // effect 自动停止
@@ -337,7 +330,7 @@ scope.dispose(); // effect 自动停止
 
 #### 编译组件中的差异
 
-在 `.lania.tsx` 中，编译器会把直接出现的 `createEffect(...)` 识别为组件 effect，并生成 `EffectUpdater`：
+在 `.lania.tsx` 中，编译器会把直接出现的 `effect(...)` 识别为组件 effect，并生成 `EffectUpdater`：
 
 - 组件连接时 attach；
 - 组件断开时 detach；
@@ -417,9 +410,9 @@ watch(
 
 getter 源默认按值比较（`Object.is` + 浅层结构比较），所以 `form.status` 写入相同值不会触发回调。`deep` 的比较范围限于普通对象与数组，DOM 节点、类实例按引用比较。
 
-与 `createEffect()` 的区别：
+与 `effect()` 的区别：
 
-| `createEffect` | `watch`                                        |
+| `effect`       | `watch`                                        |
 | -------------- | ---------------------------------------------- |
 | 创建时立即执行 | 默认不立即执行（`immediate: true` 时立即执行） |
 | 回调无参数     | 回调收到新旧值                                 |
@@ -435,7 +428,7 @@ watch([first, last], ([nextFirst, nextLast], [prevFirst, prevLast]) => {
 ```
 
 ::: warning 在编译组件中使用 watch
-编译器只接管直接出现的 `createEffect()`。`watch()` 返回的停止函数需要自己保存，并在 `onCleanup()` 中调用，或把 `watch()` 放进 `createScope()`。
+编译器只接管直接出现的 `effect()`。`watch()` 返回的停止函数需要自己保存，并在 `onCleanup()` 中调用，或把 `watch()` 放进 `createScope()`。
 :::
 
 ### `untrack()`
@@ -447,7 +440,7 @@ untrack<T>(run: () => T): T
 在不收集依赖的上下文中执行：
 
 ```ts
-createEffect(() => {
+effect(() => {
   const current = count();
   const snapshot = untrack(() => other());
   console.log(current, snapshot);
@@ -538,9 +531,9 @@ import {
 ### `batch()`
 
 ```ts
-const a = createSignal(0);
-const b = createSignal(0);
-const total = createMemo(() => a() + b());
+const a = signal(0);
+const b = signal(0);
+const total = computed(() => a() + b());
 
 batch(() => {
   a.set(1);
@@ -571,7 +564,7 @@ await tick();
 
 ## 状态管理
 
-深层对象与按路径订阅由 `@lania-v/runtime/internal` 的 `createReactive()` 提供；派生值用 `createMemo()`，批量写入用 `batch()`。异步数据、延迟值与低优先级调度不是框架原语，用 `watch` + 用户态代码表达。
+深层对象与按路径订阅由 `@lania-v/runtime/internal` 的 `reactive()` 提供；派生值用 `computed()`，批量写入用 `batch()`。异步数据、延迟值与低优先级调度不是框架原语，用 `watch` + 用户态代码表达。
 
 详见 [状态管理](/guide/state)。
 
@@ -580,15 +573,11 @@ await tick();
 在 `.lania.tsx` 与 `.lania.ts` 文件中，signal 可以省略 `.value` 直接读写：
 
 ```tsx
-import {
-  createSignal,
-  createMemo,
-  watch,
-} from '@lania-v/runtime/reactivity-lania';
+import { signal, computed, watch } from '@lania-v/runtime/reactivity-lania';
 
 export default defineComponent(function Counter() {
-  let count = createSignal(0);
-  const doubled = createMemo(() => count * 2);
+  let count = signal(0);
+  const doubled = computed(() => count * 2);
   watch(count, (current, previous) => console.log(previous, current));
 
   return (
@@ -607,12 +596,12 @@ export default defineComponent(function Counter() {
 | 写 `count = x` / `count += n` / `count++` / `count.value = x`        | `this.count.value = ...`                                       |
 | `watch(count, cb)` / `watch([count, other], cb)`                     | `watch(() => this.count.value, cb)`（裸 source 包装成 getter） |
 | `readonly(count)` / `isSignal(count)` / `provideContext(ctx, count)` | 保留 Signal 对象本身                                           |
-| `createReactive(...)` 句柄                                           | 不受影响，保持 `state.value.path` 路径视图语义                 |
+| `reactive(...)` 句柄                                                 | 不受影响，保持 `state.value.path` 路径视图语义                 |
 
 要点：
 
 - **可写信号用 `let` 声明**：`count = x` 需要可重新赋值，`const` 在 TS 层面会报“不能赋值给常量”；
-- **类型入口**：`.lania.*` 里从 `@lania-v/runtime/reactivity-lania` 导入，`createSignal` / `createMemo` 的类型是裸值 `T`，`watch` 接受裸 source；非 `.lania.*` 文件继续用 `@lania-v/runtime/reactivity` 的 `Signal<T>`；
+- **类型入口**：`.lania.*` 里从 `@lania-v/runtime/reactivity-lania` 导入，`signal` / `computed` 的类型是裸值 `T`，`watch` 接受裸 source；非 `.lania.*` 文件继续用 `@lania-v/runtime/reactivity` 的 `Signal<T>`；
 - **`.lania.ts`**：没有组件实例，裸读写直接改写成模块变量的 `.value` 访问（函数参数等同名局部变量不会被误改）；
 - 显式 `.value` 写法完全兼容，不会出现 `count.value.value` 的二次包裹。
 
@@ -644,9 +633,9 @@ interface Scope<T> {
 
 ```ts
 const scope = createScope(() => {
-  const count = createSignal(0);
+  const count = signal(0);
 
-  createEffect(() => {
+  effect(() => {
     console.log(count());
   });
 
@@ -659,8 +648,8 @@ scope.dispose();
 
 作用域内这些 API 会自动注册清理：
 
-- `createEffect()`
-- `createMemo()`
+- `effect()`
+- `computed()`
 - `watch()`（需要手动调用停止函数）
 
 ### `getOwner()` / `runWithOwner()`
@@ -669,7 +658,7 @@ scope.dispose();
 const owner = getOwner();
 
 runWithOwner(owner, () => {
-  createEffect(() => {
+  effect(() => {
     /* 归属到指定 owner */
   });
 });

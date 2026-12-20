@@ -107,7 +107,7 @@ laniaFcVitePlugin({
 
 ### `.lania.*` 的类型入口
 
-`.lania.tsx` / `.lania.ts` 里裸读写 signal 时，需要让 TS 知道 `createSignal` / `createMemo`
+`.lania.tsx` / `.lania.ts` 里裸读写 signal 时，需要让 TS 知道 `signal` / `computed`
 返回的是裸值 `T`。为此提供独立类型入口 `@lania-v/runtime/reactivity-lania`，在 `paths`
 中映射到它（playground 已内置该映射）：
 

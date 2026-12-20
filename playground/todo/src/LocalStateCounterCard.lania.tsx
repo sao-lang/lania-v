@@ -1,9 +1,9 @@
 import { defineComponent } from '@lania-v/runtime';
-import { createSignal } from '@lania-v/runtime/reactivity';
+import { signal } from '@lania-v/runtime/reactivity';
 
 export default defineComponent(function LocalStateCounterCard() {
-  const localCount = createSignal(0);
-  const localDraft = createSignal('local draft');
+  const localCount = signal(0);
+  const localDraft = signal('local draft');
 
   return (
     <div className="item" data-debug="local-state-counter-card">

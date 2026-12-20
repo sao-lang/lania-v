@@ -44,7 +44,7 @@ npm run dev --workspace @lania-v/playground-mouse-hook
 
 ```tsx
 const Counter = defineComponent((props: { title: string }) => {
-  const count = createSignal(0);
+  const count = signal(0);
 
   return (
     <button onClick={() => count.set((value) => value + 1)}>

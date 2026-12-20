@@ -59,7 +59,7 @@ Integration    Vite Plugin / HMR / Devtools / SSR
 
 ### 1. 编译期决定依赖，运行期不做依赖追踪
 
-`createMemo` / `createEffect` 在普通运行时场景仍会动态收集依赖；但在 `.lania.tsx` 的编译产物里，模板绑定的依赖会由编译器静态写入 Updater。
+`computed` / `effect` 在普通运行时场景仍会动态收集依赖；但在 `.lania.tsx` 的编译产物里，模板绑定的依赖会由编译器静态写入 Updater。
 
 这让模板更新不必在每次执行时重新收集依赖，也不必为整棵组件树建立 VNode。
 

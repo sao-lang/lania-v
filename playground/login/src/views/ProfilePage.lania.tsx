@@ -1,7 +1,7 @@
 import { onMount } from '@lania-v/runtime';
-import { createSignal, untrack, watch } from '@lania-v/runtime/reactivity';
+import { signal, untrack, watch } from '@lania-v/runtime/reactivity';
 import { Each, When } from '@lania-v/runtime/advanced';
-import { createReactive } from '@lania-v/runtime/internal';
+import { reactive } from '@lania-v/runtime/internal';
 import {
   ApiError,
   type ListUsersResult,
@@ -31,29 +31,29 @@ const describeError = (error: unknown): string => {
 };
 
 export default function ProfilePage(props: ProfilePageProps) {
-  const users = createReactive<{ items: UserView[] }>({ items: [] });
-  const keyword = createSignal('');
-  const page = createSignal(1);
-  const total = createSignal(0);
-  const state = createSignal<LoadState>('loading');
-  const errorText = createSignal('');
+  const users = reactive<{ items: UserView[] }>({ items: [] });
+  const keyword = signal('');
+  const page = signal(1);
+  const total = signal(0);
+  const state = signal<LoadState>('loading');
+  const errorText = signal('');
 
   // 头部展示当前登录账号：来自 /auth/me，点选列表项时叠加展示该用户的资料。
-  const accountName = createSignal('');
-  const accountMeta = createSignal('');
-  const accountLoading = createSignal(true);
-  const accountError = createSignal('');
-  const selectedId = createSignal<number | null>(null);
+  const accountName = signal('');
+  const accountMeta = signal('');
+  const accountLoading = signal(true);
+  const accountError = signal('');
+  const selectedId = signal<number | null>(null);
 
   // 修改密码表单。
-  const pwdOpen = createSignal(false);
-  const pwdOld = createSignal('');
-  const pwdNew = createSignal('');
-  const pwdConfirm = createSignal('');
-  const pwdBusy = createSignal(false);
-  const pwdMessage = createSignal('');
-  const pwdError = createSignal('');
-  const pwdVisible = createSignal(false);
+  const pwdOpen = signal(false);
+  const pwdOld = signal('');
+  const pwdNew = signal('');
+  const pwdConfirm = signal('');
+  const pwdBusy = signal(false);
+  const pwdMessage = signal('');
+  const pwdError = signal('');
+  const pwdVisible = signal(false);
 
   const PASSWORD_MIN_LENGTH = 6;
 

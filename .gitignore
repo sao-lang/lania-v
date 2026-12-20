@@ -47,3 +47,10 @@ graphify-out
 # conductor / workbuddy 本地工作流产物（不进版本库）
 .conductor/
 .workbuddy/
+
+# conductor 本地状态（运行痕迹，不进版本库）
+.conductor/session.json
+.conductor/ledgers/
+.conductor/baselines/
+.conductor/archive/
+.conductor/execution-state.json

@@ -1,14 +1,14 @@
 import { defineComponent, html } from '@lania-v/runtime';
-import { createMemo, createSignal } from '@lania-v/runtime/reactivity';
+import { computed, signal } from '@lania-v/runtime/reactivity';
 
 export default defineComponent(function BindingCasesDemo() {
-  const modelTitle = createSignal('Lania Binding Demo');
-  const modelWidth = createSignal(320);
-  const modelReady = createSignal(true);
+  const modelTitle = signal('Lania Binding Demo');
+  const modelWidth = signal(320);
+  const modelReady = signal(true);
 
-  const htmlTitle = createSignal('Raw HTML Preview');
-  const htmlTone = createSignal<'violet' | 'emerald'>('violet');
-  const htmlContent = createMemo(() => {
+  const htmlTitle = signal('Raw HTML Preview');
+  const htmlTone = signal<'violet' | 'emerald'>('violet');
+  const htmlContent = computed(() => {
     const badge =
       htmlTone.value === 'violet'
         ? '<span style="color:#7c3aed;">violet</span>'
@@ -21,10 +21,10 @@ export default defineComponent(function BindingCasesDemo() {
     `;
   });
 
-  const classCompact = createSignal(false);
-  const classReady = createSignal(true);
-  const classTone = createSignal<'violet' | 'emerald'>('violet');
-  const classPreview = createMemo(() => [
+  const classCompact = signal(false);
+  const classReady = signal(true);
+  const classTone = signal<'violet' | 'emerald'>('violet');
+  const classPreview = computed(() => [
     'surface-light',
     'binding-case-card',
     `binding-case-card--${classTone.value}`,
@@ -34,10 +34,10 @@ export default defineComponent(function BindingCasesDemo() {
     },
   ]);
 
-  const styleWidth = createSignal(300);
-  const stylePadding = createSignal(18);
-  const styleTone = createSignal<'violet' | 'emerald'>('violet');
-  const stylePreview = createMemo(() => [
+  const styleWidth = signal(300);
+  const stylePadding = signal(18);
+  const styleTone = signal<'violet' | 'emerald'>('violet');
+  const stylePreview = computed(() => [
     'margin-top: 12px;',
     {
       width: `${styleWidth.value}px`,

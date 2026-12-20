@@ -124,7 +124,7 @@ FC 组件默认 `renderMode = 'shadow'`。调试页面内容请用 `page.locator
 - 源码 `playground/todo/src/FcShowcase.lania.tsx:323`：
 
   ```tsx
-  const keepAliveViews = createSignal({
+  const keepAliveViews = signal({
     pageA: <div data-key="page-a">…</div>,
     pageB: <div data-key="page-b">…</div>,
   });
@@ -278,10 +278,10 @@ test('debug suspense', async ({ page }) => {
 
 #### C1. `runs TransitionGroup list interactions`
 
-| 现状                                                                                                     | 断言                                                                                 |
-| -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `count: 3 \| ids: a, b, c` 属于 **createReactive** demo（`reactive.value.list ids:`），Transition 页没有 | 改为断言窗口内出现 `A`/`B`/`C` 三个 chip，以及 `move:*` / `leave:*` / `enter:*` 日志 |
-| 按钮是 `append item` / `move first` / `remove first`                                                     | 不再点 `reverse` / `pop` / `push`（这三个按钮不存在）                                |
+| 现状                                                                                               | 断言                                                                                 |
+| -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `count: 3 \| ids: a, b, c` 属于 **reactive** demo（`reactive.value.list ids:`），Transition 页没有 | 改为断言窗口内出现 `A`/`B`/`C` 三个 chip，以及 `move:*` / `leave:*` / `enter:*` 日志 |
+| 按钮是 `append item` / `move first` / `remove first`                                               | 不再点 `reverse` / `pop` / `push`（这三个按钮不存在）                                |
 
 #### C2. `handles ErrorBoundary reset`
 

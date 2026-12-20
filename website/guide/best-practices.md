@@ -48,35 +48,35 @@ export default defineComponent(function Card(props: CardProps) {
 
 ## 状态放置
 
-| 状态           | 放在哪里                                          |
-| -------------- | ------------------------------------------------- |
-| 只影响当前组件 | 组件内 `createSignal()`                           |
-| 多个组件共享   | 提升到共同父组件，通过 props / context 传递       |
-| 复杂嵌套对象   | `createReactive()`（`@lania-v/runtime/internal`） |
-| 异步数据       | `watch` + `fetch`（用户态）                       |
-| 列表选中态     | `createMemo()`                                    |
-| 跨页面缓存     | `KeepAlive` 或外部状态容器                        |
+| 状态           | 放在哪里                                    |
+| -------------- | ------------------------------------------- |
+| 只影响当前组件 | 组件内 `signal()`                           |
+| 多个组件共享   | 提升到共同父组件，通过 props / context 传递 |
+| 复杂嵌套对象   | `reactive()`（`@lania-v/runtime/internal`） |
+| 异步数据       | `watch` + `fetch`（用户态）                 |
+| 列表选中态     | `computed()`                                |
+| 跨页面缓存     | `KeepAlive` 或外部状态容器                  |
 
-### 不要把所有状态都放进 createReactive
+### 不要把所有状态都放进 reactive
 
 ```ts
 // 不必要
-const state = createReactive({ count: 0, visible: true });
+const state = reactive({ count: 0, visible: true });
 
 // 更直接
-const count = createSignal(0);
-const visible = createSignal(true);
+const count = signal(0);
+const visible = signal(true);
 ```
 
 对象状态的优势是“按字段路径精确订阅 + 可组合派生”，不是“统一管理所有状态”。
 
-### 派生值用 `createMemo`
+### 派生值用 `computed`
 
 ```tsx
-const items = createSignal<Item[]>([]);
-const filter = createSignal<'all' | 'done'>('all');
+const items = signal<Item[]>([]);
+const filter = signal<'all' | 'done'>('all');
 
-const visibleItems = createMemo(() =>
+const visibleItems = computed(() =>
   filter() === 'done' ? items().filter((item) => item.done) : items()
 );
 ```
@@ -169,7 +169,7 @@ onCleanup(() => {
 
 ```ts
 const scope = createScope(() => {
-  createEffect(() => {
+  effect(() => {
     /* ... */
   });
 });
@@ -272,7 +272,7 @@ style={{ width: width() }}          // 会输出 width: 300;，无效
 
 编译器对动态下标、复杂表达式可能只能保守分析。遇到依赖缺失时：
 
-- 把读取显式提取为 `createMemo()`；
+- 把读取显式提取为 `computed()`；
 - 把对象状态路径写入改为稳定路径；
 - 用 `watch(() => state.value.path, cb)` 手动订阅路径。
 
@@ -283,7 +283,7 @@ style={{ width: width() }}          // 会输出 width: 300;，无效
 `lania-v` 的更新粒度已经很细。优先关注：
 
 - 列表 key 是否稳定；
-- 昂贵的派生值是否用 `createMemo()`；
+- 昂贵的派生值是否用 `computed()`；
 - 大列表是否使用 `Virtual`；
 - 高频写入是否用 `batch()` 合并，长任务是否需要用户态切片。
 

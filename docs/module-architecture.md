@@ -181,9 +181,9 @@ TSX / FC -> Component IR -> renderPlan -> Updater -> Slot -> DOM
 
 负责响应式与调度：
 
-- `createSignal`
-- `createMemo`
-- `createEffect`
+- `signal`
+- `computed`
+- `effect`
 - `watch`
 - `scheduler`
 - `reactive`
@@ -193,7 +193,7 @@ TSX / FC -> Component IR -> renderPlan -> Updater -> Slot -> DOM
 
 在 `.lania.*` 文件中 `compiler-tsx` 允许 signal 裸读写（`count` / `count = x`），
 编译期改写为 `.value` 访问；`@lania-v/runtime/reactivity-lania` 是 `.lania.*` 的
-裸值类型入口（`createSignal` / `createMemo` 返回 `T`），普通 `.ts` 文件继续使用
+裸值类型入口（`signal` / `computed` 返回 `T`），普通 `.ts` 文件继续使用
 `reactivity` 的 `Signal<T>`。`.lania.ts` 走模块级改写 `rewriteModuleSignals`。
 
 #### `dom`
