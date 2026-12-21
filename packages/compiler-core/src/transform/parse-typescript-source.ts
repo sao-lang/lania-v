@@ -7,6 +7,11 @@ import ts from 'typescript';
  * 这里集中处理脚本类型推断与 `SourceFile` 创建，避免各处重复拼装参数。
  */
 const getScriptKind = (fileName: string): ts.ScriptKind => {
+  // `.lania` SFC 单文件的模板是 JSX：按 TSX 解析（非 .lania.ts/.tsx 后缀也生效）。
+  if (fileName.endsWith('.lania')) {
+    return ts.ScriptKind.TSX;
+  }
+
   if (fileName.endsWith('.tsx')) {
     return ts.ScriptKind.TSX;
   }

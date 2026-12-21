@@ -15,7 +15,8 @@ TSX / FC -> Component IR -> renderPlan -> Updater -> Slot -> DOM
 
 补充理解：
 
-- `.lania.tsx` 是当前唯一输入方式。
+- `.lania.tsx` 是函数组件 TSX 输入方式；`.lania` 是 SFC 布局模式输入（script/style 块 +
+  顶层 JSX 模板），两者在 Component IR 层汇合同一管线，模板零新语法。
 - `Component IR` 与 `renderPlan` 是统一编译核心。
 - `Signal -> Updater -> Slot -> DOM` 是统一运行时更新链路。
 - 项目明确拒绝 Virtual DOM 和整树 diff 作为主更新模型。

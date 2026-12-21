@@ -28,14 +28,14 @@ return (<><p>a</p><p>b</p></>); // ✅
 export default defineComponent(function Demo(props: DemoProps) {
   // ── setup 区：顶层语句会被收集为实例字段 ──
   const count = signal(0);
-  const double = computed(() => count() * 2);
+  const double = computed(() => count.value * 2);
   const label = 'count'; // 普通值 → 本地绑定
   onMount(() => console.log('mounted'));
 
   // ── 模板区：return 的 JSX 会被编译成模板 IR ──
   return (
     <p>
-      {label}: {double()}
+      {label}: {double.value}
     </p>
   );
 });
@@ -58,10 +58,10 @@ setup 区的语句不会在每次更新时重跑；模板区的表达式才会�
 
 ## 表达式规则
 
-### 调用即订阅，引用即传值
+### 读取 `.value` 即订阅，引用即传值
 
 ```tsx
-<p>{count()}</p>   // ✅ 读取值，并订阅 count
+<p>{count.value}</p>   // ✅ 读取值，并订阅 count
 <p>{count}</p>     // ✅ 在 .lania.* 中同样按值读取并订阅（裸读写）
 <p>{double}</p>    // ✅ 同上
 ```
@@ -85,13 +85,13 @@ state.list[index].name; // 动态下标 → 截断到 list
 
 ### 结构表达式 vs 结构节点
 
-| 写法                                       | 编译结果                                 |
-| ------------------------------------------ | ---------------------------------------- |
-| `{cond ? <A /> : <B />}`                   | `ExpressionIR`：依赖变化时整体重算该位置 |
-| `{cond && <A />}`                          | `ExpressionIR`                           |
-| `{items().map((item) => <li>{item}</li>)}` | `ListIR`：走列表渲染路径                 |
-| `<When when={cond()}>`                     | `IfIR`：分支被保留，切换时不重建无关分支 |
-| `<Each items={items()} key={...}>`         | `ListIR`：带显式 key 与 `fallback`       |
+| 写法                                           | 编译结果                                 |
+| ---------------------------------------------- | ---------------------------------------- |
+| `{cond ? <A /> : <B />}`                       | `ExpressionIR`：依赖变化时整体重算该位置 |
+| `{cond && <A />}`                              | `ExpressionIR`                           |
+| `{items.value.map((item) => <li>{item}</li>)}` | `ListIR`：走列表渲染路径                 |
+| `<When when={cond.value}>`                     | `IfIR`：分支被保留，切换时不重建无关分支 |
+| `<Each items={items.value} key={...}>`         | `ListIR`：带显式 key 与 `fallback`       |
 
 结论：三种写法都能编译，但**需要保留分支内部状态、需要稳定 key、需要 fallback 时，用增强组件**。
 
@@ -113,8 +113,8 @@ state.list[index].name; // 动态下标 → 截断到 list
 ### 普通属性与 property
 
 ```tsx
-<input value={draft()} placeholder="type here" />
-<button disabled={!ready()}>submit</button>
+<input value={draft.value} placeholder="type here" />
+<button disabled={!ready.value}>submit</button>
 ```
 
 编译器会区分普通 attribute、DOM property（`value`、`checked`、`selected` 等）、事件与指令，并按目标选择写入方式。
@@ -126,7 +126,7 @@ state.list[index].name; // 动态下标 → 截断到 list
   className="card"
   class={[
     'panel',
-    { active: isActive(), disabled: !ready() },
+    { active: isActive(), disabled: !ready.value },
     tone() === 'danger' && 'panel--danger',
   ]}
 />
@@ -160,7 +160,7 @@ const content = html`<strong>${title()}</strong>`;
 ### 事件
 
 ```tsx
-<button onClick={() => count.set(1)} />
+<button onClick={() => (count.value = 1)} />
 <button onClick={{ handler: save, modifiers: { stop: true, prevent: true } }} />
 <button onClick={{ handler: save, listener: { capture: true, passive: true } }} />
 <input onKeyDown={{ handler: submit, modifiers: { enter: true } }} />
@@ -186,7 +186,7 @@ const content = html`<strong>${title()}</strong>`;
 <input model={title} />
 <input model={{ target: count, modifiers: { number: true } }} />
 <input type="checkbox" model={{ target: ready, prop: 'checked' }} />
-<input model={{ source: { get: () => draft(), set: (v) => draft.set(v) } }} />
+<input model={{ source: { get: () => draft.value, set: (v) => (draft.value = v) } }} />
 ```
 
 | 键          | 说明                                                   |
@@ -197,7 +197,7 @@ const content = html`<strong>${title()}</strong>`;
 | `prop`      | `value`（默认）/ `checked` / `selected`                |
 | `modifiers` | `trim` / `number` / `lazy`                             |
 
-裸写法要求传入可写源：`signal()` 句柄、`{ value }` 对象或带 `.set` 的可调用句柄；
+裸写法要求传入可写源：`signal()` 句柄或 `{ value }` 对象；
 只读的 `computed()` 不能作为绑定目标。
 
 ### `ref`
@@ -214,7 +214,7 @@ const inputRef = box<HTMLInputElement>();
 ### 自定义指令
 
 ```tsx
-<div use={{ watermark: { text: label() } }} />
+<div use={{ watermark: { text: label.value } }} />
 ```
 
 指令需要用 `registerDirective('watermark', { mounted, updated, unmounted })` 注册。
@@ -224,20 +224,20 @@ const inputRef = box<HTMLInputElement>();
 ```tsx
 import Card from './Card.lania.tsx';
 
-<Card title="hello" count={count()} onSelect={(id) => select(id)}>
+<Card title="hello" count={count.value} onSelect={(id) => select(id)}>
   <p>slot content</p>
 </Card>;
 ```
 
-| 写法              | 含义                                                              |
-| ----------------- | ----------------------------------------------------------------- |
-| `title="hello"`   | 作为 prop 写入组件实例的 Signal                                   |
-| `count={count()}` | 动态 prop                                                         |
-| `onSelect={fn}`   | 回调 prop（不是 `emit`）                                          |
-| `ref={ref}`       | 接收 `expose()` 的公开面                                          |
-| 子节点            | 成为宿主的 light DOM / childBindings，不自动进入 `props.children` |
-| `{...obj}`        | spread **仅支持组件标签**，原生元素上会报错                       |
-| `client:idle` 等  | Island 标记，不作为 prop 传递                                     |
+| 写法                  | 含义                                                              |
+| --------------------- | ----------------------------------------------------------------- |
+| `title="hello"`       | 作为 prop 写入组件实例的 Signal                                   |
+| `count={count.value}` | 动态 prop                                                         |
+| `onSelect={fn}`       | 回调 prop（不是 `emit`）                                          |
+| `ref={ref}`           | 接收 `expose()` 的公开面                                          |
+| 子节点                | 成为宿主的 light DOM / childBindings，不自动进入 `props.children` |
+| `{...obj}`            | spread **仅支持组件标签**，原生元素上会报错                       |
+| `client:idle` 等      | Island 标记，不作为 prop 传递                                     |
 
 原生元素上使用 spread 会被拒绝：
 
@@ -251,15 +251,15 @@ import Card from './Card.lania.tsx';
 增强组件由编译器识别，不是普通函数组件：
 
 ```tsx
-<When when={visible()} fallback={<p>hidden</p>}>
+<When when={visible.value} fallback={<p>hidden</p>}>
   <p>visible</p>
 </When>
 
-<Each items={items()} key={(item) => item.id} fallback={<p>empty</p>}>
+<Each items={items.value} key={(item) => item.id} fallback={<p>empty</p>}>
   {(item) => <li>{item.title}</li>}
 </Each>
 
-<Switch value={tab()}>
+<Switch value={tab.value}>
   <Case value="a"><PanelA /></Case>
   <Default><PanelB /></Default>
 </Switch>
@@ -295,6 +295,40 @@ import Card from './Card.lania.tsx';
 | 包名或路径别名导入的 props 类型                      | 不做类型展开                |
 | `Pick<T, K>`、泛型实例化等需要类型检查的 props 类型  | 不支持                      |
 
+## SFC 布局模式（`.lania`）
+
+`.lania` 单文件提供逻辑/模板/样式的强制分层，**模板零新语法**（与 TSX 模板同口径）：
+
+```lania
+<script lang="ts">
+import { defineComponent, signal } from '@lania-v/runtime';
+
+export default defineComponent(function Counter() {
+  const count = signal(0);
+  const inc = () => {
+    count.value = count.value + 1;
+  };
+  // 返回"暴露给模板的接口"（显式契约），而不是返回 JSX
+  return { count, inc };
+});
+</script>
+
+<!-- 顶层剩余内容即模板，必须是单个 JSX 根元素 -->
+<button onClick={inc}>count: {count.value}</button>
+
+<style>
+button { padding: 4px 8px; }
+</style>
+```
+
+规则：
+
+- 深度 0 的 `<script>` / `<style>` 行首标签作为块提取，允许多块依序合并；
+- 模板必需且单根；script 可选，有则须 `export default defineComponent(命名函数)`；
+- style 编译进组件 `styles`（Shadow DOM 自动隔离，无需 scoped），本期纯 CSS，
+  `lang` 属性预留但忽略；
+- 产物与 `.lania.tsx` 汇合同一 IR 管线（signals / slotAllocation / updaterGeneration 等价）。
+
 ## 与 React JSX 的差异
 
 | 维度        | React             | lania-v                                                             |
@@ -302,7 +336,7 @@ import Card from './Card.lania.tsx';
 | JSX 产物    | VNode / Fiber     | 真实 DOM 节点、组件元素或增强组件结果                               |
 | 组件函数    | 每次更新重新执行  | 只在挂载时执行一次，之后由 Updater 写 Slot                          |
 | 条件 / 列表 | 任意表达式        | 推荐增强组件；三元与 `&&` 会被当作表达式节点                        |
-| 引用 Signal | —                 | 必须调用 `count()` 才订阅                                           |
+| 引用 Signal | —                 | 必须读取 `count.value` 才订阅                                       |
 | 属性写法    | 标准 JSX          | 标准 JSX + `class` / `style` / `model` / `use` / `html` 对象协议    |
 | `children`  | `props.children`  | 子节点是 light DOM；需要 `props.children` 请显式传 `children={...}` |
 | `ref`       | DOM 或 forwardRef | DOM 元素，或组件的 `expose()` 公开面                                |
@@ -312,19 +346,19 @@ import Card from './Card.lania.tsx';
 
 ```tsx
 // 文本
-{count()}
+{count.value}
 
 // 属性 / property
-id="x"  value={draft()}  disabled={!ready()}
+id="x"  value={draft.value}  disabled={!ready.value}
 
 // class
 class="a"  class={{ a: cond }}  class={['a', { b: cond }]}
 
 // style
-style="color: red"  style={{ width: `${w()}px`, '--gap': gap() }}
+style="color: red"  style={{ width: `${w.value}px`, '--gap': gap.value }}
 
 // HTML
-html={html`<b>${text()}</b>`}
+html={html`<b>${text.value}</b>`}
 
 // 事件
 onClick={fn}  onClick={{ handler: fn, modifiers: { stop: true } }}
@@ -339,8 +373,8 @@ ref={inputRef}
 use={{ watermark: { text: 'x' } }}
 
 // 条件 / 列表
-<When when={cond()} fallback={<Empty />} />
-<Each items={items()} key={(item) => item.id} />
+<When when={cond.value} fallback={<Empty />} />
+<Each items={items.value} key={(item) => item.id} />
 
 // 组件
 <Card title="hi" onSelect={fn}>{child}</Card>

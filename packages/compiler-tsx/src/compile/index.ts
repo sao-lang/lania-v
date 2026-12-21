@@ -12,3 +12,4 @@
 export * from './errors';
 export * from './function-component';
 export * from './module-output';
+export * from './sfc';

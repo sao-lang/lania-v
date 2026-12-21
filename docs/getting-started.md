@@ -47,8 +47,8 @@ const Counter = defineComponent((props: { title: string }) => {
   const count = signal(0);
 
   return (
-    <button onClick={() => count.set((value) => value + 1)}>
-      {props.title}: {count()}
+    <button onClick={() => (count.value = count.value + 1)}>
+      {props.title}: {count.value}
     </button>
   );
 });
@@ -62,6 +62,34 @@ root.render(Counter({ title: 'demo' }));
 ```
 
 `createRoot()` 是轻量挂载器，接收的是“已经可渲染”的值。
+
+## 5. SFC 布局模式（`.lania`）
+
+`.lania` 单文件把逻辑与模板分层：顶层 JSX 即模板（零新语法），`<script>` / `<style>` 作为
+提取块。产物与 `.lania.tsx` 汇合同一 IR 管线；style 经 Shadow DOM 注入，无需 scoped。
+
+```lania
+<script lang="ts">
+import { defineComponent, signal } from '@lania-v/runtime';
+
+export default defineComponent(function Counter() {
+  const count = signal(0);
+  const inc = () => {
+    count.value = count.value + 1;
+  };
+  return { count, inc };
+});
+</script>
+
+<button onClick={inc}>count: {count.value}</button>
+
+<style>
+button { padding: 4px 8px; }
+</style>
+```
+
+规则：模板必需且单根；script 可选（须 `export default defineComponent` 命名函数）；
+多 script / 多 style 依序合并；style 本期纯 CSS（`lang` 属性预留、忽略）。
 可以传 `Counter({ title: 'demo' })` 或 `<Counter title="demo" />`，不要直接传 `Counter` 函数引用。
 
 ## 5. 启动编译器 playground

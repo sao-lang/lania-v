@@ -13,6 +13,7 @@
 import type { CompilerPlugin } from '@lania-v/compiler-core';
 import {
   compileFunctionComponentTsxModule,
+  compileSfcModule,
   LaniaTsxCompileError,
   rewriteModuleSignals,
 } from '@lania-v/compiler-tsx';
@@ -78,6 +79,21 @@ const transpileModuleCode = (
     code: transpiled.outputText,
     map,
   };
+};
+
+const compileSfcToModule = (
+  fileName: string,
+  code: string,
+  options: LaniaFcVitePluginOptions
+): LaniaTransformResult => {
+  const compiled = compileSfcModule(fileName, code, {
+    plugins: options.compilerPlugins,
+  });
+  return transpileModuleCode(
+    fileName,
+    compiled.compiled.moduleCode,
+    ts.JsxEmit.ReactJSX
+  );
 };
 
 const compileFcModule = (
@@ -211,13 +227,18 @@ export const laniaFcVitePlugin = (
 
   return createLaniaCompilerPlugin({
     name: 'lania-fc-vite-plugin',
-    include: options.tsxInclude ?? /\.lania\.(ts|tsx)$/,
+    include: options.tsxInclude ?? /\.lania(\.(ts|tsx))?$/,
     exclude: options.tsxExclude,
     compile: (fileName, code) => {
       // `.lania.ts` 只做模块级 signal 裸读写改写，不进入组件编译流水线。
       if (fileName.endsWith('.lania.ts')) {
         const rewritten = rewriteModuleSignals(code, fileName);
         return transpileModuleCode(fileName, rewritten);
+      }
+
+      // `.lania`（无后缀）走 SFC 布局模式：script/style 块 + 顶层 JSX 模板。
+      if (fileName.endsWith('.lania')) {
+        return compileSfcToModule(fileName, code, options);
       }
 
       const result = compileFcModule(
