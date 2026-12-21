@@ -136,8 +136,8 @@ const createComponentDeclaration = (
     refNames,
     localBindingNames: new Set(rawSetupBindings.map((binding) => binding.name)),
     emitAliases,
-    // `.lania.*` 文件中允许 signal 裸读写（`.value` 可写可不写）。
-    allowBareSignalRead: /\.lania\.(ts|tsx)$/.test(sourceFile.fileName),
+    // `.lania.*` 与 `.lania`（SFC 布局模式）文件中允许 signal 裸读写（`.value` 可写可不写）。
+    allowBareSignalRead: /\.lania(\.(ts|tsx))?$/.test(sourceFile.fileName),
     reactiveNames,
   };
 

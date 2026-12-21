@@ -185,6 +185,29 @@ describe('compileSfcModule', () => {
     expect(result.compiled.ir.signals.length).toBeGreaterThan(0);
   });
 
+  it('supports bare signal read/write like .lania.tsx', () => {
+    const source = [
+      '<script>',
+      "import { defineComponent, signal } from '@lania-v/runtime';",
+      '',
+      'export default defineComponent(function SfcBare() {',
+      '  let count = signal(1);',
+      '  const inc = () => {',
+      '    count = count + 1;',
+      '  };',
+      '  return { count, inc };',
+      '});',
+      '</script>',
+      '<p>{count}</p>',
+    ].join('\n');
+
+    const result = compileSfcModule('SfcBare.lania', source);
+
+    // 裸读与裸写都被改写成 .value 访问，等价于 .lania.tsx 行为。
+    expect(result.compiled.moduleCode).toContain('this.count.value');
+    expect(result.compiled.moduleCode).not.toContain('count = count + 1');
+  });
+
   it('produces IR equivalent to an equal .lania.tsx component', () => {
     const sfc = compileSfcModule('SfcDemo.lania', SCRIPT_AND_TEMPLATE);
 

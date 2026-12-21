@@ -70,18 +70,19 @@ root.render(Counter({ title: 'demo' }));
 
 ```lania
 <script lang="ts">
-import { defineComponent, signal } from '@lania-v/runtime';
+// 从 reactivity-lania 入口导入：signal 按裸值类型使用（裸读写，无需 .value）
+import { defineComponent, signal } from '@lania-v/runtime/reactivity-lania';
 
 export default defineComponent(function Counter() {
-  const count = signal(0);
+  let count = signal(0);
   const inc = () => {
-    count.value = count.value + 1;
+    count = count + 1;
   };
   return { count, inc };
 });
 </script>
 
-<button onClick={inc}>count: {count.value}</button>
+<button onClick={inc}>count: {count}</button>
 
 <style>
 button { padding: 4px 8px; }
@@ -90,6 +91,9 @@ button { padding: 4px 8px; }
 
 规则：模板必需且单根；script 可选（须 `export default defineComponent` 命名函数）；
 多 script / 多 style 依序合并；style 本期纯 CSS（`lang` 属性预留、忽略）。
+signal 支持裸读写（与 `.lania.tsx` 同规则：可写信号用 `let` 声明；
+显式 `.value` 写法完全兼容；`model={{ target: sig }}` 传句柄本身）。
+脚本里的裸值类型来自 `@lania-v/runtime/reactivity-lania` 入口（tsconfig 需配置 paths）。
 可以传 `Counter({ title: 'demo' })` 或 `<Counter title="demo" />`，不要直接传 `Counter` 函数引用。
 
 ## 5. 启动编译器 playground

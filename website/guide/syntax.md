@@ -301,12 +301,13 @@ import Card from './Card.lania.tsx';
 
 ```lania
 <script lang="ts">
-import { defineComponent, signal } from '@lania-v/runtime';
+// 从 reactivity-lania 入口导入：signal 按裸值类型使用（裸读写，无需 .value）
+import { defineComponent, signal } from '@lania-v/runtime/reactivity-lania';
 
 export default defineComponent(function Counter() {
-  const count = signal(0);
+  let count = signal(0);
   const inc = () => {
-    count.value = count.value + 1;
+    count = count + 1;
   };
   // 返回"暴露给模板的接口"（显式契约），而不是返回 JSX
   return { count, inc };
@@ -314,7 +315,7 @@ export default defineComponent(function Counter() {
 </script>
 
 <!-- 顶层剩余内容即模板，必须是单个 JSX 根元素 -->
-<button onClick={inc}>count: {count.value}</button>
+<button onClick={inc}>count: {count}</button>
 
 <style>
 button { padding: 4px 8px; }
@@ -329,6 +330,9 @@ button { padding: 4px 8px; }
   `lang` 属性预留但忽略；
 - 模板内容里不能出现**行首**的 `<script>` / `<style>` 元素（会被识别为块）；
   需要时缩进或在前面包一层根元素。
+- signal 裸读写与 `.lania.tsx` 同规则（可写信号用 `let`；`.value` 写法兼容；
+  `model={{ target: sig }}` 传句柄本身）；裸值类型来自
+  `@lania-v/runtime/reactivity-lania` 入口。
 - 产物与 `.lania.tsx` 汇合同一 IR 管线（signals / slotAllocation / updaterGeneration 等价）。
 
 ## 与 React JSX 的差异

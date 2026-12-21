@@ -1,7 +1,8 @@
 <script lang="ts">
 // SFC 布局模式演示：逻辑（script）与模板（顶层 JSX）强制分层，模板零新语法。
+// script 从 reactivity-lania 入口导入，signal 按裸值类型使用（裸读写，无需 .value）。
 // script 返回的是"暴露给模板的接口"，而不是返回 JSX。
-import { defineComponent, signal, computed } from '@lania-v/runtime';
+import { defineComponent, signal, computed } from '@lania-v/runtime/reactivity-lania';
 import { Each, When } from '@lania-v/runtime/advanced';
 
 interface Item {
@@ -11,34 +12,31 @@ interface Item {
 }
 
 export default defineComponent(function SfcDemo() {
-  const todos = signal<Item[]>([
+  let todos = signal<Item[]>([
     { id: 'sfc-1', text: 'SFC: logic in <script>', done: true },
     { id: 'sfc-2', text: 'SFC: template is top-level JSX', done: false },
   ]);
-  const draft = signal('');
-  const onlyPending = signal(false);
+  let draft = signal('');
+  let onlyPending = signal(false);
 
   const pendingCount = computed(
-    () => todos.value.filter((item) => !item.done).length
+    () => todos.filter((item) => !item.done).length
   );
 
   const visible = computed(() => {
-    const list = todos.value;
-    return onlyPending.value ? list.filter((item) => !item.done) : list;
+    const list = todos;
+    return onlyPending ? list.filter((item) => !item.done) : list;
   });
 
   const addTodo = () => {
-    const text = draft.value.trim();
+    const text = draft.trim();
     if (!text) return;
-    todos.value = [
-      ...todos.value,
-      { id: `sfc-${Date.now()}`, text, done: false },
-    ];
-    draft.value = '';
+    todos = [...todos, { id: `sfc-${Date.now()}`, text, done: false }];
+    draft = '';
   };
 
   const toggle = (id: string) => {
-    todos.value = todos.value.map((item) =>
+    todos = todos.map((item) =>
       item.id === id ? { ...item, done: !item.done } : item
     );
   };
@@ -51,36 +49,27 @@ export default defineComponent(function SfcDemo() {
   <header>
     <h3>SFC Layout Demo</h3>
     <p className="summary">
-      <code>.lania</code> 单文件：script 管 logic，顶层 JSX 管模板，style 经
-      Shadow DOM 隔离注入。
+      <code>.lania</code> 单文件：script 管 logic，顶层 JSX 管模板，signal
+      裸读写；style 经 Shadow DOM 隔离注入。
     </p>
   </header>
 
-  <When when={pendingCount.value > 0} fallback={<p className="empty">全部完成 🎉</p>}>
-    <p className="empty">待办 {pendingCount.value} 项</p>
+  <When when={pendingCount > 0} fallback={<p className="empty">全部完成 🎉</p>}>
+    <p className="empty">待办 {pendingCount} 项</p>
   </When>
 
   <div className="row">
-    <input
-      className="input"
-      value={draft.value}
-      model={{ target: draft }}
-      placeholder="新增待办（SFC）"
-    />
+    <input className="input" model={{ target: draft }} placeholder="新增待办（SFC）" />
     <button className="btn" onClick={addTodo}>add</button>
   </div>
 
   <label className="item">
-    <input
-      type="checkbox"
-      checked={onlyPending.value}
-      model={{ target: onlyPending }}
-    />
+    <input type="checkbox" model={{ target: onlyPending }} />
     只看未完成
   </label>
 
   <div className="list">
-    <Each items={visible.value} key={(item) => item.id}>
+    <Each items={visible} key={(item) => item.id}>
       {(item) => (
         <div className="item">
           <input
@@ -99,7 +88,7 @@ export default defineComponent(function SfcDemo() {
 .todo-card h3 {
   margin: 0 0 8px;
 }
-.sfc-done {
+.done {
   opacity: 0.55;
   text-decoration: line-through;
 }
