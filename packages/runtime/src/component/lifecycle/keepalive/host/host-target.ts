@@ -261,7 +261,8 @@ export const readRedirectTarget = (
 
 export const readContextualTarget = (): KeepAliveHostTarget | null => {
   const domHost = getCurrentDomHostTarget() as
-    { parent: Node; anchor: Node; owner?: DomHostOwner } | undefined;
+    | { parent: Node; anchor: Node; owner?: DomHostOwner }
+    | undefined;
   return domHost
     ? { parent: domHost.parent, anchor: domHost.anchor, owner: domHost.owner }
     : null;

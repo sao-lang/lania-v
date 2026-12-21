@@ -269,7 +269,8 @@ export default IslandParent;
       isHydrated: boolean;
     };
     const island = parent.shadowRoot?.querySelector('island-child') as
-      (HTMLElement & { isHydrated: boolean }) | null;
+      | (HTMLElement & { isHydrated: boolean })
+      | null;
 
     expect(parent.isHydrated).toBe(true);
     expect(island).not.toBeNull();

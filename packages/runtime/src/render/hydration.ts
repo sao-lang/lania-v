@@ -24,7 +24,10 @@ export const SSR_ISLAND_ATTRIBUTE_NAME = 'data-lania-island-name';
 export const SSR_HYDRATED_ATTRIBUTE = 'data-lania-hydrated';
 
 export type IslandHydrationPriority =
-  'eager' | 'idle' | 'visible' | 'interaction';
+  | 'eager'
+  | 'idle'
+  | 'visible'
+  | 'interaction';
 
 export interface SSRIslandOptions extends DeclarativeShadowComponentOptions {
   /** 水合优先级，默认 `eager`。 */

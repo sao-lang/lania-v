@@ -75,7 +75,8 @@ export const getTransitionState = <TRenderable>(
   stateKey: string
 ): TransitionState<TRenderable> | undefined => {
   return transitionStates.get(stateKey) as
-    TransitionState<TRenderable> | undefined;
+    | TransitionState<TRenderable>
+    | undefined;
 };
 
 export const createDebugSummary = <TRenderable>(

@@ -32,7 +32,9 @@ type ComponentSlotValue<
 > = TProps | null | undefined;
 
 type ComponentSlotTarget<TElement extends HTMLElement> =
-  string | ComponentElementConstructor<TElement> | (() => TElement);
+  | string
+  | ComponentElementConstructor<TElement>
+  | (() => TElement);
 
 export class ComponentSlot<
   TElement extends HTMLElement,

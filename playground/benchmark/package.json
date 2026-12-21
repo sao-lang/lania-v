@@ -10,9 +10,9 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@lania-v/compiler-tsx": "0.0.0",
-    "@lania-v/runtime": "0.0.0",
-    "@lania-v/vite-plugin": "0.0.0",
+    "@lania-v/compiler-tsx": "^0.0.4",
+    "@lania-v/runtime": "^0.0.4",
+    "@lania-v/vite-plugin": "^0.0.4",
     "react": "^19.2.6",
     "react-dom": "^19.2.6",
     "solid-js": "^1.9.13",

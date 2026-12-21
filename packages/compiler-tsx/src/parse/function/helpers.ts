@@ -20,7 +20,9 @@ import { parseReturnedJsxTemplate } from '../template';
 import { resolveImportedTypeDeclaration } from './imported-types';
 
 export type FunctionComponentLike =
-  ts.FunctionDeclaration | ts.FunctionExpression | ts.ArrowFunction;
+  | ts.FunctionDeclaration
+  | ts.FunctionExpression
+  | ts.ArrowFunction;
 
 export interface ResolvedFunctionComponent {
   name: string;

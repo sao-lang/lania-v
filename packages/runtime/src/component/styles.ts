@@ -26,7 +26,10 @@ type CSSPropertyDefinitions = CSS.Properties<string | number> &
 
 export type CSSProperties = {
   [K in keyof CSSPropertyDefinitions]?:
-    CSSPropertyDefinitions[K] | null | undefined | false;
+    | CSSPropertyDefinitions[K]
+    | null
+    | undefined
+    | false;
 } & {
   [propertyName: `--${string}`]: StylePrimitive;
 };

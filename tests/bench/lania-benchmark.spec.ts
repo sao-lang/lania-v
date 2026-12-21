@@ -6,7 +6,11 @@ import { expect, test } from '@playwright/test';
 type BenchFramework = 'lania-v' | 'react' | 'vue' | 'solid';
 type BenchTargetId = 'lania-fc' | 'react' | 'vue' | 'solid';
 type BenchCaseName =
-  'mount' | 'text-update' | 'list-patch' | 'toggle' | 'model-input';
+  | 'mount'
+  | 'text-update'
+  | 'list-patch'
+  | 'toggle'
+  | 'model-input';
 
 interface BenchCaseResult {
   name: BenchCaseName;

@@ -10,7 +10,11 @@ import { emitSchedulerDebugEvent, isDevEnvironment } from './debug';
 
 export type Job = () => void;
 export type SchedulerPriority =
-  'immediate' | 'high' | 'normal' | 'low' | 'idle';
+  | 'immediate'
+  | 'high'
+  | 'normal'
+  | 'low'
+  | 'idle';
 export type JobPriority = SchedulerPriority;
 
 export const IMMEDIATE: SchedulerPriority = 'immediate';

@@ -35,7 +35,8 @@ const readBucketCallbacks = <TEntry extends KeepAliveBucketEntry, TValue>(
   key: string
 ): KeepAliveCallbacks<TValue> | undefined => {
   return bucket.callbacksByKey.get(key) as
-    KeepAliveCallbacks<TValue> | undefined;
+    | KeepAliveCallbacks<TValue>
+    | undefined;
 };
 
 const syncBucketCallbacks = <TEntry extends KeepAliveBucketEntry, TValue>(
@@ -621,7 +622,8 @@ export const finalizeActivation = <
     callbacks,
   } = options;
   const previousCallbacks = bucket.activeCallbacks as
-    KeepAliveCallbacks<TValue> | undefined;
+    | KeepAliveCallbacks<TValue>
+    | undefined;
   // 激活 entry 本身会顺带推进 activeKey，并算出谁需要停用、谁需要被驱逐。
   const { deactivatedEntry, evictedEntries } = activateKeepAliveEntry(
     bucket,

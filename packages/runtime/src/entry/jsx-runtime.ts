@@ -82,7 +82,8 @@ const readWritableSource = normalizeWritableSource;
 type EventBindingObject<TEvent extends Event = Event> = {
   handler: (event: TEvent) => unknown;
   modifiers?:
-    readonly EventModifier[] | Readonly<Record<string, boolean | undefined>>;
+    | readonly EventModifier[]
+    | Readonly<Record<string, boolean | undefined>>;
   listener?: {
     once?: boolean;
     capture?: boolean;
@@ -91,7 +92,8 @@ type EventBindingObject<TEvent extends Event = Event> = {
 };
 
 type EventBindingValue<TEvent extends Event = Event> =
-  ((event: TEvent) => unknown) | EventBindingObject<TEvent>;
+  | ((event: TEvent) => unknown)
+  | EventBindingObject<TEvent>;
 
 type PrimitiveAttributeValue = string | number | boolean | null | undefined;
 type InputTypeAttribute =

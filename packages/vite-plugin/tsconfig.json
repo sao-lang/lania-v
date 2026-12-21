@@ -6,6 +6,7 @@
     "paths": {
       "@lania-v/compiler-core": ["../compiler-core/src/index.ts"],
       "@lania-v/compiler-tsx": ["../compiler-tsx/src/index.ts"],
+      "@lania-v/compiler-sfc": ["../compiler-sfc/src/index.ts"],
       "@lania-v/shared": ["../shared/src/index.ts"]
     }
   },

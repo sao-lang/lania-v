@@ -39,15 +39,20 @@ export type EnhancedComponentName = (typeof ENHANCED_COMPONENT_NAMES)[number];
 export type EnhancedWhenBranchComponentName = 'Then' | 'Else';
 export type EnhancedSwitchBranchComponentName = 'Case' | 'Match' | 'Default';
 export type EnhancedBranchComponentName =
-  EnhancedWhenBranchComponentName | EnhancedSwitchBranchComponentName;
+  | EnhancedWhenBranchComponentName
+  | EnhancedSwitchBranchComponentName;
 export type EnhancedWhenBranchKind = 'truthy' | 'fallback';
 // 这类组件 SSR 时只渲染子节点本身，不会额外留下结构包装壳。
 export type StructuralChildrenOnlyEnhancedComponentName =
-  'Transition' | 'TransitionGroup';
+  | 'Transition'
+  | 'TransitionGroup';
 
 // 组件类别主要用于编译层做语义分组与诊断提示。
 export type EnhancedComponentCategory =
-  'syntax' | 'structure' | 'structure-lifecycle' | 'boundary';
+  | 'syntax'
+  | 'structure'
+  | 'structure-lifecycle'
+  | 'boundary';
 
 // IR kind 描述该增强组件最终会在编译流水线落到哪类中间表示。
 export type EnhancedComponentIrKind =

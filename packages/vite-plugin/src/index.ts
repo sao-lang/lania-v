@@ -11,12 +11,12 @@
  * - 热更新时直接交还 moduleGraph 相关模块，不在插件层自行推断 HMR 传播范围。
  */
 import type { CompilerPlugin } from '@lania-v/compiler-core';
+import { compileFunctionComponentTsxModule } from '@lania-v/compiler-tsx';
 import {
-  compileFunctionComponentTsxModule,
-  compileSfcModule,
   LaniaTsxCompileError,
   rewriteModuleSignals,
 } from '@lania-v/compiler-tsx';
+import { compileSfcModule } from '@lania-v/compiler-sfc';
 import { createFilter } from '@rollup/pluginutils';
 import type { SourceMapInput } from 'rollup';
 import ts from 'typescript';

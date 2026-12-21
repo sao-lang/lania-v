@@ -232,7 +232,9 @@ export const renderCompatSlot = (props: SlotProps): EnhancedRenderable => {
 };
 
 export const readCompatUpdateHost = ():
-  { requestUpdate?: () => void } | undefined => {
+  | { requestUpdate?: () => void }
+  | undefined => {
   return getCurrentRuntimeScope()?.host as
-    { requestUpdate?: () => void } | undefined;
+    | { requestUpdate?: () => void }
+    | undefined;
 };

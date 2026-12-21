@@ -439,7 +439,8 @@ export class EventSlot implements Slot<EventListener | null | undefined> {
 // 工厂函数允许直接返回 Node/Node[]/Fragment，slot 层统一拍平成稳定数组处理。
 export const cloneFactoryNodes = (
   factory:
-    (() => Node | Node[] | DocumentFragment | null | undefined) | undefined
+    | (() => Node | Node[] | DocumentFragment | null | undefined)
+    | undefined
 ): Node[] => {
   if (!factory) {
     return [];

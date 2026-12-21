@@ -77,7 +77,8 @@ const createTemplateSlot = (
     case 'prop':
       return new PropSlot(
         resolveMountedTemplateNode(mounted, binding.path) as
-          Element | HTMLElement,
+          | Element
+          | HTMLElement,
         binding.name ?? '',
         index
       );

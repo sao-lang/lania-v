@@ -8,8 +8,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@lania-v/compiler-core": "0.0.0",
-    "@lania-v/compiler-tsx": "0.0.0"
+    "@lania-v/compiler-core": "^0.0.4",
+    "@lania-v/compiler-tsx": "^0.0.4"
   },
   "files": [
     "src",

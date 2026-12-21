@@ -1,10 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  chunkLaniaSfc,
-  compileFunctionComponentTsx,
-  compileSfcModule,
-} from '@lania-v/compiler-tsx';
+import { chunkLaniaSfc, compileSfcModule } from '@lania-v/compiler-sfc';
+import { compileFunctionComponentTsx } from '@lania-v/compiler-tsx';
 
 const SCRIPT_AND_TEMPLATE = [
   '<script lang="ts">',

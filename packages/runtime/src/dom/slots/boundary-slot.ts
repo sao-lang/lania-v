@@ -732,7 +732,8 @@ export class IfSlot implements Slot<boolean> {
 
   private resolveLegacyInstance(
     templateOrFactory:
-      StaticTemplate | (() => Node | Node[] | DocumentFragment),
+      | StaticTemplate
+      | (() => Node | Node[] | DocumentFragment),
     branchBindings: readonly TemplateBindingPayload[]
   ): MountedBindingInstance | null {
     // 兼容旧路径：分支模板既可能是静态模板，也可能是直接返回节点的工厂函数。
@@ -918,7 +919,8 @@ export class IfSlot implements Slot<boolean> {
       instance = template
         ? this.resolveLegacyInstance(
             template as
-              StaticTemplate | (() => Node | Node[] | DocumentFragment),
+              | StaticTemplate
+              | (() => Node | Node[] | DocumentFragment),
             branchBindings
           )
         : null;
@@ -1037,7 +1039,8 @@ export class TeleportSlot implements Slot<unknown> {
 
     const bindings = isBlockPayload
       ? (((value as Record<string, unknown>).bindings as
-          TemplateBindingPayload[] | undefined) ?? [])
+          | TemplateBindingPayload[]
+          | undefined) ?? [])
       : [];
     if (!this.currentBindingInstance) {
       // 首次写入优先尝试接管仍挂在 DOM 上的 hydrated 节点，否则退化为重新挂载模板。

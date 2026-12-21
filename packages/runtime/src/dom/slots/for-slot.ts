@@ -59,7 +59,10 @@ export class ForSlot implements Slot<unknown> {
     public readonly node: Comment,
     public readonly index: number,
     private readonly createFallbackNodes?: () =>
-      Node | Node[] | DocumentFragment | null
+      | Node
+      | Node[]
+      | DocumentFragment
+      | null
   ) {}
 
   // `mountedNodes` 通过缓冲池复用，避免频繁创建数组。

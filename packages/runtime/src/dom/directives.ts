@@ -54,7 +54,8 @@ export interface ModelSourceBinding<T = unknown> {
 }
 
 export type ModelBinding<T = unknown> =
-  ModelTargetBinding<T> | ModelSourceBinding<T>;
+  | ModelTargetBinding<T>
+  | ModelSourceBinding<T>;
 
 /** 可读 + 可写的数据源：`model` 双向通道的统一输入形态。 */
 export interface WritableSource {
@@ -134,7 +135,10 @@ export const clearDirectiveRegistry = (): void => {
 
 export const applyBoundValue = (
   target:
-    HTMLElement | HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement,
+    | HTMLElement
+    | HTMLInputElement
+    | HTMLTextAreaElement
+    | HTMLSelectElement,
   prop: string,
   value: unknown
 ): void => {

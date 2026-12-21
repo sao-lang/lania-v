@@ -223,13 +223,17 @@ export const resolveOptionsWithScope = <TValue>(
     ) as KeepAliveKeyPattern,
     max: resolveKeepAliveLimit(readRuntimeValue(normalizedSources, 'max')),
     onActivate: readRuntimeValue(normalizedSources, 'onActivate') as
-      ((value: TValue, key: string, reused: boolean) => void) | undefined,
+      | ((value: TValue, key: string, reused: boolean) => void)
+      | undefined,
     onDeactivate: readRuntimeValue(normalizedSources, 'onDeactivate') as
-      ((value: TValue, key: string) => void) | undefined,
+      | ((value: TValue, key: string) => void)
+      | undefined,
     onCache: readRuntimeValue(normalizedSources, 'onCache') as
-      ((value: TValue, key: string) => void) | undefined,
+      | ((value: TValue, key: string) => void)
+      | undefined,
     onEvict: readRuntimeValue(normalizedSources, 'onEvict') as
-      ((value: TValue, key: string) => void) | undefined,
+      | ((value: TValue, key: string) => void)
+      | undefined,
   };
 };
 

@@ -578,7 +578,8 @@ export default MultiParent;
 
     // 子组件同样走了编译路径：它是独立自定义元素，自己有 shadow root。
     const child = element.shadowRoot?.querySelector('multi-child') as
-      (HTMLElement & { label?: string }) | null;
+      | (HTMLElement & { label?: string })
+      | null;
     expect(child).not.toBeNull();
     expect(child?.shadowRoot?.querySelector('.child')?.textContent).toBe(
       'nested'

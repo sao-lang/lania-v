@@ -24,7 +24,11 @@ export const ENHANCED_CONTRACT_VERSION = '0.1-draft' as const;
 
 // 顶层 payload 分类，对应不同增强组件最终下沉到的运行时块类型。
 export type EnhancedBlockPayloadKind =
-  'structural' | 'teleport' | 'cache' | 'transition' | 'boundary';
+  | 'structural'
+  | 'teleport'
+  | 'cache'
+  | 'transition'
+  | 'boundary';
 
 // `passthrough` 只表示语法辅助节点，不会形成可执行块，因此这里排除掉。
 export type EnhancedExecutableIrKind = Exclude<
@@ -34,13 +38,18 @@ export type EnhancedExecutableIrKind = Exclude<
 
 // 下面这些类型别名把“payload 分类”和“合法组件名”一一对齐，方便后续泛型约束。
 export type StructuralPayloadComponentName =
-  'When' | 'Switch' | 'Each' | 'Dynamic';
+  | 'When'
+  | 'Switch'
+  | 'Each'
+  | 'Dynamic';
 export type TeleportPayloadComponentName = 'Teleport';
 export type CachePayloadComponentName = 'KeepAlive';
 export type TransitionPayloadComponentName =
   StructuralChildrenOnlyEnhancedComponentName;
 export type BoundaryPayloadComponentName =
-  'Suspense' | 'ErrorBoundary' | 'LazyLoad';
+  | 'Suspense'
+  | 'ErrorBoundary'
+  | 'LazyLoad';
 
 // 标记描述符用于 SSR 与 hydration 阶段对块边界、锚点位置进行重新定位。
 export type EnhancedMarkerKind =
@@ -54,7 +63,11 @@ export type EnhancedMarkerKind =
 
 export type HydrationRecoveryMode = 'resume' | 'replay' | 'remount';
 export type BoundaryState =
-  'idle' | 'pending' | 'resolved' | 'rejected' | 'inactive';
+  | 'idle'
+  | 'pending'
+  | 'resolved'
+  | 'rejected'
+  | 'inactive';
 // 生命周期操作用于描述结构块在宿主调度中的关键步骤。
 export type StructuralLifecycleOp =
   | 'mount'

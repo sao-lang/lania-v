@@ -19,8 +19,10 @@ import ts from 'typescript';
 
 import type { CompilerPluginOptions } from '@lania-v/compiler-core';
 
-import { compileFunctionComponentTsxModule } from './function-component';
-import type { CompiledTsxModule } from './module-output';
+import {
+  compileFunctionComponentTsxModule,
+  type CompiledTsxModule,
+} from '@lania-v/compiler-tsx';
 import { chunkLaniaSfc, type LaniaSfcChunk } from '../parse/sfc/chunk';
 
 export { chunkLaniaSfc };

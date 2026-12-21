@@ -97,7 +97,8 @@ interface EachProps<T> {
   key?: (item: T, index: number) => PropertyKey;
   fallback?: EnhancedRenderable;
   children:
-    ((item: T, index: number) => EnhancedRenderable) | EnhancedRenderable;
+    | ((item: T, index: number) => EnhancedRenderable)
+    | EnhancedRenderable;
 }
 ```
 

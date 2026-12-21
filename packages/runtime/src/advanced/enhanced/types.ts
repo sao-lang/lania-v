@@ -78,7 +78,8 @@ export interface EachProps<T> extends EnhancedComponentProps {
   key?: (item: T, index: number) => PropertyKey;
   fallback?: EnhancedRenderable;
   children:
-    ((item: T, index: number) => EnhancedRenderable) | EnhancedRenderable;
+    | ((item: T, index: number) => EnhancedRenderable)
+    | EnhancedRenderable;
 }
 
 export interface TeleportProps extends EnhancedComponentProps {
@@ -285,7 +286,9 @@ export interface VirtualHost extends HTMLElement {
 }
 
 export type VirtualSizeInput =
-  number | readonly number[] | ((index: number) => number);
+  | number
+  | readonly number[]
+  | ((index: number) => number);
 
 export interface ReachProps extends EnhancedComponentProps {
   /** 触发回调。 */

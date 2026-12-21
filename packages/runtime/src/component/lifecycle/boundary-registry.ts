@@ -47,7 +47,8 @@ export interface ErrorBoundaryState {
 }
 
 export type ErrorBoundaryFallback<TValue> =
-  TValue | ((error: unknown, reset: () => void) => TValue);
+  | TValue
+  | ((error: unknown, reset: () => void) => TValue);
 
 export interface SuspenseState {
   pending: Promise<unknown> | null;
