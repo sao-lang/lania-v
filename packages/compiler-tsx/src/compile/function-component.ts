@@ -1,108 +1,45 @@
 /**
- * 函数组件 TSX 编译入口。
+ * 函数组件 TSX 编译入口（薄 orchestrator）。
  *
- * 这里把“函数组件源码 -> 可执行模块”的链路拆成三层能力：
- * 1. `compileFunctionComponentTsx` 负责解析并跑通 compiler-core 流水线；
- * 2. `compileFunctionComponentTsxToModule` 直接返回模块代码文本；
- * 3. `compileFunctionComponentTsxModule` 额外补齐 source map，供集成层消费。
- *
- * 也就是说，这里是 TSX 编译侧最薄的一层 orchestrator:
- * 上游负责把源码解析成统一组件声明，下游负责把 IR 继续落成类代码和模块文本。
+ * 内核已下沉 compiler-core（component-compiler 命名空间）：本包只负责
+ * 「TSX 源码 → 解析」这一前端职责，解析产物交给 core 的统一编排入口完成
+ * 流水线、codegen 与模块输出。SFC 前端（compiler-sfc）复用同一内核。
  */
 import {
-  generateClassComponentCode,
-  runComponentCompilerPipeline,
-  type ClassComponentCodegenResult,
+  compileComponentModule,
+  compileComponentModuleResult,
+  compileComponentProgram,
+  wrapLaniaCompileError,
+  type CompiledComponentModuleResult,
+  type CompiledComponentResult,
   type CompilerPluginOptions,
-  type CompilerProgram,
-  type ComponentDeclaration,
-  type ComponentIR,
-  type RenderCodegenResult,
-  type RenderTextBindingPlan,
 } from '@lania-v/compiler-core';
-import {
-  createCompiledTsxModuleMap,
-  emitFunctionComponentTsxModule,
-  type CompiledTsxModule,
-} from './module-output';
-import { LaniaTsxCompileError, wrapLaniaTsxCompileError } from './errors';
 import { parseFunctionComponentTsx } from '../parse/function';
 
-export interface TsxFunctionTextBindingPlan extends RenderTextBindingPlan {}
-
-export interface CompiledTsxFunctionComponent {
-  /** 编译入口组件的类名（`export default` 指向的组件）。 */
-  className: string;
-  /** 文件里所有组件类名，按源码顺序。 */
-  classNames: string[];
-  program: CompilerProgram;
-  componentAst: ComponentDeclaration;
-  /** 入口组件的 IR。 */
-  ir: ComponentIR;
-  staticHtml: string;
-  textBindings: TsxFunctionTextBindingPlan[];
-  renderCode: RenderCodegenResult;
-  ssrCode: ClassComponentCodegenResult['ssrCode'];
-  classCode: ClassComponentCodegenResult;
-  /** 每个组件各自的类代码产物。 */
-  componentClasses: Array<{
-    className: string;
-    classCode: ClassComponentCodegenResult;
-  }>;
-}
+// 兼容别名：历史上编译结果以 Tsx 命名，存量集成层按旧名引用。
+export type CompiledTsxFunctionComponent = CompiledComponentResult;
 
 /** 解析函数组件 TSX，并生成渲染计划与类代码。 */
 export const compileFunctionComponentTsx = (
   fileName: string,
   source: string,
   options: CompilerPluginOptions = {}
-): CompiledTsxFunctionComponent => {
+): CompiledComponentResult => {
   try {
-    // 先把 TSX 源码压成统一 Program，再交给 compiler-core 继续做 lowering/codegen。
+    // TSX 前端职责边界：只把 TSX 源码解析成统一 Program/组件声明，
+    // 流水线、codegen 与错误折叠全部由 compiler-core 内核完成。
     const parsed = parseFunctionComponentTsx(fileName, source);
-    const pipeline = runComponentCompilerPipeline(parsed.program, options);
-
-    if (pipeline.components.length === 0) {
-      throw new Error(
-        'Compiler pipeline did not produce a component artifact.'
-      );
-    }
-
-    // 一个文件可以声明多个组件，每个组件都会落成独立的类产物。
-    // 开发态把 setup 输出成可重跑的方法，HMR 换实现时才能重建 setup 状态。
-    const componentClasses = pipeline.components.map((artifact) => ({
-      className: artifact.component.name,
-      classCode: generateClassComponentCode(artifact.component, {
-        hotReload: options.hotReload === true,
-      }),
-    }));
-    const entryIndex = parsed.components.findIndex(
-      (component) => component.name === parsed.component.name
-    );
-    const entryArtifact =
-      pipeline.components[entryIndex] ?? pipeline.components[0]!;
-    const entryClass = componentClasses[entryIndex] ?? componentClasses[0]!;
-
-    return {
-      className: parsed.component.name,
-      classNames: componentClasses.map((entry) => entry.className),
+    return compileComponentProgram({
+      fileName,
+      source,
       program: parsed.program,
-      componentAst: parsed.component,
-      ir: entryArtifact.component,
-      staticHtml: entryArtifact.component.renderPlan.staticHtml,
-      textBindings: entryArtifact.component.renderPlan.textBindings,
-      renderCode: entryArtifact.renderCode,
-      classCode: entryClass.classCode,
-      componentClasses,
-      ssrCode: entryClass.classCode.ssrCode,
-    };
+      component: parsed.component,
+      components: parsed.components,
+      options,
+    });
   } catch (error) {
-    // 入口层只保留统一错误模型，避免集成层处理多种裸异常。
-    if (error instanceof LaniaTsxCompileError) {
-      throw error;
-    }
-
-    throw wrapLaniaTsxCompileError(fileName, source, error);
+    // 前端层（含解析阶段）的异常统一折叠成带源码位置的编译错误。
+    throw wrapLaniaCompileError(fileName, source, error);
   }
 };
 
@@ -112,8 +49,19 @@ export const compileFunctionComponentTsxToModule = (
   source: string,
   options: CompilerPluginOptions = {}
 ): string => {
-  const compiled = compileFunctionComponentTsx(fileName, source, options);
-  return emitFunctionComponentTsxModule(fileName, source, compiled).moduleCode;
+  const parsed = parseFunctionComponentTsx(fileName, source);
+  try {
+    return compileComponentModule({
+      fileName,
+      source,
+      program: parsed.program,
+      component: parsed.component,
+      components: parsed.components,
+      options,
+    }).moduleCode;
+  } catch (error) {
+    throw wrapLaniaCompileError(fileName, source, error);
+  }
 };
 
 /** 编译函数组件 TSX，并返回带 source map 的模块结果。 */
@@ -121,16 +69,18 @@ export const compileFunctionComponentTsxModule = (
   fileName: string,
   source: string,
   options: CompilerPluginOptions = {}
-): CompiledTsxModule => {
-  const compiled = emitFunctionComponentTsxModule(
-    fileName,
-    source,
-    compileFunctionComponentTsx(fileName, source, options)
-  );
-
-  return {
-    code: compiled.moduleCode,
-    map: createCompiledTsxModuleMap(fileName, source, compiled.moduleCode),
-    compiled,
-  };
+): CompiledComponentModuleResult => {
+  const parsed = parseFunctionComponentTsx(fileName, source);
+  try {
+    return compileComponentModuleResult({
+      fileName,
+      source,
+      program: parsed.program,
+      component: parsed.component,
+      components: parsed.components,
+      options,
+    });
+  } catch (error) {
+    throw wrapLaniaCompileError(fileName, source, error);
+  }
 };

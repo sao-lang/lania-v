@@ -16,6 +16,7 @@ export * from './ir';
 export * from './analysis';
 export * from './transform';
 export * from './pipeline';
+export * from './component-compiler';
 export * from './plan';
 export * from './pipeline/plugins';
 export * from './report';
