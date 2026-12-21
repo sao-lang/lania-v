@@ -112,6 +112,14 @@ describe('chunkLaniaSfc', () => {
     }
   });
 
+  it('reports an unclosed block with its start line', () => {
+    const source = ['<p>ok</p>', '<style>', '.x { color: red; }'].join('\n');
+
+    expect(() => chunkLaniaSfc('Demo.lania', source)).toThrowError(
+      /line 2.*<style>/s
+    );
+  });
+
   it('rejects multi-root templates', () => {
     const source = ['<p>a</p>', '<p>b</p>'].join('\n');
 
@@ -142,6 +150,39 @@ describe('compileSfcModule', () => {
 
     expect(result.compiled.className.length).toBeGreaterThan(0);
     expect(result.compiled.moduleCode).toContain('class ');
+  });
+
+  it('rejects a script without a default-exported defineComponent', () => {
+    const source = [
+      '<script>',
+      'const count = signal(0);',
+      '</script>',
+      '<p>{count.value}</p>',
+    ].join('\n');
+
+    expect(() => compileSfcModule('Bad.lania', source)).toThrowError(
+      /defineComponent/i
+    );
+  });
+
+  it('compiles an SFC whose script is split across multiple blocks', () => {
+    const source = [
+      '<script>',
+      "import { defineComponent, signal } from '@lania-v/runtime';",
+      '</script>',
+      '<script>',
+      'export default defineComponent(function SfcSplit() {',
+      '  const count = signal(2);',
+      '  return { count };',
+      '});',
+      '</script>',
+      '<p>{count.value}</p>',
+    ].join('\n');
+
+    const result = compileSfcModule('SfcSplit.lania', source);
+
+    expect(result.compiled.className).toBe('SfcSplit');
+    expect(result.compiled.ir.signals.length).toBeGreaterThan(0);
   });
 
   it('produces IR equivalent to an equal .lania.tsx component', () => {
