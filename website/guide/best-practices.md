@@ -198,7 +198,10 @@ const ThemeContext = createContext<'light' | 'dark'>('light');
 ### 优先单向绑定
 
 ```tsx
-<input value={draft()} onInput={(event) => draft.set(event.target.value)} />
+<input
+  value={draft.value}
+  onInput={(event) => (draft.value = event.target.value)}
+/>
 ```
 
 需要双向绑定时使用 `model`：

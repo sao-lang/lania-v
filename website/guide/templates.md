@@ -123,7 +123,7 @@ const content = html`<strong>${title()}</strong>`;
 
 ```tsx
 <button onClick={submit}>submit</button>
-<input onInput={(event) => draft.set(event.target.value)} />
+<input onInput={(event) => (draft.value = event.target.value)} />
 ```
 
 事件名解析规则：
@@ -280,7 +280,7 @@ enableEventDelegation(document.querySelector('#app')!);
 <select model={{ target: selected, prop: 'selected' }} />
 ```
 
-裸写法与 `target` 都要求可写源：`signal()` 句柄、`{ value }` 对象，或带 `.set` 的可调用句柄；
+裸写法与 `target` 都要求可写源：`signal()` 句柄或 `{ value }` 对象；
 只读的 `computed()` 不能作为绑定目标。
 
 完整类型：
@@ -406,7 +406,7 @@ registerDirective('watermark', {
 ```tsx
 import Card from './Card.lania.tsx';
 
-<Card title="hello" count={count()} onSelect={(id) => select(id)}>
+<Card title="hello" count={count.value} onSelect={(id) => select(id)}>
   <p>slot content</p>
 </Card>;
 ```

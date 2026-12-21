@@ -438,7 +438,7 @@ const createBindingTransformer = (
         return visited;
       }
 
-      // `count()` 这类读取需要改成 `this.count()` 或 `this.total`。
+      // 编译产物内部的零参调用（bindSlots / bindProps / bindHandlers）需要绑定构造期上下文。
       if (
         ts.isCallExpression(node) &&
         node.arguments.length === 0 &&

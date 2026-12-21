@@ -235,7 +235,7 @@ target.innerHTML = resolveHtmlBindingText(value);
 
 ```ts
 interface ModelTargetBinding<T> {
-  target: ((() => T) & { set(value: T): unknown }) | { value: T };
+  target: { value: T };
   prop?: 'value' | 'checked' | 'selected';
   modifiers?: { trim?: boolean; number?: boolean; lazy?: boolean };
 }
@@ -260,7 +260,7 @@ type ModelBinding<T> = ModelTargetBinding<T> | ModelSourceBinding<T>;
 <input model={draft} />
 ```
 
-要求传入的是可写源：`signal()` 返回的句柄、`{ value }` 对象，或带 `.set` 的可调用句柄。
+要求传入的是可写源：`signal()` 返回的句柄或 `{ value }` 对象。
 只读的 `computed()` 不能作为 `model` 的绑定目标。
 
 #### `target`
@@ -817,7 +817,7 @@ style={{ width: `${width()}px` }} // 正确
 
 检查：
 
-- 绑定源是否可写：`signal()` 句柄、`{ value }` 对象或带 `.set` 的可调用句柄；
+- 绑定源是否可写：`signal()` 句柄或 `{ value }` 对象；
 - 只读的 `computed()` 不能作为绑定源；
 - `source` 是否同时提供 `get` / `set`；
 - 事件是否被 `stop` / `prevent` 拦截；

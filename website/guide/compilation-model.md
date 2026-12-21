@@ -137,7 +137,7 @@ Updater 负责“算值 + 写 Slot”。编译器会按依赖关系合并 Update
 
 ```ts
 const countText = new SimpleUpdater(
-  () => `count: ${this.count()}`,
+  () => `count: ${this.count.value}`,
   this.__slot_1,
   'normal',
   this._scheduler,
@@ -183,7 +183,9 @@ interface ComponentRenderPlanIR {
 const Counter = defineComponent(function Counter() {
   const count = signal(0);
   return (
-    <button onClick={() => count.set((v) => v + 1)}>count: {count()}</button>
+    <button onClick={() => (count.value = count.value + 1)}>
+      count: {count.value}
+    </button>
   );
 });
 ```
@@ -206,10 +208,12 @@ class Counter extends ReactiveElement {
     this.registerSlot(slot_0);
     this.registerSlot(slot_1);
 
-    slot_0.write(() => this.count.set((value) => value + 1));
+    slot_0.write(() => {
+      this.count.value = this.count.value + 1;
+    });
 
     const updater = new SimpleUpdater(
-      () => `count: ${this.count()}`,
+      () => `count: ${this.count.value}`,
       slot_1,
       'normal',
       this._scheduler,
@@ -237,8 +241,8 @@ class Counter extends ReactiveElement {
 假设模板是：
 
 ```tsx
-<p>{title()}</p>
-<span>{count()}</span>
+<p>{title.value}</p>
+<span>{count.value}</span>
 ```
 
 编译器知道：
@@ -246,7 +250,7 @@ class Counter extends ReactiveElement {
 - `title` 只影响第一个文本节点；
 - `count` 只影响第二个文本节点。
 
-运行时不会重新执行整个模板，也不会比较 `<p>` 和 `<span>` 的结构。`title.set()` 只会让第一个 Updater 进入调度队列。
+运行时不会重新执行整个模板，也不会比较 `<p>` 和 `<span>` 的结构。`title.value = ...` 一次写入只会让第一个 Updater 进入调度队列。
 
 ## 调试编译产物
 

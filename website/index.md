@@ -57,7 +57,7 @@ TSX / FC
 const count = signal(0);
 
 // 编译后的 updater 只订阅 count，只写入绑定 count 的文本 Slot
-count.set((value) => value + 1);
+count.value = count.value + 1;
 ```
 
 ## 从一个组件开始
@@ -69,8 +69,8 @@ export default defineComponent(function Counter() {
   const count = signal(0);
 
   return (
-    <button onClick={() => count.set((value) => value + 1)}>
-      count: {count()}
+    <button onClick={() => (count.value = count.value + 1)}>
+      count: {count.value}
     </button>
   );
 });
@@ -80,7 +80,7 @@ export default defineComponent(function Counter() {
 
 - `count` 成为实例上的 Signal 字段；
 - `onClick` 被编译成事件绑定；
-- `{count()}` 被编译成只订阅 `count` 的文本 Slot；
+- `{count.value}` 被编译成只订阅 `count` 的文本 Slot；
 - 点击按钮时，只有这个文本节点被改写。
 
 继续阅读 [快速开始](/guide/getting-started)，或先了解 [为什么 lania-v 选择编译优先](/guide/introduction)。

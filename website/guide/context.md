@@ -45,7 +45,7 @@ const ThemeLabel = defineComponent(function ThemeLabel() {
   // 编译期改写成 useContext(ThemeContext, this)
   const theme = useContext(ThemeContext);
 
-  return <p>theme: {theme()}</p>;
+  return <p>theme: {theme.value}</p>;
 });
 ```
 
@@ -60,7 +60,7 @@ const ThemeLabel = defineComponent(function ThemeLabel() {
 Context 只要求 consumer 在 provider 宿主的 DOM 子树中；children 的显示方式由插槽 / 投影决定，
 见 [插槽](/guide/slots)。
 
-`useContext()` 返回只读 Signal，读取 `theme()` 才建立响应式依赖。
+`useContext()` 返回只读 Signal，读取 `theme.value` 才建立响应式依赖。
 
 ## API
 

@@ -129,7 +129,14 @@ describe('runtime directives', () => {
 
   it('supports model:value with trim and number modifiers', () => {
     const s = signal<number | string>('');
-    const handler = createModelEventHandler(s, ['trim', 'number']);
+    const handler = createModelEventHandler(
+      {
+        set: (value: number | string) => {
+          s.value = value;
+        },
+      },
+      ['trim', 'number']
+    );
     const input = document.createElement('input');
 
     input.value = ' 42 ';
@@ -142,14 +149,28 @@ describe('runtime directives', () => {
     vi.useFakeTimers();
     try {
       const emptyTarget = signal<string | undefined>('seed');
-      const emptyHandler = createModelEventHandler(emptyTarget, ['empty']);
+      const emptyHandler = createModelEventHandler(
+        {
+          set: (value: string | undefined) => {
+            emptyTarget.value = value;
+          },
+        },
+        ['empty']
+      );
       const input = document.createElement('input');
       input.value = '   ';
       emptyHandler({ target: input } as Event);
       expect(emptyTarget.value).toBe('   ');
 
       const trimmed = signal<string | undefined>('seed');
-      createModelEventHandler(trimmed, ['trim', 'empty'])({
+      createModelEventHandler(
+        {
+          set: (value: string | undefined) => {
+            trimmed.value = value;
+          },
+        },
+        ['trim', 'empty']
+      )({
         target: input,
       } as Event);
       expect(trimmed.value).toBeUndefined();
@@ -159,7 +180,11 @@ describe('runtime directives', () => {
       checkbox.type = 'checkbox';
       checkbox.checked = true;
       createModelEventHandler(
-        checkboxState,
+        {
+          set: (value: boolean | string) => {
+            checkboxState.value = value;
+          },
+        },
         ['boolean'],
         'checked'
       )({ target: checkbox } as Event);
@@ -167,7 +192,11 @@ describe('runtime directives', () => {
 
       const debounced = signal('');
       const debouncedHandler = createModelEventHandler(
-        debounced,
+        {
+          set: (value: string) => {
+            debounced.value = value;
+          },
+        },
         ['debounce'],
         'value',
         {

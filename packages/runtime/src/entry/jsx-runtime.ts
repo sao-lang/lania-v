@@ -69,12 +69,10 @@ export type JsxElement = LaniaJsxElement;
 
 type JsxChild = JsxElement | readonly JsxElement[];
 
-type WritableSignalLike<T = unknown> =
-  ((() => T) & { set(value: T): unknown }) | { value: T };
+type WritableSignalLike<T = unknown> = { value: T };
 
 /**
- * 统一可读写数据源：既接受可调用句柄 `() => T`，也接受
- * `signal()` 返回的 `{ value }` 对象。
+ * 统一可读写数据源：`signal()` 返回的 `{ value }` 句柄或普通 `{ value }` 对象。
  *
  * 与 `ModelBindingSlot` 共用同一套归一化规则，避免两条路径口径不一致。
  */

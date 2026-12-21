@@ -222,7 +222,7 @@ const getLegacyTsxBindingSuggestion = (token: string): string => {
   }
 
   if (token.startsWith('use:')) {
-    return 'TSX no longer supports directive syntax; move this to SFC template syntax or use standard JSX patterns.';
+    return 'TSX does not support directive syntax; use standard JSX patterns instead.';
   }
 
   if (token.startsWith('on:')) {
@@ -375,7 +375,6 @@ export const assertNoLegacyTsxDirectiveSyntax = (
     [
       `Legacy TSX directive syntax "${legacyToken}" is not supported in standard TSX mode for ${fileName}.`,
       getLegacyTsxBindingSuggestion(legacyToken),
-      'Directive syntax remains available in SFC templates.',
     ].join(' ')
   );
 };

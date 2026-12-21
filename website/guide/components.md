@@ -11,7 +11,7 @@ export default defineComponent(function Counter() {
   const count = signal(0);
 
   return (
-    <button onClick={() => count.set((value) => value + 1)}>
+    <button onClick={() => (count.value = count.value + 1)}>
       count: {count.value}
     </button>
   );
@@ -554,7 +554,7 @@ const ThemeLabel = defineComponent(function ThemeLabel() {
   // 编译期改写成 useContext(ThemeContext, this)
   const theme = useContext(ThemeContext);
 
-  return <p>theme: {theme()}</p>;
+  return <p>theme: {theme.value}</p>;
 });
 ```
 
@@ -654,7 +654,9 @@ export default defineComponent(function CredentialField() {
   return (
     <input
       value={account.value}
-      onInput={(event) => account.set((event.target as HTMLInputElement).value)}
+      onInput={(event) =>
+        (account.value = (event.target as HTMLInputElement).value)
+      }
     />
   );
 });

@@ -111,7 +111,7 @@ export default defineComponent(
 
 ## 6. 当前边界
 
-- 选项在模块求值期执行；依赖的值必须在该时点已初始化（与 Vue 的 SFC 行为一致）。
+- 选项在模块求值期执行；依赖的值必须在该时点已初始化。
 - `props` 字面量里的 key 必须在 props 类型里声明；未声明的 key 会直接编译报错。
 - `type` 建议使用 `String / Number / Boolean / Object / Array`；其他构造函数会退化为字符串直传，
   需要结构化转换请用 `converter`。

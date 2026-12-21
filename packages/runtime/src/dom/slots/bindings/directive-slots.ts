@@ -375,7 +375,7 @@ export class ModelBindingSlot implements Slot<unknown> {
     debounceMs?: number;
     eventName: string;
   } | null {
-    // 裸可写源：signal 句柄、`{ value }` 对象或 Vue 风格句柄。
+    // 裸可写源：signal 句柄或 `{ value }` 对象。
     const direct = normalizeWritableSource(value);
     if (direct) {
       const eventName = this.resolveEventName(this.name, this.modifiers);

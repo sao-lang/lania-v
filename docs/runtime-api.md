@@ -17,9 +17,9 @@ state.user.name = 'Grace';`（对象状态无 `.value` / `.set()` 句柄）。
 ```ts
 const count = signal(0);
 
-count.value;
-count.set(1);
-count.update((value) => value + 1);
+count.value; // 读
+count.value = 1; // 写（纯赋值）
+count.value = count.value + 1;
 ```
 
 ### `computed()`
@@ -36,7 +36,7 @@ const account = signal('');
 const accountMissing = computed(() => account.value.trim().length === 0);
 
 onMount(() => {
-  // 裸引用拿到的是句柄本身，和 signal 一样是可调用对象
+  // 裸引用拿到的是句柄本身，和 signal 一样是对象句柄
   console.log(accountMissing);
   // 取值统一写成调用形式
   console.log(accountMissing.value);
@@ -317,7 +317,7 @@ DOM 事件和组件事件统一使用 `onXxx`：
 
 - `value={...}` / `checked={...}` 是正式单向写入主路径。
 - 双向绑定主路径使用 `model={signal}`（裸写法）或 `model={{ target, modifiers }}`（对象写法）。
-- 裸写法要求传入可写源：`signal()` 句柄、`{ value }` 对象或带 `.set` 的可调用句柄；
+- 裸写法要求传入可写源：`signal()` 句柄或 `{ value }` 对象；
   只读的 `computed()` 不能作为绑定目标。
 - `bind:*`、`model:*` 不再属于 `FC` 标准 TSX 主路径。
 
@@ -553,7 +553,7 @@ export default defineComponent(function CredentialField() {
   return (
     <input
       value={account.value}
-      onInput={(event) => account.set(event.target.value)}
+      onInput={(event) => (account.value = event.target.value)}
     />
   );
 });

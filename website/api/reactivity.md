@@ -50,7 +50,7 @@ count.value; // 0
 这样做有两个直接好处：
 
 1. 读取动作可以被依赖收集系统感知（getter 每次访问都会收集依赖）；
-2. Signal 与 atom 形态统一：atom 用 `atom.value`，signal 用 `sig.value`，写入都是 `set`。
+2. Signal 与 atom 形态统一：atom 用 `atom.value`，signal 用 `sig.value`，写入都是 `.value =`。
 
 ```ts
 function useDouble(source: ReadonlySignal<number>) {
@@ -66,7 +66,7 @@ const double = useDouble(count);
 
 | 写法             | 是否收集依赖 | 说明                                     |
 | ---------------- | ------------ | ---------------------------------------- |
-| `count()`        | 是           | 在 Effect / Memo / Updater 中被记录      |
+| `count.value`    | 是           | 在 Effect / Memo / Updater 中被记录      |
 | `count.peek()`   | 否           | 只读当前值，适合“看一眼但不订阅”         |
 | `count.updaters` | 否           | 直接访问订阅集合，通常只给运行时内部使用 |
 | `count.debugId`  | 否           | 开发调试 ID                              |
@@ -80,32 +80,21 @@ const initial = count.peek();
 #### 写入语义
 
 ```ts
-count.set(1);
-count.set((previous) => previous + 1);
+count.value = 1;
 ```
 
-`set()` 接受值或 updater。它遵循以下规则：
+写入通过 `.value =` 赋值完成。它遵循以下规则：
 
-1. 如果参数是函数，会以当前值调用它；
-2. 用 `Object.is()` 比较新旧值；
-3. 值相等时直接返回当前值，不通知任何订阅者；
-4. 值不等时先更新内部值，再把所有订阅 job 交给调度器。
+1. 用 `Object.is()` 比较新旧值；
+2. 值相等时直接返回当前值，不通知任何订阅者；
+3. 值不等时先更新内部值，再把所有订阅 job 交给调度器。
 
 ```ts
-count.set(Number.NaN);
-count.set(Number.NaN); // 相等，不会触发更新
+count.value = Number.NaN;
+count.value = Number.NaN; // 相等，不会触发更新
 ```
 
-#### `setValue()`：存储函数本身
-
-因为 `set()` 会把函数当作 updater，所以存储函数值需要显式使用 `setValue()`：
-
-```ts
-const formatter = signal<(value: number) => string>((value) => String(value));
-
-formatter.setValue((value) => `${value}%`); // 存函数
-formatter()(42); // '42%'
-```
+写入语义是纯赋值：赋函数值就是存储函数本身，不会当作 updater 调用。
 
 #### 调度器参数
 
@@ -113,7 +102,7 @@ formatter()(42); // '42%'
 const custom = signal(0, myScheduler);
 ```
 
-`Signal.set()` 本身不执行订阅者，而是调用：
+`Signal` 的 `.value` 写入本身不执行订阅者，而是调用：
 
 ```ts
 scheduler.scheduleSignal(updater, getSignalPriority());
@@ -131,24 +120,21 @@ type Signal<T> = {
   value: T; // 读建立依赖，写触发通知
   peek: () => T; // 不建立依赖的读取
 };
-
-type SignalSetter<T> = (value: T | ((prev: T) => T)) => T;
 ```
 
-| 成员              | 说明                       |
-| ----------------- | -------------------------- |
-| `()`              | 读取并收集依赖             |
-| `set(value)`      | 写入值或 updater，返回新值 |
-| `setValue(value)` | 原样存储函数 / 类          |
-| `peek()`          | 读取但不收集依赖           |
-| `updaters`        | 当前订阅者集合（`Job`）    |
-| `debugId`         | 自增调试 ID                |
+| 成员          | 说明                           |
+| ------------- | ------------------------------ |
+| `.value` 读   | 读取并收集依赖                 |
+| `.value =` 写 | 写入新值（纯赋值，非 updater） |
+| `peek()`      | 读取但不收集依赖               |
+| `updaters`    | 当前订阅者集合（`Job`）        |
+| `debugId`     | 自增调试 ID                    |
 
 ### `ReadonlySignal<T>`
 
 ```ts
-type ReadonlySignal<T> = (() => T) & {
-  updaters: Set<Job>;
+type ReadonlySignal<T> = {
+  readonly value: T;
   peek: () => T;
 };
 ```
@@ -167,9 +153,9 @@ readonly<T>(signal: SignalSource<T>): ReadonlySignal<T>
 const count = signal(0);
 const publicCount = readonly(count);
 
-publicCount(); // 0
+publicCount.value; // 0
 publicCount.peek(); // 0
-// publicCount.set(1); // 类型错误
+// publicCount.value = 1; // 类型错误（只读）
 ```
 
 视图和原 Signal 共享同一份 `updaters`，因此：
@@ -194,8 +180,8 @@ computed<T>(compute: () => T, scheduler?: Scheduler): ReadonlySignal<T>
 const first = signal('Ada');
 const last = signal('Lovelace');
 
-const fullName = computed(() => `${first()} ${last()}`);
-fullName(); // 'Ada Lovelace'
+const fullName = computed(() => `${first.value} ${last.value}`);
+fullName.value; // 'Ada Lovelace'
 ```
 
 #### 创建时就会计算一次
@@ -236,17 +222,17 @@ computed(() => {
 
 ```ts
 // 源码
-const double = computed(() => count() * 2);
+const double = computed(() => count.value * 2);
 
 // 编译后（概念上）
-double = createComputedAccessor(() => this.count() * 2);
+double = createComputedAccessor(() => this.count.value * 2);
 ```
 
 差异：
 
 | `computed`            | `createComputedAccessor`                 |
 | --------------------- | ---------------------------------------- |
-| 缓存结果              | 每次调用重新计算                         |
+| 缓存结果              | 每次读取重新计算                         |
 | 有内部 Signal         | 没有内部 Signal                          |
 | 依赖变化时重算        | 不参与调度                               |
 | 返回 `ReadonlySignal` | 返回 `ComputedAccessor`（`.value` 读取） |
@@ -258,15 +244,15 @@ double = createComputedAccessor(() => this.count() * 2);
 ```ts
 createComputedAccessor<T>(compute: () => T): ComputedAccessor<T>
 
-type ComputedAccessor<T> = (() => T) & { peek: () => T };
+type ComputedAccessor<T> = { readonly value: T; peek: () => T };
 ```
 
 用法：
 
 ```ts
-const accessor = createComputedAccessor(() => count() * 2);
-accessor(); // 重新计算
-accessor.peek(); // 重新计算
+const accessor = createComputedAccessor(() => count.value * 2);
+accessor.value; // 每次读取重新计算
+accessor.peek(); // 每次读取重新计算
 ```
 
 它适合“每次都希望拿到最新值、但不需要缓存”的场景。业务代码通常不需要直接使用它。
@@ -284,7 +270,7 @@ type WatchStopHandle = () => void;
 
 ```ts
 const stop = effect(() => {
-  console.log('count =', count());
+  console.log('count =', count.value);
 });
 ```
 
@@ -297,7 +283,7 @@ const stop = effect(() => {
 
 ```ts
 const stop = effect(() => {
-  const id = setInterval(() => console.log(count()), 1000);
+  const id = setInterval(() => console.log(count.value), 1000);
   return () => clearInterval(id);
 });
 
@@ -306,7 +292,7 @@ stop();
 
 #### 执行时机
 
-Effect 不在 `set()` 的同步调用栈里执行。调度器会把它放到当前轮 signal / lifecycle 更新之后：
+Effect 不在 `.value` 写入的同步调用栈里执行。调度器会把它放到当前轮 signal / lifecycle 更新之后：
 
 ```text
 Signal 更新
@@ -322,7 +308,7 @@ Signal 更新
 
 ```ts
 const scope = createScope(() => {
-  effect(() => console.log(count()));
+  effect(() => console.log(count.value));
 });
 
 scope.dispose(); // effect 自动停止
@@ -441,8 +427,8 @@ untrack<T>(run: () => T): T
 
 ```ts
 effect(() => {
-  const current = count();
-  const snapshot = untrack(() => other());
+  const current = count.value;
+  const snapshot = untrack(() => other.value);
   console.log(current, snapshot);
 });
 ```
@@ -533,14 +519,14 @@ import {
 ```ts
 const a = signal(0);
 const b = signal(0);
-const total = computed(() => a() + b());
+const total = computed(() => a.value + b.value);
 
 batch(() => {
-  a.set(1);
-  b.set(2);
+  a.value = 1;
+  b.value = 2;
 });
 
-total(); // 3，只计算一次
+total.value; // 3，只计算一次
 ```
 
 `batch()` 通过 `batchDepth` 阻止调度。出栈后统一安排一轮 flush。
@@ -592,7 +578,7 @@ export default defineComponent(function Counter() {
 
 | 源码写法                                                             | 编译结果                                                       |
 | -------------------------------------------------------------------- | -------------------------------------------------------------- |
-| 读 `count` / `count()` / `count.value`                               | `this.count.value`（三种写法等价）                             |
+| 读 `count` / `count.value`                                           | `this.count.value`（两种写法等价）                             |
 | 写 `count = x` / `count += n` / `count++` / `count.value = x`        | `this.count.value = ...`                                       |
 | `watch(count, cb)` / `watch([count, other], cb)`                     | `watch(() => this.count.value, cb)`（裸 source 包装成 getter） |
 | `readonly(count)` / `isSignal(count)` / `provideContext(ctx, count)` | 保留 Signal 对象本身                                           |
@@ -636,13 +622,13 @@ const scope = createScope(() => {
   const count = signal(0);
 
   effect(() => {
-    console.log(count());
+    console.log(count.value);
   });
 
   return count;
 });
 
-scope.value.set(1);
+scope.value.value = 1;
 scope.dispose();
 ```
 
@@ -766,14 +752,14 @@ useContext<T>(
 
 ```tsx
 const theme = useContext(ThemeContext);
-return <p>{theme()}</p>;
+return <p>{theme.value}</p>;
 ```
 
 在组件外或需要显式指定宿主时传第二个参数：
 
 ```ts
 const theme = useContext(ThemeContext, element);
-theme(); // 当前值
+theme.value; // 当前值
 ```
 
 没有 provider 时返回 `context.defaultValue`。
@@ -804,7 +790,7 @@ import {
   linkTrackedSignals,
 } from '@lania-v/runtime/advanced';
 
-const { value, deps } = trackSignals(() => count() + other());
+const { value, deps } = trackSignals(() => count.value + other.value);
 ```
 
 | API                        | 说明                             |

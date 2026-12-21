@@ -35,12 +35,12 @@ export default defineComponent(function TodoFc() {
   const filter = signal<TodoFilter>('all');
 
   const remainingCount = computed(
-    () => todos().filter((item) => !item.completed).length
+    () => todos.value.filter((item) => !item.completed).length
   );
 
   const filteredTodos = computed(() => {
-    const current = filter();
-    const items = todos();
+    const current = filter.value;
+    const items = todos.value;
 
     if (current === 'active') return items.filter((item) => !item.completed);
     if (current === 'completed') return items.filter((item) => item.completed);
@@ -48,30 +48,28 @@ export default defineComponent(function TodoFc() {
   });
 
   const addTodo = () => {
-    const text = normalizeText(draft());
+    const text = normalizeText(draft.value);
     if (!text) return;
 
-    todos.set((prev) => [
-      ...prev,
+    todos.value = [
+      ...todos.value,
       { id: createTodoId(), text, completed: false },
-    ]);
-    draft.set('');
+    ];
+    draft.value = '';
   };
 
   const toggleTodo = (id: string) => {
-    todos.set((prev) =>
-      prev.map((item) =>
-        item.id === id ? { ...item, completed: !item.completed } : item
-      )
+    todos.value = todos.value.map((item) =>
+      item.id === id ? { ...item, completed: !item.completed } : item
     );
   };
 
   const removeTodo = (id: string) => {
-    todos.set((prev) => prev.filter((item) => item.id !== id));
+    todos.value = todos.value.filter((item) => item.id !== id);
   };
 
   const clearCompleted = () => {
-    todos.set((prev) => prev.filter((item) => !item.completed));
+    todos.value = todos.value.filter((item) => !item.completed);
   };
 
   return (
@@ -84,10 +82,10 @@ export default defineComponent(function TodoFc() {
         <input
           className="input"
           placeholder="What needs to be done?"
-          value={draft()}
+          value={draft.value}
           onInput={(event) => {
             const target = event.target as HTMLInputElement | null;
-            draft.set(target?.value ?? '');
+            draft.value = target?.value ?? '';
           }}
           onKeyDown={(event) => {
             if ((event as KeyboardEvent).key === 'Enter') addTodo();
@@ -101,22 +99,22 @@ export default defineComponent(function TodoFc() {
       <div className="filters">
         <button
           className="chip"
-          aria-pressed={filter() === 'all'}
-          onClick={() => filter.set('all')}
+          aria-pressed={filter.value === 'all'}
+          onClick={() => (filter.value = 'all')}
         >
           All
         </button>
         <button
           className="chip"
-          aria-pressed={filter() === 'active'}
-          onClick={() => filter.set('active')}
+          aria-pressed={filter.value === 'active'}
+          onClick={() => (filter.value = 'active')}
         >
           Active
         </button>
         <button
           className="chip"
-          aria-pressed={filter() === 'completed'}
-          onClick={() => filter.set('completed')}
+          aria-pressed={filter.value === 'completed'}
+          onClick={() => (filter.value = 'completed')}
         >
           Completed
         </button>
@@ -124,7 +122,7 @@ export default defineComponent(function TodoFc() {
 
       <div className="list">
         <Each
-          items={filteredTodos()}
+          items={filteredTodos.value}
           key={(item) => item.id}
           fallback={<p className="empty">No todos</p>}
         >
@@ -145,7 +143,7 @@ export default defineComponent(function TodoFc() {
       </div>
 
       <footer className="footer">
-        <span className="summary">{remainingCount()} item(s) left</span>
+        <span className="summary">{remainingCount.value} item(s) left</span>
         <button className="btn" onClick={clearCompleted}>
           Clear completed
         </button>
@@ -175,16 +173,16 @@ const filter = signal<TodoFilter>('all');
 
 ```ts
 const remainingCount = computed(
-  () => todos().filter((item) => !item.completed).length
+  () => todos.value.filter((item) => !item.completed).length
 );
 ```
 
-`remainingCount` 只依赖 `todos`。`todos.set()` 会让它重新计算。
+`remainingCount` 只依赖 `todos`。写入 `todos.value` 会让它重新计算。
 
 ```ts
 const filteredTodos = computed(() => {
-  const current = filter();
-  const items = todos();
+  const current = filter.value;
+  const items = todos.value;
   // ...
 });
 ```
@@ -194,7 +192,7 @@ const filteredTodos = computed(() => {
 ### 列表
 
 ```tsx
-<Each items={filteredTodos()} key={(item) => item.id}>
+<Each items={filteredTodos.value} key={(item) => item.id}>
   {(item) => <div>...</div>}
 </Each>
 ```
@@ -234,7 +232,7 @@ __laniaCompile.TodoFc.renderPlan.runtimeUpdaters;
 重点：
 
 - `listBindings` 中的 keyed 模板；
-- `textBindings` 中的 `remainingCount()`；
+- `textBindings` 中的 `remainingCount.value`；
 - `runtimeUpdaters` 的依赖集合。
 
 ## 可以继续练习

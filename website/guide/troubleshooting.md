@@ -111,47 +111,42 @@ Vite overlay 会给出文件名、行、列与源码帧。如果行列看起来�
 
 按可能性从高到低排查。
 
-### 1. 没有调用 Signal
+### 1. 没有读取 `.value`
 
 ```tsx
-<p>{count()}</p>   // ✅ 订阅
-<p>{count}</p>     // ❌ 传的是函数本身，不是值
+<p>{count.value}</p>   // ✅ 订阅
+<p>{count}</p>         // ❌ 传的是 Signal 句柄本身，不是值（.lania.* 裸写法除外）
 ```
 
-模板里必须**调用**才读取依赖。
+模板里必须**读取 `.value`** 才建立依赖（`.lania.*` 文件里裸写法由编译器改写）。
 
 ### 2. 读在响应式作用域之外
 
 ```tsx
-const value = count(); // ❌ 只读一次，之后不再更新
+const value = count.value; // ❌ 只读一次，之后不再更新
 return <p>{value}</p>;
 
-const value = computed(() => count()); // ✅
-return <p>{value()}</p>;
+const doubled = computed(() => count.value * 2); // ✅
+return <p>{doubled.value}</p>;
 ```
 
 ### 3. 解构了 Signal
 
 ```ts
-const { value } = someSignal; // ❌ Signal 不是普通对象
+const { value } = someSignal; // ❌ 解构只是读了一次快照，之后不再更新
 ```
 
-Signal 是一个函数，直接调用即可，不要解构内部结构。
+保留 Signal 句柄，在需要的地方读取 `.value`；派生值用 `computed()`。
 
 ### 4. 改的是副本
 
 ```ts
-const [first] = items(); // ❌ 拿到的是快照
-items().push(item); // ❌ 修改快照不会触发更新
-items.set([...items(), item]); // ✅
+const list = items.value; // ❌ 拿到的是当次数组引用
+list.push(item); // ❌ 原地修改不改变 .value 引用，不触发更新
+items.value = [...items.value, item]; // ✅ 整体替换，触发更新
 ```
 
-Atom 场景不能用「改副本」或直接 `push`（atom 视图是只读的，属性赋值与数组变更方法都会报错），要走路径写入或函数式更新：
-
-```ts
-state.set('list', (list) => [...list, item]); // ✅ 路径 + updater
-state.set((prev) => ({ ...prev, list: [...prev.list, item] })); // ✅ 整体更新
-```
+写入语义是纯赋值（`Object.is` 比较），对象/数组的深层原地修改不会触发更新；需要路径级精确订阅的对象状态用 `reactive()`（见 [状态管理](/guide/state)）。
 
 ### 5. 存在两份运行时
 
@@ -166,7 +161,7 @@ state.set((prev) => ({ ...prev, list: [...prev.list, item] })); // ✅ 整体更
 
 ```tsx
 <Card title="hello" />          // 字符串属性 → prop
-<Card title={title()} />        // 动态 prop
+<Card title={title.value} />        // 动态 prop
 ```
 
 父组件用 attribute 传对象时，属性会以字符串形式到达。对象请用动态 prop（`{...}`）或 `ref` + `expose()`。

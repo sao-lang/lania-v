@@ -173,8 +173,8 @@ const createComputedFields = (
   const setup: string[] = [];
 
   component.computed.forEach((computed) => {
-    // computed 与 signal 共用同一实例语义：字段上是一个可调用句柄。
-    // 读取写 `this.x()`，裸引用则拿到该句柄本身。
+    // computed 与 signal 共用同一实例语义：字段上是一个 `{ value, peek }` 对象句柄。
+    // 读取写 `this.x.value`，裸引用则拿到该句柄本身。
     // 这里用惰性求值而非 memo：模板 updater 依赖由编译期静态注入，
     // 不需要额外调度，也就不会出现 memo 与 DOM updater 的先后顺序问题。
     const expression = computed.expression?.trim().length

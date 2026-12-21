@@ -22,37 +22,32 @@ count.value = count.value + 1; // 2
 
 读取 `count.value` 时，如果当前存在依赖收集上下文，当前 Signal 会被记录为依赖。
 
-对象型 signal 支持嵌套路径写入，并且**按路径精确订阅**（`reactive` 复用同一套机制）：
+对象状态支持嵌套路径写入，并且**按路径精确订阅**（`reactive` 复用同一套机制）：
 
 ```ts
 const user = reactive({ name: 'Ada', profile: { city: 'Paris' } });
 
-effect(() => console.log(user.value.name)); // 只订阅 ['name']
-effect(() => console.log(user.value.profile.city)); // 只订阅 ['profile', 'city']
+effect(() => console.log(user.name)); // 只订阅 ['name']
+effect(() => console.log(user.profile.city)); // 只订阅 ['profile', 'city']
 
-user.set('profile.city', 'Lyon'); // 只有第二个 effect 重跑
+user.profile.city = 'Lyon'; // 只有第二个 effect 重跑
 ```
 
 > `reactive` 位于 `@lania-v/runtime/internal`，不是公共业务 API。
 
-视图按路径缓存（`user.value.profile === user.value.profile`），深处写入仍然只读。
+视图按路径缓存（`user.profile === user.profile`），深处写入仍然只读。
 
-### `set()` 与 `setValue()`
+### 写入语义
 
-`set()` 接收值或 updater 函数：
+写入通过 `.value =` 赋值完成，是纯赋值：没有 updater 语义，赋函数值就是存储函数本身。
 
 ```ts
 count.value = 10;
 count.value = count.value * 2;
-```
 
-如果你要存的值本身就是函数，必须使用 `setValue()`，否则它会被当成 updater：
-
-```ts
+// 存储函数本身也是直接赋值：
 const handler = signal<() => void>(() => {});
-
-handler.setValue(() => console.log('new handler')); // 存储函数本身
-handler.value = () => console.log('updater'); // 换成一个新函数
+handler.value = () => console.log('new handler');
 ```
 
 ### `peek()`
@@ -85,7 +80,7 @@ fullName.value; // 'Ada Lovelace'
 
 - 初始值用 `untrack()` 计算，不会把“创建时的外部依赖”误记为依赖；
 - 每次重算都会重新收集依赖并重绑订阅；
-- 返回值是只读 Signal，没有 `set`；
+- 返回值是只读 Signal，没有写入通道；
 - 在编译组件中，`computed` 会被编译成实例上的 `createComputedAccessor`，模板依赖由编译器静态注入。
 
 ## `effect()`
@@ -95,7 +90,7 @@ const stop = effect(() => {
   console.log('count =', count.value);
 });
 
-count.set(1); // 异步调度后执行 effect
+count.value = 1; // 异步调度后执行 effect
 stop(); // 解除订阅
 ```
 
@@ -110,7 +105,7 @@ const stop = effect(() => {
 
 Effect 的执行时机：
 
-- 不在 `set()` 的同步调用栈里立即执行；
+- 不在 `.value` 写入的同步调用栈里立即执行；
 - 通过 Scheduler 的 effect 队列调度；
 - 默认在当前一轮 signal / lifecycle 更新之后执行。
 
@@ -181,7 +176,7 @@ publicCount.peek(); // 0
 ```ts
 effect(() => {
   const current = count.value;
-  const snapshot = untrack(() => other());
+  const snapshot = untrack(() => other.value);
   console.log(current, snapshot);
 });
 ```
@@ -345,13 +340,13 @@ export default defineComponent(function Counter() {
 
 规则：
 
-| 写法                                                                 | 结果                                           |
-| -------------------------------------------------------------------- | ---------------------------------------------- |
-| 读 `count` / `count()` / `count.value`                               | 三种写法等价，都读当前值                       |
-| 写 `count = x` / `count += n` / `count++` / `count.value = x`        | 都写入 signal                                  |
-| `watch(count, cb)` / `watch([count, other], cb)`                     | 裸 source 编译为 getter，订阅语义不变          |
-| `readonly(count)` / `isSignal(count)` / `provideContext(ctx, count)` | 保留 Signal 对象本身                           |
-| `reactive(...)` 句柄                                                 | 不受影响，保持 `state.value.path` 路径视图语义 |
+| 写法                                                                 | 结果                                  |
+| -------------------------------------------------------------------- | ------------------------------------- |
+| 读 `count` / `count.value`                                           | 两种写法等价，都读当前值              |
+| 写 `count = x` / `count += n` / `count++` / `count.value = x`        | 都写入 signal                         |
+| `watch(count, cb)` / `watch([count, other], cb)`                     | 裸 source 编译为 getter，订阅语义不变 |
+| `readonly(count)` / `isSignal(count)` / `provideContext(ctx, count)` | 保留 Signal 对象本身                  |
+| `reactive(...)` 句柄                                                 | 不受影响，保持裸字段路径读写语义      |
 
 - **必须用 `let` 声明可写信号**：裸赋值需要可重新赋值，`const` 在 TS 层面会报“不能赋值给常量”。
 - `.lania.ts` 没有组件实例，裸读写直接改写成模块变量的 `.value` 访问，函数参数等局部同名变量不会被误改。

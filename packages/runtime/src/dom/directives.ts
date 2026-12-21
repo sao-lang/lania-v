@@ -36,10 +36,10 @@ export interface ModelModifierOptions {
 
 export interface ModelTargetBinding<T = unknown> {
   /**
-   * 可读写数据源。既接受可调用句柄 `() => T`（带 `.set`），
-   * 也接受 `signal()` 返回的 `{ value, peek }` 对象与普通 `{ value }` 对象。
+   * 可读写数据源。接受 `signal()` 返回的 `{ value, peek }` 句柄
+   * 或普通 `{ value }` 对象。
    */
-  target: ((() => T) & { set(value: T): unknown }) | { value: T };
+  target: { value: T };
   prop?: 'value' | 'checked' | 'selected';
   modifiers?: ModelModifierOptions;
 }
@@ -66,26 +66,14 @@ export interface WritableSource {
  * 把任意候选值归一化成可写源。
  *
  * 依次识别：
- * 1. Vue 风格可调用句柄（带 `.set`）；
- * 2. `signal()` 返回的 signal 句柄（`{ value, peek }`）；
- * 3. 普通 `{ value }` 对象。
+ * 1. `signal()` 返回的 signal 句柄（`{ value, peek }`）；
+ * 2. 普通 `{ value }` 对象。
  *
  * 只读句柄（`computed()`，有 `peek` 但没有写通道）不满足可写要求，返回 null。
  */
 export const normalizeWritableSource = (
   value: unknown
 ): WritableSource | null => {
-  if (
-    typeof value === 'function' &&
-    typeof (value as { set?: unknown }).set === 'function'
-  ) {
-    const callable = value as (() => unknown) & {
-      set: (next: unknown) => unknown;
-    };
-
-    return { get: () => callable(), set: (next) => callable.set(next) };
-  }
-
   if (isSignal(value)) {
     const holder = value as { value: unknown };
 
@@ -217,7 +205,7 @@ export interface ModelEventHandlerOptions {
  * `debounce` 延迟写回，`checked` / `boolean` 按布尔语义读取。
  */
 export const createModelEventHandler = <T>(
-  target: { set?(value: T): unknown; value?: T },
+  target: { set(value: T): unknown },
   modifiers: readonly ModelModifier[] = [],
   prop = 'value',
   options: ModelEventHandlerOptions = {}
@@ -227,11 +215,7 @@ export const createModelEventHandler = <T>(
   let timer: ReturnType<typeof setTimeout> | null = null;
 
   const write = (value: T): void => {
-    if (typeof target.set === 'function') {
-      target.set(value);
-    } else {
-      target.value = value;
-    }
+    target.set(value);
   };
 
   const commit = (event: Event): void => {

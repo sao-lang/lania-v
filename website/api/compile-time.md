@@ -193,11 +193,11 @@ useFormValidity(() =>
 
 ### Signal / Memo / Effect
 
-| 源码                                         | 编译后                                                    |
-| -------------------------------------------- | --------------------------------------------------------- |
-| `const count = signal(0)`                    | 实例字段 `count = signal(0)`                              |
-| `const double = computed(() => count() * 2)` | `double = createComputedAccessor(() => this.count() * 2)` |
-| `effect(() => {...})`                        | `EffectUpdater`，随组件 attach / detach                   |
+| 源码                                             | 编译后                                                        |
+| ------------------------------------------------ | ------------------------------------------------------------- |
+| `const count = signal(0)`                        | 实例字段 `count = signal(0)`                                  |
+| `const double = computed(() => count.value * 2)` | `double = createComputedAccessor(() => this.count.value * 2)` |
+| `effect(() => {...})`                            | `EffectUpdater`，随组件 attach / detach                       |
 
 注意：
 
@@ -314,7 +314,11 @@ const result = compileFunctionComponentTsx(
 
   export default defineComponent(function Counter() {
     const count = signal(0);
-    return <button onClick={() => count.set((v) => v + 1)}>{count()}</button>;
+    return (
+      <button onClick={() => (count.value = count.value + 1)}>
+        {count.value}
+      </button>
+    );
   });
   `
 );
