@@ -3,6 +3,7 @@ import BareSignalDemo from './BareSignalDemo.lania.tsx';
 import FcBindingApiDemo from './FcBindingApiDemo.lania.tsx';
 import FcShowcase from './FcShowcase.lania.tsx';
 import LocalStateCounterCard from './LocalStateCounterCard.lania.tsx';
+import SfcDemo from './SfcDemo.lania';
 import ShowcaseCard from './ShowcaseCard.lania.tsx';
 import TodoFc from './TodoFc.lania.tsx';
 
@@ -231,6 +232,7 @@ const sharedStyles = css`
     TodoFc,
     ShowcaseCard,
     LocalStateCounterCard,
+    SfcDemo,
   ] as Array<CustomElementConstructor & { styles?: unknown }>
 ).forEach((component) => {
   component.styles = sharedStyles;
@@ -251,6 +253,7 @@ const App = () => {
       <BareSignalDemo />
       <FcBindingApiDemo />
       <FcShowcase />
+      <SfcDemo />
     </div>
   );
 };

@@ -1,0 +1,115 @@
+<script lang="ts">
+// SFC 布局模式演示：逻辑（script）与模板（顶层 JSX）强制分层，模板零新语法。
+// script 返回的是"暴露给模板的接口"，而不是返回 JSX。
+import { defineComponent, signal, computed } from '@lania-v/runtime';
+import { Each, When } from '@lania-v/runtime/advanced';
+
+interface Item {
+  id: string;
+  text: string;
+  done: boolean;
+}
+
+export default defineComponent(function SfcDemo() {
+  const todos = signal<Item[]>([
+    { id: 'sfc-1', text: 'SFC: logic in <script>', done: true },
+    { id: 'sfc-2', text: 'SFC: template is top-level JSX', done: false },
+  ]);
+  const draft = signal('');
+  const onlyPending = signal(false);
+
+  const pendingCount = computed(
+    () => todos.value.filter((item) => !item.done).length
+  );
+
+  const visible = computed(() => {
+    const list = todos.value;
+    return onlyPending.value ? list.filter((item) => !item.done) : list;
+  });
+
+  const addTodo = () => {
+    const text = draft.value.trim();
+    if (!text) return;
+    todos.value = [
+      ...todos.value,
+      { id: `sfc-${Date.now()}`, text, done: false },
+    ];
+    draft.value = '';
+  };
+
+  const toggle = (id: string) => {
+    todos.value = todos.value.map((item) =>
+      item.id === id ? { ...item, done: !item.done } : item
+    );
+  };
+
+  return { pendingCount, visible, draft, onlyPending, addTodo, toggle };
+});
+</script>
+
+<section className="todo-card">
+  <header>
+    <h3>SFC Layout Demo</h3>
+    <p className="summary">
+      <code>.lania</code> 单文件：script 管 logic，顶层 JSX 管模板，style 经
+      Shadow DOM 隔离注入。
+    </p>
+  </header>
+
+  <When when={pendingCount.value > 0} fallback={<p className="empty">全部完成 🎉</p>}>
+    <p className="empty">待办 {pendingCount.value} 项</p>
+  </When>
+
+  <div className="row">
+    <input
+      className="input"
+      value={draft.value}
+      model={{ target: draft }}
+      placeholder="新增待办（SFC）"
+    />
+    <button className="btn" onClick={addTodo}>add</button>
+  </div>
+
+  <label className="item">
+    <input
+      type="checkbox"
+      checked={onlyPending.value}
+      model={{ target: onlyPending }}
+    />
+    只看未完成
+  </label>
+
+  <div className="list">
+    <Each items={visible.value} key={(item) => item.id}>
+      {(item) => (
+        <div className="item">
+          <input
+            type="checkbox"
+            checked={item.done}
+            onChange={() => toggle(item.id)}
+          />
+          <span className={item.done ? 'done' : ''}>{item.text}</span>
+        </div>
+      )}
+    </Each>
+  </div>
+</section>
+
+<style>
+.todo-card h3 {
+  margin: 0 0 8px;
+}
+.sfc-done {
+  opacity: 0.55;
+  text-decoration: line-through;
+}
+.item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.list {
+  display: grid;
+  gap: 6px;
+}
+</style>

@@ -92,7 +92,10 @@ const compileSfcToModule = (
   return transpileModuleCode(
     fileName,
     compiled.compiled.moduleCode,
-    ts.JsxEmit.ReactJSX
+    ts.JsxEmit.ReactJSX,
+    // 转译文件名用虚拟 `.tsx` 后缀：ts.transpileModule 按文件名推断 ScriptKind，
+    // `.lania` 会被当成纯 TS，moduleCode 里的 JSX 会被误解析成类型断言。
+    `${fileName}.tsx`
   );
 };
 
