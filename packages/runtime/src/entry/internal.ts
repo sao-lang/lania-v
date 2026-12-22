@@ -70,8 +70,6 @@ export {
   isReactive,
   toRaw,
   pathVersionSignal,
-  REACTIVE_STATE,
-  REACTIVE_PATH_VERSIONS,
   batch,
   defaultScheduler,
   Scheduler,

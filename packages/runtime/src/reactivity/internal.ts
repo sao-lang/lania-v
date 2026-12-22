@@ -33,8 +33,6 @@ export {
   isReactive,
   toRaw,
   pathVersionSignal,
-  REACTIVE_STATE,
-  REACTIVE_PATH_VERSIONS,
   type Reactive,
   type ReactiveInternals,
   type ReactivePathSegment,

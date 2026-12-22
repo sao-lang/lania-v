@@ -196,8 +196,11 @@ const createReactiveState = <T>(initialValue: T): Reactive<T> => {
   }
 
   // state 本身 signal-like：watch(state, cb) 可用。
+  // configurable: true 是必要的：外层代理 ownKeys 只枚举用户数据字段，
+  // 按 Proxy invariant 不能省略 target 上不可配置的自有属性。
   Object.defineProperty(handle, SIGNAL_UPDATERS, {
     value: getSignalUpdaters(stateSignal),
+    configurable: true,
   });
 
   // 对象形态：外层薄代理只透传用户字段到内部 proxy；内部协议走 Symbol 槽。
@@ -235,14 +238,31 @@ const createReactiveState = <T>(initialValue: T): Reactive<T> => {
         }
         return Reflect.has(proxy, property);
       },
-      ownKeys() {
-        return Reflect.ownKeys(proxy);
+      ownKeys(target) {
+        const keys = Reflect.ownKeys(proxy);
+        // Proxy invariant：target 上的不可配置自有键必须全部出现在结果里。
+        for (const key of Reflect.ownKeys(target)) {
+          const descriptor = Reflect.getOwnPropertyDescriptor(target, key);
+          if (descriptor && !descriptor.configurable && !keys.includes(key)) {
+            keys.push(key);
+          }
+        }
+        return keys;
       },
       getOwnPropertyDescriptor(target, property) {
         if (typeof property === 'symbol') {
           return Reflect.getOwnPropertyDescriptor(target, property);
         }
-        return Reflect.getOwnPropertyDescriptor(proxy, property);
+        const descriptor = Reflect.getOwnPropertyDescriptor(proxy, property);
+        if (!descriptor) {
+          // 用户通过 defineProperty 定义在 target 上的字段（如不可配置属性）。
+          return Reflect.getOwnPropertyDescriptor(target, property);
+        }
+        // 内部 proxy 对数组 length 报 configurable:false，但外层 target 无该属性；
+        // Proxy invariant 要求描述符可配置，故对外统一降为 configurable。
+        return descriptor.configurable
+          ? descriptor
+          : { ...descriptor, configurable: true };
       },
       getPrototypeOf() {
         return Reflect.getPrototypeOf(proxy);
@@ -250,8 +270,28 @@ const createReactiveState = <T>(initialValue: T): Reactive<T> => {
       deleteProperty(_target, property) {
         return Reflect.deleteProperty(proxy, property);
       },
-      defineProperty(_target, property, descriptor) {
-        return Reflect.defineProperty(proxy, property, descriptor);
+      defineProperty(target, property, descriptor) {
+        // 响应式状态要求字段可配置（写入会沿路径重建对象）。不可配置定义
+        // 无法同时满足内部 proxy 与外层 target 的 Proxy invariant，明确拒绝。
+        if (descriptor.configurable === false) {
+          return false;
+        }
+        // 走 set 通道提交数据（path-view 的 defineProperty 默认作用于内部
+        // 空 target，不会写入 raw 状态）。
+        const ok = Reflect.set(proxy, property, descriptor.value);
+        if (!ok) {
+          return false;
+        }
+        // 同步一份可配置描述到 target，满足 Proxy invariant。
+        if (typeof property === 'string' && !Reflect.has(target, property)) {
+          Reflect.defineProperty(target, property, {
+            configurable: true,
+            enumerable: descriptor.enumerable ?? false,
+            value: descriptor.value,
+            writable: descriptor.writable !== false,
+          });
+        }
+        return true;
       },
     }) as Reactive<T>;
   }

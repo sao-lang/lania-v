@@ -74,5 +74,49 @@ describe('reactive Vue surface (2026-12-22 contract)', () => {
     expect(count.value).toBe(0);
     count.value = 5;
     expect(count.value).toBe(5);
+    expect(toRaw(count)).toBe(5);
+  });
+
+  it('AC-2: enumeration, spread and Object.defineProperty work on bare Proxy', () => {
+    const state = reactive({ a: 1, list: [1, 2] });
+
+    expect(Object.keys(state)).toEqual(['a', 'list']);
+    expect({ ...state }).toEqual({ a: 1, list: [1, 2] });
+    expect(JSON.stringify(state)).toBe('{"a":1,"list":[1,2]}');
+
+    Object.defineProperty(state, 'extra', {
+      value: 9,
+      configurable: true,
+      enumerable: true,
+    });
+    expect(state.extra).toBe(9);
+    expect(Object.keys(state)).toContain('extra');
+  });
+
+  it('AC-2: outer proxy descriptors are configurable (Proxy invariant)', () => {
+    const state = reactive({ a: 1, list: [1, 2] });
+
+    expect(Object.getOwnPropertyDescriptor(state, 'a')).toMatchObject({
+      configurable: true,
+      value: 1,
+    });
+    expect(Object.getOwnPropertyDescriptor(state.list, 'length')).toMatchObject(
+      {
+        value: 2,
+      }
+    );
+    expect(Object.isExtensible(state)).toBe(true);
+  });
+
+  it('AC-2: array length and indexes enumerate without Proxy invariant errors', () => {
+    const state = reactive({ list: [1, 2, 3] });
+    expect(Object.getOwnPropertyDescriptor(state.list, 'length')).toMatchObject(
+      {
+        value: 3,
+      }
+    );
+    state.list.push(4);
+    expect(state.list.length).toBe(4);
+    expect(JSON.stringify(state)).toBe('{"list":[1,2,3,4]}');
   });
 });

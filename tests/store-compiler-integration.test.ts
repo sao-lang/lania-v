@@ -30,7 +30,7 @@ export default defineComponent(function Counter() {
     expect(moduleCode).toContain('reactive');
   });
 
-  it('wires reactive path reads into updater deps via pathVersion', () => {
+  it('wires reactive path reads into updater deps via pathVersionSignal', () => {
     const moduleCode = compileFunctionComponentTsxToModule(
       'ReactiveWiring.lania.tsx',
       `
@@ -53,5 +53,32 @@ export default defineComponent(function ReactiveWiring() {
       'deps.add(__laniaInternal.pathVersionSignal(this.form, ["user","name"]))'
     );
     expect(moduleCode).toContain('__laniaInternal');
+  });
+
+  it('wires former reserved field names as normal data paths', () => {
+    const moduleCode = compileFunctionComponentTsxToModule(
+      'ReservedFields.lania.tsx',
+      `
+import { reactive } from '@lania-v/runtime/internal';
+import { defineComponent } from '@lania-v/runtime';
+
+export default defineComponent(function ReservedFields() {
+  const form = reactive({ peek: 1, set: 2 });
+  return (
+    <div>
+      <output>{form.peek}</output>
+      <output>{form.set}</output>
+    </div>
+  );
+});
+`.trim()
+    );
+
+    expect(moduleCode).toContain(
+      'deps.add(__laniaInternal.pathVersionSignal(this.form, ["peek"]))'
+    );
+    expect(moduleCode).toContain(
+      'deps.add(__laniaInternal.pathVersionSignal(this.form, ["set"]))'
+    );
   });
 });

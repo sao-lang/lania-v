@@ -347,7 +347,7 @@ const createBindingTransformer = (
         return null;
       }
       const parent = node.parent;
-      // 已有显式 `.value` / `.peek` 写法保持原样，不再二次包裹。
+      // 已有显式 `.value` 写法保持原样，不再二次包裹。
       if (ts.isPropertyAccessExpression(parent) && parent.expression === node) {
         return null;
       }
@@ -743,7 +743,7 @@ const createBindingTransformer = (
           return ts.visitEachChild(node, visit, context);
         }
 
-        // `count.value`、`count.peek` 这类成员访问需要整体前移到 `this.count.xxx`。
+        // `count.value` 这类成员访问需要整体前移到 `this.count.value`。
         return ts.factory.updatePropertyAccessExpression(
           node,
           ts.factory.createPropertyAccessExpression(

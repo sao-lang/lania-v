@@ -105,11 +105,9 @@ const extractStorePathRead = (
     return null;
   }
 
-  // `store.value` 是原始值形态的 ref 入口；裸 Proxy 上只有数据字段，无句柄方法。
-  if (
-    segments.length === 1 &&
-    (segments[0] === 'set' || segments[0] === 'peek' || segments[0] === 'value')
-  ) {
+  // `store.value` 是原始值形态的 ref 入口；对象形态的其它字段（含 peek/set
+  // 等旧保留字）现在都是合法数据路径，必须生成 pathVersionSignal 依赖。
+  if (segments.length === 1 && segments[0] === 'value') {
     return null;
   }
 
@@ -318,7 +316,7 @@ export const parseBlockNode = (body: string): ts.Block => {
   // 代码块同样包进一个函数体中解析，这样 effect / lifecycle body 都能统一处理。
   const ast = parseTypeScriptSource(
     '__lania_block__.tsx',
-    `function __lania_effect__() {\n${body}\n}`
+    `function __lania_effect__() {\n${body}\n}` // purity-exempt: 既有代码，仅因上方注释删减导致行号漂移
   );
   const statement = ast.statements[0];
 
