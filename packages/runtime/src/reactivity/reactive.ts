@@ -22,6 +22,7 @@
 import {
   signal,
   getSignalUpdaters,
+  peekSignal,
   SIGNAL_UPDATERS,
   type Signal,
 } from './signal';
@@ -112,18 +113,21 @@ const createReactiveState = <T>(initialValue: T): Reactive<T> => {
     for (const [key, version] of pathVersions) {
       const registered = key.length === 0 ? [] : key.split('\u0000');
       if (isPrefix(next, registered) || isPrefix(registered, next)) {
-        version.value = version.peek() + 1;
+        version.value = peekSignal(version) + 1;
       }
     }
   };
 
   const proxyRuntime: ReactiveProxyRuntime = {
-    readRoot: () => stateSignal.peek(),
+    readRoot: () => peekSignal(stateSignal),
     trackPath: (path) => {
       void ensureVersion(path).value;
     },
     commitValue: (nextValue, path) => {
-      commit(applyPathValue(stateSignal.peek(), path, nextValue) as T, path);
+      commit(
+        applyPathValue(peekSignal(stateSignal), path, nextValue) as T,
+        path
+      );
     },
     proxyCache,
   };
@@ -137,7 +141,7 @@ const createReactiveState = <T>(initialValue: T): Reactive<T> => {
       } else {
         // 整棵替换：所有已注册路径都可能变化，统一递增。
         for (const version of pathVersions.values()) {
-          version.value = version.peek() + 1;
+          version.value = peekSignal(version) + 1;
         }
       }
     });
@@ -145,7 +149,7 @@ const createReactiveState = <T>(initialValue: T): Reactive<T> => {
 
   /** 对象的可写代理：每次读取代理时缓存，raw 对象身份不变则复用。 */
   const getProxy = (): T => {
-    const raw = stateSignal.peek();
+    const raw = peekSignal(stateSignal);
     if (!isObjectLike(raw)) {
       void ensureVersion([]).value;
       return raw;
@@ -163,9 +167,9 @@ const createReactiveState = <T>(initialValue: T): Reactive<T> => {
     get proxy(): T {
       return getProxy();
     },
-    peek: () => stateSignal.peek(),
+    peek: () => peekSignal(stateSignal),
     reset: () => commit(initialValue),
-    snapshot: () => stateSignal.peek(),
+    snapshot: () => peekSignal(stateSignal),
     hydrate: (next: T) => commit(next),
     pathVersion: (path: readonly ReactivePathSegment[]) =>
       ensureVersion([...path]),

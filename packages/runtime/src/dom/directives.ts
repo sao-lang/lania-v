@@ -36,7 +36,7 @@ export interface ModelModifierOptions {
 
 export interface ModelTargetBinding<T = unknown> {
   /**
-   * 可读写数据源。接受 `signal()` 返回的 `{ value, peek }` 句柄
+   * 可读写数据源。接受 `signal()` 返回的 `{ value }` 句柄
    * 或普通 `{ value }` 对象。
    */
   target: { value: T };
@@ -67,10 +67,11 @@ export interface WritableSource {
  * 把任意候选值归一化成可写源。
  *
  * 依次识别：
- * 1. `signal()` 返回的 signal 句柄（`{ value, peek }`）；
+ * 1. `signal()` 返回的 signal 句柄（`isSignal` 判定，Symbol 内部槽）；
  * 2. 普通 `{ value }` 对象。
  *
- * 只读句柄（`computed()`，有 `peek` 但没有写通道）不满足可写要求，返回 null。
+ * 只读访问器（computed，`value` 是无 setter 的访问器属性）没有写通道，
+ * 按不可写处理，返回 null。
  */
 export const normalizeWritableSource = (
   value: unknown
@@ -87,10 +88,12 @@ export const normalizeWritableSource = (
   }
 
   if (value && typeof value === 'object' && 'value' in value) {
-    const holder = value as { value: unknown; peek?: unknown };
+    const holder = value as { value: unknown };
 
-    // 只读句柄（computed）没有写通道，按不可写处理，避免写入时抛错。
-    if (typeof holder.peek === 'function') {
+    // 只读访问器（computed）的 value 是仅有 getter 的访问器属性，
+    // 没有写通道，按不可写处理；普通 `{ value }` 对象是数据属性，可写。
+    const descriptor = Object.getOwnPropertyDescriptor(holder, 'value');
+    if (descriptor?.get && !descriptor.set) {
       return null;
     }
 

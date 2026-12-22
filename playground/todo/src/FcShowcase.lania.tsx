@@ -188,9 +188,9 @@ function TransitionDemoSection() {
 
   const appendItem = () => {
     nextItemId.value = ((value) => value + 1)(nextItemId.value);
-    const id = `item-${nextItemId.peek()}`;
+    const id = `item-${nextItemId.value}`;
     items.value = ((prev) =>
-      prev.concat({ id, label: `#${nextItemId.peek()}` }))(items.value);
+      prev.concat({ id, label: `#${nextItemId.value}` }))(items.value);
   };
 
   const moveFirstItem = () => {
@@ -511,13 +511,13 @@ function FcShowcase() {
   const runSchedulerTransition = () => {
     transitionUrgent.value = ((v) => v + 1)(transitionUrgent.value);
     transitionStateLog.value = ((prev) =>
-      [`urgent -> ${transitionUrgent.peek()}`, ...prev].slice(0, 6))(
+      [`urgent -> ${transitionUrgent.value}`, ...prev].slice(0, 6))(
       transitionStateLog.value
     );
     startSchedulerTransition(() => {
       transitionDeferred.value = ((v) => v + 1)(transitionDeferred.value);
       transitionStateLog.value = ((prev) =>
-        [`transition -> ${transitionDeferred.peek()}`, ...prev].slice(0, 6))(
+        [`transition -> ${transitionDeferred.value}`, ...prev].slice(0, 6))(
         transitionStateLog.value
       );
     });
@@ -732,7 +732,8 @@ function FcShowcase() {
   });
   effect(() => {
     void batchSum.value;
-    batchEffectRuns.value = batchEffectRuns.peek() + 1;
+    // 写自身依赖的计数器：读取必须走 untrack，否则 effect 会订阅自己造成死循环。
+    batchEffectRuns.value = untrack(() => batchEffectRuns.value) + 1;
   });
 
   return (

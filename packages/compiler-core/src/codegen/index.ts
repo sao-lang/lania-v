@@ -173,7 +173,7 @@ const createComputedFields = (
   const setup: string[] = [];
 
   component.computed.forEach((computed) => {
-    // computed 与 signal 共用同一实例语义：字段上是一个 `{ value, peek }` 对象句柄。
+    // computed 与 signal 共用同一实例语义：字段上是一个 `{ value }` 对象句柄。
     // 读取写 `this.x.value`，裸引用则拿到该句柄本身。
     // 这里用惰性求值而非 memo：模板 updater 依赖由编译期静态注入，
     // 不需要额外调度，也就不会出现 memo 与 DOM updater 的先后顺序问题。
@@ -292,7 +292,8 @@ const createPropFields = (
       indent(
         [
           // 统一通过 signal 更新，保证 prop 变更也能进入既有调度与依赖链路。
-          `const previous = this.${backingField}.peek();`,
+          // 非追踪读取 previous：setter 可能运行在追踪上下文中，不能建立依赖。
+          `const previous = untrack(() => this.${backingField}.value);`,
           // 事件回调等 prop 本身可能就是函数，用 value 赋值避开 updater 语义。
           `this.${backingField}.value = value;`,
           // `bindProps()` / `bindHandlers()` 持有的是 props 快照，需要同步写入才能读到最新值。

@@ -3603,7 +3603,7 @@ describe('function reactive apis', () => {
     effect(() => {
       events.push(`run:${count.value}`);
       return () => {
-        events.push(`cleanup:${count.peek()}`);
+        events.push(`cleanup:${untrack(() => count.value)}`);
       };
     });
 

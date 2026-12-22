@@ -14,7 +14,12 @@ import type {
   HydrationStrategy,
   RenderMode,
 } from '../component/host/reactive-element';
-import { isSignal, writeSignal, type Signal } from '../reactivity/internal';
+import {
+  isSignal,
+  peekSignal,
+  writeSignal,
+  type Signal,
+} from '../reactivity/internal';
 
 /** 编译产物构造器上会被 HMR 同步的静态字段。 */
 export interface HmrComponentConstructor extends CustomElementConstructor {
@@ -102,7 +107,7 @@ export const captureComponentState = (
     const value = (element as unknown as Record<string, unknown>)[key];
 
     if (isSignalLike(value)) {
-      state[key] = value.peek?.();
+      state[key] = peekSignal(value);
       continue;
     }
 

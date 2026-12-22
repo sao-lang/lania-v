@@ -96,12 +96,10 @@ describe('createComputedAccessor', () => {
 
     expect(typeof doubled.value).toBe('number');
     expect(doubled.value).toBe(2);
-    expect(doubled.peek()).toBe(2);
 
     count.value = 3;
 
     // 编译产物依赖静态注入的订阅，句柄本身不缓存，因此读到的永远是最新值。
     expect(doubled.value).toBe(6);
-    expect(doubled.peek()).toBe(6);
   });
 });

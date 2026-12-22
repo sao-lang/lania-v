@@ -15,6 +15,7 @@ export {
   isSignal,
   isTracking,
   linkTrackedSignals,
+  peekSignal,
   trackSignals,
   untrack,
   writeSignal,

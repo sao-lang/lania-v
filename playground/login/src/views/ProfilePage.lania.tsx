@@ -100,7 +100,7 @@ export default function ProfilePage(props: ProfilePageProps) {
     }
   };
 
-  const read = <T,>(source: { peek: () => T }): T => untrack(source.peek);
+  const read = <T,>(source: { value: T }): T => untrack(() => source.value);
 
   const totalPages = () => Math.max(1, Math.ceil(read(total) / PAGE_SIZE));
 

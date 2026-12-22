@@ -2,7 +2,7 @@
  * 响应式 Signal 核心（类 Vue ref 语义）。
  *
  * - `signal.value` 可读可写；读取建立依赖，写入只通知，具体执行交给 Scheduler；
- * - `signal.peek()` 不建立依赖；
+ * - 非追踪读取统一走内部 `peekSignal()`（`untrack` + `.value`），不进入公共类型；
  * - 订阅集合与调试编号放在 Symbol 内部槽，不进入公共类型；
  * - 对象值不再返回 Proxy 路径视图；路径级订阅由 `reactive()` 提供。
  */
@@ -22,12 +22,10 @@ export const SIGNAL_COMMIT = Symbol('lania.signal.commit');
 
 export type Signal<T> = {
   value: T;
-  peek: () => T;
 };
 
 export type ReadonlySignal<T> = {
   readonly value: T;
-  peek: () => T;
 };
 
 type SignalInternal<T> = Signal<T> & {
@@ -232,6 +230,10 @@ export const linkTrackedSignals = (deps: Iterable<Signal<any>>): void => {
 
 export const isTracking = (): boolean => trackingStack.length > 0;
 
+/** 非追踪读取：内部模块（computed/watch/reactive/HMR）统一从这里取当前值。 */
+export const peekSignal = <T>(signal: SignalSource<T>): T =>
+  untrack(() => signal.value);
+
 export const untrack = <T>(run: () => T): T => {
   if (!isTracking()) {
     return run();
@@ -290,7 +292,6 @@ export const signal = <T>(
     set value(next: T) {
       commit(next);
     },
-    peek: () => currentValue,
     [SIGNAL_UPDATERS]: updaters,
     [SIGNAL_DEBUG_ID]: debugId,
     [SIGNAL_COMMIT]: commit,
@@ -306,7 +307,6 @@ export const readonly = <T>(signal: SignalSource<T>): ReadonlySignal<T> =>
 /** 模板类 computed 的同步只读访问器（不缓存、不调度，依赖由编译产物静态注入）。 */
 export interface ComputedAccessor<T> {
   readonly value: T;
-  peek(): T;
 }
 
 /**
@@ -321,7 +321,6 @@ export const createComputedAccessor = <T>(
     get value(): T {
       return compute();
     },
-    peek: () => compute(),
   };
 };
 
@@ -359,12 +358,12 @@ export const computed = <T>(
     if (!initialized) {
       initialized = true;
       writeSignal(state, tracked.value);
-    } else if (!Object.is(state.peek(), tracked.value)) {
+    } else if (!Object.is(peekSignal(state), tracked.value)) {
       writeSignal(state, tracked.value);
     }
 
     dirty = false;
-    return state.peek();
+    return peekSignal(state);
   };
 
   const recomputeIfDirty = (): T => {
@@ -372,7 +371,7 @@ export const computed = <T>(
     if (!initialized || dirty) {
       return evaluate();
     }
-    return state.peek();
+    return peekSignal(state);
   };
 
   const handle = {
@@ -383,7 +382,6 @@ export const computed = <T>(
       collectActiveSignal(state);
       return value;
     },
-    peek: (): T => recomputeIfDirty(),
   } as ReadonlySignal<T>;
 
   onOwnerCleanup(() => {
@@ -482,7 +480,7 @@ const normalizeWatchSource = (
     const signal = source as Signal<unknown>;
     const updaters = getSignalUpdaters(signal);
     return {
-      peek: () => signal.peek(),
+      peek: () => peekSignal(signal),
       subscribe: (job) => updaters.add(job),
       unsubscribe: (job) => updaters.delete(job),
       valueCompared: false,
