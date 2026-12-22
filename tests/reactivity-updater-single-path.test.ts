@@ -48,8 +48,7 @@ describe('reactivity single update path', () => {
           },
           slot,
           'normal',
-          this._scheduler,
-          this._slotTable
+          this._scheduler
         );
         updater.deps.add(this.count);
         this.registerRuntimeUpdater(updater);

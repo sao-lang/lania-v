@@ -16,7 +16,6 @@ import {
   IfSlot,
   ForSlot,
   KeepAliveSlot,
-  SlotTable,
   StyleSlot,
   TeleportSlot,
   TextSlot,
@@ -2887,26 +2886,6 @@ describe('TextSlot', () => {
     expect(button?.classList.contains('active')).toBe(true);
     expect(button?.style.width).toBe('24px');
     expect(ref.current).toBe(button);
-  });
-
-  it('registers, marks and destroys slots through SlotTable', () => {
-    const text = new TextSlot(document.createTextNode('ready'), 0);
-    const attr = new AttrSlot(document.createElement('div'), 'data-state', 1);
-    const table = new SlotTable();
-
-    table.register(text);
-    table.register(attr);
-    table.markDirty(1);
-
-    expect(table.size).toBe(2);
-    expect(table.get(0)).toBe(text);
-    expect(table.isDirty(1)).toBe(true);
-    expect(table.getDirtySlots()).toEqual([attr]);
-    expect(table.getSlotsByFrequency('low')).toEqual([attr]);
-
-    table.destroyAll();
-    expect(table.size).toBe(0);
-    expect(table.dirty).toBe(0n);
   });
 });
 

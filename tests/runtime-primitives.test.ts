@@ -40,8 +40,7 @@ describe('runtime primitives', () => {
           () => String(this.count.value),
           slot,
           'normal',
-          this._scheduler,
-          this._slotTable
+          this._scheduler
         );
         // 故意不调用 deps.add：模拟 composable 返回的 signal，
         // 依赖由首轮 run 的动态追踪补齐。

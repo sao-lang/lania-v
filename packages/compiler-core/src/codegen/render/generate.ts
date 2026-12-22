@@ -150,7 +150,7 @@ export const generateRenderCode = ({
 
     return [
       // 生成的 updater 构造代码保持“先声明，再补依赖，再按需注册”的固定顺序。
-      `const ${updaterName} = new ${ctor}(() => (${expression}), ${slotReference}, '${priority}', this._scheduler, this._slotTable);`,
+      `const ${updaterName} = new ${ctor}(() => (${expression}), ${slotReference}, '${priority}', this._scheduler);`,
       ...dependencyLines,
       ...(autoRegister ? [`this.registerRuntimeUpdater(${updaterName});`] : []),
     ].join('\n');
@@ -718,7 +718,7 @@ ${indent(updater.expression, 1)}
       const ctorArgs =
         updater.kind === 'effect'
           ? `${evaluate}, 'low', this._scheduler`
-          : `${evaluate}, ${slotReference}, '${updater.priority ?? (updater.kind === 'condition' ? 'high' : 'normal')}', this._scheduler, this._slotTable`;
+          : `${evaluate}, ${slotReference}, '${updater.priority ?? (updater.kind === 'condition' ? 'high' : 'normal')}', this._scheduler`;
       // 依赖挂接阶段继续沿用 signal 与对象状态路径两套来源，避免 codegen 层丢失分析阶段的细分结果。
       const dependencyLines = updater.dependencies.flatMap((dependency) => {
         const direct = signalBindingMap[dependency];

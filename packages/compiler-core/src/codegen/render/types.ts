@@ -129,7 +129,7 @@ export interface RenderRuntimeUpdaterPlan {
   slotIndices: number[];
   dependencies: string[];
   expression: string;
-  priority?: 'immediate' | 'high' | 'normal' | 'low' | 'idle';
+  priority?: 'high' | 'normal' | 'low';
 }
 
 // 传给 render codegen 的总输入。它把“静态模板 + 各类绑定计划 + slot/updater 分配结果”打包在一起。

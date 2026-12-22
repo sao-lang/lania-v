@@ -440,21 +440,19 @@ import { defaultScheduler, Scheduler } from '@lania-v/runtime';
 ### 优先级
 
 ```ts
-type SchedulerPriority = 'immediate' | 'high' | 'normal' | 'low' | 'idle';
+type SchedulerPriority = 'high' | 'normal' | 'low';
 ```
 
-| 优先级      | 典型用途           |
-| ----------- | ------------------ |
-| `immediate` | 需要尽快执行的任务 |
-| `high`      | 组件生命周期更新   |
-| `normal`    | 普通 Signal 更新   |
-| `low`       | effect、transition |
-| `idle`      | 空闲任务           |
+| 优先级   | 典型用途           |
+| -------- | ------------------ |
+| `high`   | 条件更新（`When`） |
+| `normal` | 普通 Signal 更新   |
+| `low`    | effect             |
 
 执行顺序：
 
 ```text
-immediate → high → normal → low → idle
+high → normal → low
   → lifecycle
   → effect
 ```
@@ -465,15 +463,11 @@ immediate → high → normal → low → idle
 class Scheduler {
   schedule(job: Job, priority?: SchedulerPriority): void;
   scheduleSignal(job: Job, priority?: SchedulerPriority): void;
-  scheduleLifecycle(job: Job, priority?: SchedulerPriority): void;
-  scheduleEffect(job: Job, priority?: SchedulerPriority): void;
-  scheduleUnitOfWork(work: UnitOfWork, priority?: SchedulerPriority): void;
-  scheduleIdle(work: () => void): void;
+  scheduleLifecycle(job: Job): void;
+  scheduleEffect(job: Job): void;
 
   flush(): void;
   batch<T>(fn: () => T): T;
-  createTransition<T>(work: () => T): Promise<T>;
-  createDoubleBufferState<T>(initialValue: T): DoubleBufferState<T>;
   tick(): Promise<void>;
 
   get size(): number;

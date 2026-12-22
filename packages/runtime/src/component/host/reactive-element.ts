@@ -7,8 +7,7 @@ import { isComponentHmrEnabled } from '../../dev/hmr';
 import type { PropOptionsMap } from './prop-options';
 import type { Signal } from '../../reactivity';
 import { getSignalUpdaters, isSignal } from '../../reactivity/internal';
-import { HIGH, defaultScheduler, type Scheduler } from '../../reactivity';
-import { SlotTable } from '../../dom/slot-table';
+import { defaultScheduler, type Scheduler } from '../../reactivity';
 import {
   adoptStyles,
   registerAppliedStyleTexts,
@@ -119,8 +118,6 @@ export abstract class ReactiveElement extends ReactiveElementBase {
   protected _runtimeUpdaters: Updater[] = [];
   /** 纯函数 updater（测试/直写 slot 场景）；编译器产物不走这条路径。 */
   protected _plainUpdaters: Array<() => void> = [];
-  protected _slotTable = new SlotTable();
-  protected _dirty = false;
   protected _scheduler: Scheduler = defaultScheduler;
   protected _isMounted = false;
   /** `static hydration = 'manual'` 时，是否已经被显式 hydrate()。 */
@@ -135,13 +132,11 @@ export abstract class ReactiveElement extends ReactiveElementBase {
   private readonly _trackedSignals = new Set<Signal<any>>();
   // 本轮更新周期内记录的属性变化（供 shouldUpdate/willUpdate/updated 使用）
   private readonly _changedProps = new Map<string, ChangedPropRecord>();
-  private _updateRequested = false;
   private _autoTrackDone = false;
   private readonly _requestUpdateJob = () => {
     this.requestUpdate();
   };
   private readonly _performUpdateJob = () => {
-    this._updateRequested = false;
     this.performUpdate();
   };
 
@@ -334,10 +329,8 @@ export abstract class ReactiveElement extends ReactiveElementBase {
     this._slots = [];
     this._runtimeUpdaters = [];
     this._plainUpdaters = [];
-    this._slotTable = new SlotTable();
     this._changedProps.clear();
     this._autoTrackDone = false;
-    this._updateRequested = false;
 
     // 旧字段先留一份快照：setup 重跑会重建 signal，值需要按字段名回填。
     const setup = (this as { __laniaSetup?: () => void }).__laniaSetup;
@@ -433,25 +426,22 @@ export abstract class ReactiveElement extends ReactiveElementBase {
 
   /**
    * 请求一次更新。
-   * - 同一微任务内多次 requestUpdate 会合并为一次 performUpdate
+   * - 同一微任务内多次 requestUpdate 合并为一次 performUpdate：
+   *   `_performUpdateJob` 是同一个函数引用，lifecycleQueue 的 Set 天然去重；
    * - 可选记录某个属性的变化（用于 shouldUpdate / 生命周期入参）
    */
   requestUpdate(name?: string, previous?: unknown, current?: unknown): void {
     if (name) {
       this._recordChangedProp(name, previous, current);
     }
-    if (this._updateRequested) {
-      return;
-    }
 
-    this._updateRequested = true;
     emitLifecycleDebugEvent({
       type: 'request-update',
       component: this,
       tagName: this.tagName.toLowerCase(),
       changedKeys: name ? [name] : undefined,
     });
-    this._scheduler.scheduleLifecycle(this._performUpdateJob, HIGH);
+    this._scheduler.scheduleLifecycle(this._performUpdateJob);
   }
 
   /**
@@ -595,9 +585,8 @@ export abstract class ReactiveElement extends ReactiveElementBase {
     }
   }
 
-  /** 注册 slot 并进入 slot-table，用于“按 slot 粒度”的 dirty 跟踪。 */
+  /** 记录 slot（保留编译产物 `this.registerSlot(...)` 调用形态，slot 自行管理销毁）。 */
   protected registerSlot<TSlot extends Slot>(slot: TSlot): TSlot {
-    this._slotTable.register(slot);
     return slot;
   }
 
@@ -610,27 +599,13 @@ export abstract class ReactiveElement extends ReactiveElementBase {
         updater();
       }
 
-      // 更新由 signal → updater job 精确驱动；这里只补跑 dirty 的 updater，
-      // 不做组件级全量轮询（避免与 signal 驱动形成双路径）。
+      // 更新由 signal → updater job 精确驱动；这里只补跑仍为脏的 updater
+      // （effect 首跑），不做组件级全量轮询（避免与 signal 驱动形成双路径）。
       for (const updater of this._runtimeUpdaters) {
-        let shouldRun = updater.dirty;
-        const slots = updater.slots;
-
-        if (!shouldRun) {
-          for (let index = 0; index < slots.length; index += 1) {
-            if (this._slotTable.isDirty(slots[index].index)) {
-              shouldRun = true;
-              break;
-            }
-          }
-        }
-
-        if (shouldRun) {
+        if (updater.dirty) {
           updater.run();
         }
       }
-
-      this._slotTable.clearDirty();
     });
   }
 

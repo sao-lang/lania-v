@@ -15,7 +15,6 @@ export * from './dom/directives';
 export * from './dom/html-value';
 export * from './dom/ref';
 export * from './dom/slot-pool';
-export * from './dom/slot-table';
 export {
   AttrSlot,
   BoundarySlot,

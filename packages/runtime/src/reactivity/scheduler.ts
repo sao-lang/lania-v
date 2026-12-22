@@ -2,37 +2,21 @@
  * 运行时调度器。
  *
  * - 把信号变更 / 生命周期 / 副作用统一排队，避免同步级联抖动；
- * - 按优先级分桶（immediate/high/normal/low/idle），在微任务中批量 flush；
+ * - 按优先级分桶（high/normal/low），在微任务中批量 flush；
  * - 时序：普通 job 先于 lifecycle/effect；flush 期间新增任务进入下一轮；
  * - tick() 等待一次稳定 flush 结束。
  */
 import { emitSchedulerDebugEvent, isDevEnvironment } from './debug';
 
 export type Job = () => void;
-export type SchedulerPriority =
-  | 'immediate'
-  | 'high'
-  | 'normal'
-  | 'low'
-  | 'idle';
+export type SchedulerPriority = 'high' | 'normal' | 'low';
 export type JobPriority = SchedulerPriority;
 
-export const IMMEDIATE: SchedulerPriority = 'immediate';
 export const HIGH: SchedulerPriority = 'high';
 export const NORMAL: SchedulerPriority = 'normal';
 export const LOW: SchedulerPriority = 'low';
-export const IDLE: SchedulerPriority = 'idle';
 
-const PRIORITY_ORDER: SchedulerPriority[] = [
-  IMMEDIATE,
-  HIGH,
-  NORMAL,
-  LOW,
-  IDLE,
-];
-
-/** signal 写入时的默认优先级（transition 已删除，恒为 normal）。 */
-export const getSignalPriority = (): SchedulerPriority => NORMAL;
+const PRIORITY_ORDER: SchedulerPriority[] = [HIGH, NORMAL, LOW];
 
 export class Scheduler {
   private readonly queue = new Map<SchedulerPriority, Set<Job>>(
@@ -73,7 +57,8 @@ export class Scheduler {
     this.schedule(job, priority);
   }
 
-  scheduleLifecycle(job: Job, priority: SchedulerPriority = HIGH): void {
+  scheduleLifecycle(job: Job): void {
+    // 生命周期统一走 HIGH 语义的独立队列；priority 参数已移除，调用方无需再传。
     const sizeBefore = this.lifecycleQueue.size;
     this.lifecycleQueue.add(job);
 
@@ -84,7 +69,7 @@ export class Scheduler {
     if (isDevEnvironment()) {
       emitSchedulerDebugEvent({
         type: 'schedule-lifecycle',
-        priority,
+        priority: HIGH,
         queueSize: this.pendingJobs,
       });
     }
@@ -256,11 +241,8 @@ export const scheduleSignal = (
   defaultScheduler.scheduleSignal(job, priority);
 };
 
-export const scheduleLifecycle = (
-  job: Job,
-  priority: SchedulerPriority = HIGH
-): void => {
-  defaultScheduler.scheduleLifecycle(job, priority);
+export const scheduleLifecycle = (job: Job): void => {
+  defaultScheduler.scheduleLifecycle(job);
 };
 
 export const scheduleEffect = (job: Job): void => {

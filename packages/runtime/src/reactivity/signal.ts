@@ -8,7 +8,7 @@
  */
 import {
   defaultScheduler,
-  getSignalPriority,
+  NORMAL,
   type Job,
   type Scheduler,
 } from './scheduler';
@@ -278,7 +278,7 @@ export const signal = <T>(
     }
 
     for (const updater of updaters) {
-      scheduler.scheduleSignal(updater, getSignalPriority());
+      scheduler.scheduleSignal(updater, NORMAL);
     }
 
     return currentValue;
@@ -345,7 +345,7 @@ export const computed = <T>(
     }
     dirty = true;
     for (const updater of getSignalUpdaters(state)) {
-      scheduler.scheduleSignal(updater, getSignalPriority());
+      scheduler.scheduleSignal(updater, NORMAL);
     }
   };
 

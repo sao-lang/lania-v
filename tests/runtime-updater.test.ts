@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest';
 
 import { Scheduler } from '@lania-v/runtime/internal';
 import { signal } from '@lania-v/runtime/reactivity';
-import { SlotTable } from '@lania-v/runtime';
 import { IfSlot, TextSlot } from '@lania-v/runtime';
 import {
   ConditionUpdater,
@@ -49,28 +48,21 @@ describe('SimpleUpdater', () => {
     expect(slot.node.data).toBe('5');
   });
 
-  it('tracks dirty bits with slot table and clears them after run', async () => {
+  it('marks dirty on signal notify and clears it after run', async () => {
     const scheduler = new Scheduler();
     const s = signal(1, scheduler);
     const slot = new TextSlot(document.createTextNode(''), 0);
-    const slotTable = new SlotTable();
-    slotTable.register(slot);
-    const updater = new SimpleUpdater(
-      () => s.value,
-      slot,
-      'normal',
-      scheduler,
-      slotTable
-    );
+    const updater = new SimpleUpdater(() => s.value, slot, 'normal', scheduler);
 
     updater.deps.add(s);
     updater.attach();
+    // 写入经微任务调度；job 执行（markDirty + run）也发生在同一微任务里，
+    // 因此这里只能观察最终结果：值已提交、脏位已清。
     s.value = 2;
     await flushMicrotasks();
 
     expect(slot.node.data).toBe('2');
     expect(updater.dirty).toBe(false);
-    expect(slotTable.isDirty(0)).toBe(false);
   });
 });
 

@@ -9,7 +9,6 @@ import {
   defaultScheduler,
   type Scheduler,
 } from '../reactivity';
-import { SlotTable } from './slot-table';
 import type { Slot } from './slots';
 import {
   emitDevtoolsEvent,
@@ -24,9 +23,10 @@ import {
  * - `deps`：由编译产物注入的依赖 signal 集合；
  * - `attach/detach`：将当前 updater 订阅到这些 signal；
  * - `compute()`：计算最新值；
- * - `commit()`：把结果写入一个或多个 slot；
- * - `slotTable`：可选的脏位表，用于批量 flush 时做增量执行。
+ * - `commit()`：把结果写入一个或多个 slot。
  *
+ * 脏标记只有一个来源：`dirty` 布尔位。signal 通知 → job 置脏并同步执行；
+ * 组件宿主 flush 时只补跑仍为脏的 updater（首跑的 effect）。
  * 不同 updater 的差异主要体现在“计算函数”和“要写入多少 slot”，调度协议保持一致。
  */
 
@@ -60,20 +60,11 @@ export abstract class BaseUpdater<T = unknown> implements Updater {
   constructor(
     public readonly slots: Slot[],
     public readonly priority: JobPriority = 'normal',
-    protected readonly scheduler: Scheduler = defaultScheduler,
-    protected readonly slotTable?: SlotTable
+    protected readonly scheduler: Scheduler = defaultScheduler
   ) {}
 
   protected markDirty(): void {
     this.dirty = true;
-    // 额外把 slot 索引标记到表里，便于外层容器按脏位裁剪 flush 范围。
-    const slotTable = this.slotTable;
-
-    if (slotTable) {
-      for (let index = 0; index < this.slots.length; index += 1) {
-        slotTable.markDirty(this.slots[index]!.index);
-      }
-    }
   }
 
   protected scheduleRun(): void {
@@ -211,10 +202,6 @@ export abstract class BaseUpdater<T = unknown> implements Updater {
 
   protected commit(_value: T): void {
     this.dirty = false;
-
-    for (const slot of this.slots) {
-      this.slotTable?.clearDirty(slot.index);
-    }
   }
 }
 
@@ -223,10 +210,9 @@ export class SimpleUpdater<T = unknown> extends BaseUpdater<T> {
     private readonly evaluate: () => T,
     slot: Slot<T>,
     priority: JobPriority = 'normal',
-    scheduler: Scheduler = defaultScheduler,
-    slotTable?: SlotTable
+    scheduler: Scheduler = defaultScheduler
   ) {
-    super([slot], priority, scheduler, slotTable);
+    super([slot], priority, scheduler);
   }
 
   protected compute(): T {
@@ -245,10 +231,9 @@ export class MultiSlotUpdater<T = unknown> extends BaseUpdater<T> {
     private readonly evaluate: () => T,
     slots: Slot<T>[],
     priority: JobPriority = 'normal',
-    scheduler: Scheduler = defaultScheduler,
-    slotTable?: SlotTable
+    scheduler: Scheduler = defaultScheduler
   ) {
-    super(slots, priority, scheduler, slotTable);
+    super(slots, priority, scheduler);
   }
 
   protected compute(): T {
@@ -270,10 +255,9 @@ export class ConditionUpdater<T = unknown> extends BaseUpdater<T> {
     private readonly evaluate: () => T,
     slot: Slot<T>,
     priority: JobPriority = 'high',
-    scheduler: Scheduler = defaultScheduler,
-    slotTable?: SlotTable
+    scheduler: Scheduler = defaultScheduler
   ) {
-    super([slot], priority, scheduler, slotTable);
+    super([slot], priority, scheduler);
   }
 
   protected compute(): T {

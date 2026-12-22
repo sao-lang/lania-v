@@ -94,8 +94,7 @@ describe('updater scheduling efficiency', () => {
           },
           slot,
           'normal',
-          this._scheduler,
-          this._slotTable
+          this._scheduler
         );
         updater.deps.add(this.value);
         this.registerRuntimeUpdater(updater);
