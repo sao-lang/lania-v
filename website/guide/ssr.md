@@ -217,7 +217,7 @@ interface HydrateIslandsOptions {
 ### 模板里的 `client:*`
 
 ```tsx
-<SearchBox client:visible query={this.query()} />
+<SearchBox client:visible query={this.query} />
 <HeavyChart client:idle />
 ```
 

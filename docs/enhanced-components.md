@@ -205,12 +205,12 @@
 
 ```tsx
 // 固定行高：零测量成本，最快
-<Virtual value={this.rows()} itemHeight={24} height={240} overscan={3}>
+<Virtual value={this.rows.value} itemHeight={24} height={240} overscan={3}>
   {(row, index) => <div>{index}: {row.title}</div>}
 </Virtual>
 
 // 未知行高：估算器占位，渲染后实测覆盖，并做滚动锚定
-<Virtual value={this.rows()} itemHeight={() => 40} height={240}>
+<Virtual value={this.rows.value} itemHeight={() => 40} height={240}>
   {(row) => <Card row={row} />}
 </Virtual>
 ```

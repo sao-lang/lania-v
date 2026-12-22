@@ -140,7 +140,7 @@ static formAssociated = true;
 // effect updater（priority 固定为 low）
 const runEffect___formValue = new EffectUpdater(
   () => {
-    this._setFormValue(this.account());
+    this._setFormValue(this.account.value);
   },
   'low',
   this._scheduler
@@ -160,7 +160,7 @@ this.registerRuntimeUpdater(runEffect___formValue);
 ```tsx
 useFormValue(() => account());
 useFormValue(() => {
-  return account();
+  return account.value;
 });
 ```
 
@@ -168,7 +168,7 @@ useFormValue(() => {
 
 ```tsx
 useFormValue(() => {
-  const value = account();
+  const value = account.value;
   return value;
 });
 ```

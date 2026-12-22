@@ -30,7 +30,7 @@ type ClassValue =
 ```ts
 'card active';
 (42)[('card', { active: true, disabled: false })][
-  ('card', ['nested', { selected: isSelected() }])
+  ('card', ['nested', { selected: isSelected.value }])
 ];
 ```
 
@@ -99,8 +99,8 @@ type StyleBindingValue =
 
 ```tsx
 style="color: red;"
-style={{ width: `${width()}px`, '--accent': color() }}
-style={['margin-top: 12px;', { padding: `${padding()}px` }]}
+style={{ width: `${width.value}px`, '--accent': color.value }}
+style={['margin-top: 12px;', { padding: `${padding.value}px` }]}
 ```
 
 ### 归一化规则
@@ -172,7 +172,7 @@ html(strings: TemplateStringsArray, ...values: unknown[]): HtmlResult
 ```ts
 import { html } from '@lania-v/runtime';
 
-const content = html`<strong>${title()}</strong>`;
+const content = html`<strong>${title.value}</strong>`;
 
 <article html={content} />;
 ```
@@ -222,7 +222,10 @@ target.innerHTML = resolveHtmlBindingText(value);
 单向绑定需要手写：
 
 ```tsx
-<input value={draft()} onInput={(event) => draft.set(event.target.value)} />
+<input
+  value={draft.value}
+  onInput={(event) => (draft.value = event.target.value)}
+/>
 ```
 
 `model` 把“写入当前值”和“监听事件回写”合并成一个 Slot：
@@ -282,7 +285,7 @@ type ModelBinding<T> = ModelTargetBinding<T> | ModelSourceBinding<T>;
   model={{
     source: {
       get: () => state.query,
-      set: (value) => state.set('query', value),
+      set: (value) => (state.query = value),
     },
   }}
 />
@@ -326,7 +329,7 @@ type ModelBinding<T> = ModelTargetBinding<T> | ModelSourceBinding<T>;
 
 `ModelBindingSlot.write()` 每次都会：
 
-1. 读取 `target()` / `source.get()`；
+1. 读取 `target.value` / `source.get()`；
 2. 写入元素属性；
 3. 确保事件监听存在。
 
@@ -443,7 +446,7 @@ registerDirective<{ text: string }>('watermark', {
 ### 使用
 
 ```tsx
-<div use={{ watermark: { text: label() } }} />
+<div use={{ watermark: { text: label.value } }} />
 ```
 
 `use` 的对象 key 是注册名，value 是传给指令的值。
@@ -781,7 +784,7 @@ registerDirective<{ text: string; tone: 'violet' | 'emerald' }>('watermark', {
 ```
 
 ```tsx
-<div use={{ watermark: { text: label(), tone: tone() } }} />
+<div use={{ watermark: { text: label.value, tone: tone.value } }} />
 ```
 
 ## 示例：对象状态双向绑定
@@ -791,7 +794,7 @@ registerDirective<{ text: string; tone: 'violet' | 'emerald' }>('watermark', {
   model={{
     source: {
       get: () => state.query,
-      set: (value) => state.set('query', value),
+      set: (value) => (state.query = value),
     },
     modifiers: { trim: true },
   }}
@@ -805,8 +808,8 @@ registerDirective<{ text: string; tone: 'violet' | 'emerald' }>('watermark', {
 数值不会自动补 `px`：
 
 ```tsx
-style={{ width: width() }}        // width: 300; 无效
-style={{ width: `${width()}px` }} // 正确
+style={{ width: width.value }}        // width: 300; 无效
+style={{ width: `${width.value}px` }} // 正确
 ```
 
 ### 为什么 html 绑定没有输出？

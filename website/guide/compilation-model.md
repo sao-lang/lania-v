@@ -279,5 +279,5 @@ __lania.trace.slice(-10);
 
 ## 下一步
 
-- [更新链路](/advanced/update-pipeline)：从 `set()` 到 DOM 的完整执行顺序。
+- [更新链路](/advanced/update-pipeline)：从 signal 写入到 DOM 的完整执行顺序。
 - [编译管线](/advanced/compiler-pipeline)：插件钩子与各阶段职责。

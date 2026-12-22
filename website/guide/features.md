@@ -44,7 +44,7 @@
 | `readonly()` / `untrack()` | 只读视图与脱轨读取                                      | [响应式基础](/guide/reactivity)           |
 | Scheduler                  | 分优先级队列、微任务 flush、批处理、`tick()`            | [更新链路](/advanced/update-pipeline)     |
 | `reactive()`               | 深层响应式状态，支持路径级订阅                          | [状态管理](/guide/state)                  |
-| `watch()` getter 源        | 按路径观察 atom 变化                                    | [状态管理](/guide/state)                  |
+| `watch()` getter 源        | 按路径观察 reactive 状态变化                            | [状态管理](/guide/state)                  |
 | Owner / Scope              | 作用域清理，组件卸载时统一释放 effect                   | [响应式 API](/api/reactivity#owner-scope) |
 | Context                    | `createContext()` / `provideContext()` / `useContext()` | [上下文](/guide/context)                  |
 
@@ -52,7 +52,7 @@
 
 | 能力                  | 写法                                                                                                   | 文档                                            |
 | --------------------- | ------------------------------------------------------------------------------------------------------ | ----------------------------------------------- |
-| 文本插值              | `{value()}`                                                                                            | [模板与绑定](/guide/templates#文本与子节点)     |
+| 文本插值              | `{value.value}`                                                                                        | [模板与绑定](/guide/templates#文本与子节点)     |
 | 静态 / 动态属性       | `id="a"`、`value={v()}`                                                                                | [模板与绑定](/guide/templates#属性与-property)  |
 | `class` / `className` | 字符串、数组、对象                                                                                     | [模板与绑定](/guide/templates#class-classname)  |
 | `style`               | 字符串、对象、CSS 变量                                                                                 | [模板与绑定](/guide/templates#style)            |

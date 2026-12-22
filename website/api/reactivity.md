@@ -17,7 +17,7 @@ import { signal, computed, effect, watch } from '@lania-v/runtime/reactivity';
 理解这四者的关系，比记住函数签名更重要：
 
 ```text
-Signal.set
+Signal 写入（.value =）
   → 通知订阅它的 job
   → Scheduler 排队
   → Memo / Effect / Updater 执行
@@ -50,7 +50,7 @@ count.value; // 0
 这样做有两个直接好处：
 
 1. 读取动作可以被依赖收集系统感知（getter 每次访问都会收集依赖）；
-2. Signal 与 atom 形态统一：atom 用 `atom.value`，signal 用 `sig.value`，写入都是 `.value =`。
+2. 全框架统一读写口：signal 用 `sig.value`，reactive 对象用裸字段，写入都是纯赋值。
 
 ```ts
 function useDouble(source: ReadonlySignal<number>) {
@@ -64,17 +64,15 @@ const double = useDouble(count);
 
 #### 读取语义
 
-| 写法             | 是否收集依赖 | 说明                                     |
-| ---------------- | ------------ | ---------------------------------------- |
-| `count.value`    | 是           | 在 Effect / Memo / Updater 中被记录      |
-| `count.peek()`   | 否           | 只读当前值，适合“看一眼但不订阅”         |
-| `count.updaters` | 否           | 直接访问订阅集合，通常只给运行时内部使用 |
-| `count.debugId`  | 否           | 开发调试 ID                              |
+| 写法                         | 是否收集依赖 | 说明                                |
+| ---------------------------- | ------------ | ----------------------------------- |
+| `count.value`                | 是           | 在 Effect / Memo / Updater 中被记录 |
+| `untrack(() => count.value)` | 否           | 非追踪读取，适合“看一眼但不订阅”    |
 
-`peek()` 的典型场景是读取初始值：
+`untrack()` 的典型场景是在追踪上下文里读取初始值：
 
 ```ts
-const initial = count.peek();
+const initial = untrack(() => count.value);
 ```
 
 #### 写入语义
@@ -118,7 +116,6 @@ scheduler.scheduleSignal(updater, getSignalPriority());
 ```ts
 type Signal<T> = {
   value: T; // 读建立依赖，写触发通知
-  peek: () => T; // 不建立依赖的读取
 };
 ```
 
@@ -126,16 +123,14 @@ type Signal<T> = {
 | ------------- | ------------------------------ |
 | `.value` 读   | 读取并收集依赖                 |
 | `.value =` 写 | 写入新值（纯赋值，非 updater） |
-| `peek()`      | 读取但不收集依赖               |
-| `updaters`    | 当前订阅者集合（`Job`）        |
-| `debugId`     | 自增调试 ID                    |
+
+订阅集合与调试编号放在 Symbol 内部槽里，不进入公共类型；运行时集成层通过 `@lania-v/runtime/internal` 访问。
 
 ### `ReadonlySignal<T>`
 
 ```ts
 type ReadonlySignal<T> = {
   readonly value: T;
-  peek: () => T;
 };
 ```
 
@@ -154,15 +149,13 @@ const count = signal(0);
 const publicCount = readonly(count);
 
 publicCount.value; // 0
-publicCount.peek(); // 0
 // publicCount.value = 1; // 类型错误（只读）
 ```
 
-视图和原 Signal 共享同一份 `updaters`，因此：
+视图和原 Signal 是同一个对象（仅类型收窄为只读），因此：
 
 - 通过原 Signal 写入，视图会收到通知；
-- 无法通过视图写入；
-- 运行时仍然可以通过 `updaters` 看到订阅关系。
+- 无法通过视图写入。
 
 适合把内部状态暴露给外部读取，但保留写入控制权。
 
@@ -184,23 +177,17 @@ const fullName = computed(() => `${first.value} ${last.value}`);
 fullName.value; // 'Ada Lovelace'
 ```
 
-#### 创建时就会计算一次
+#### 创建时是惰性的
 
-与某些“惰性 memo”不同，`computed()` 在创建时会立即计算初始值，并且这次计算是 `untrack()` 的：
+`computed()` 是懒求值：创建时不计算，首次读取 `.value` 时才求值并收集依赖（首次计算在 `untrack()` 语义下进行，不会把外层依赖误加进来）：
 
 ```ts
-computed(() => {
-  // 首次计算不会把外层的依赖误加进来
-  return expensiveWork();
-});
+const fullName = computed(() => `${first.value} ${last.value}`);
+// 此刻还没有执行计算
+fullName.value; // 'Ada Lovelace'，首次读取时才计算
 ```
 
-此后依赖变化时，会：
-
-1. 解绑旧的依赖；
-2. 重新执行 `compute()`；
-3. 收集新的依赖；
-4. 把结果写入内部 Signal。
+此后依赖变化时，只会把 computed 标记为脏并通知下游订阅者；重新计算推迟到下一次读取时（命中缓存：依赖未变直接返回上次结果）。
 
 #### 什么时候用 Memo
 
@@ -244,7 +231,7 @@ double = createComputedAccessor(() => this.count.value * 2);
 ```ts
 createComputedAccessor<T>(compute: () => T): ComputedAccessor<T>
 
-type ComputedAccessor<T> = { readonly value: T; peek: () => T };
+type ComputedAccessor<T> = { readonly value: T };
 ```
 
 用法：
@@ -252,7 +239,6 @@ type ComputedAccessor<T> = { readonly value: T; peek: () => T };
 ```ts
 const accessor = createComputedAccessor(() => count.value * 2);
 accessor.value; // 每次读取重新计算
-accessor.peek(); // 每次读取重新计算
 ```
 
 它适合“每次都希望拿到最新值、但不需要缓存”的场景。业务代码通常不需要直接使用它。
@@ -327,7 +313,6 @@ scope.dispose(); // effect 自动停止
 ```ts
 interface WatchOptions {
   immediate?: boolean;
-  deep?: boolean;
 }
 
 watch<T, Immediate extends boolean = false>(
@@ -358,7 +343,7 @@ const stop = watch(count, (current, previous) => {
   console.log(`${previous} -> ${current}`);
 });
 
-// getter：自动追踪内部读到的 signal 与 atom 路径
+// getter：自动追踪内部读到的 signal 与 reactive 路径
 watch(
   () => form.status,
   (current, previous) => {
@@ -382,19 +367,17 @@ watch(
   () => ({ status: form.status, account: form.account }),
   (current, previous) => {
     console.log(current, previous);
-  },
-  { deep: true }
+  }
 );
 ```
 
 选项行为：
 
-| 选项        | 行为                                                                |
-| ----------- | ------------------------------------------------------------------- |
-| `immediate` | 创建时同步执行一次回调，首次 `previous` 为 `undefined`              |
-| `deep`      | 按值比较新旧快照，内容没变时不回调；`previous` 是上一次快照的深拷贝 |
+| 选项        | 行为                                                   |
+| ----------- | ------------------------------------------------------ |
+| `immediate` | 创建时同步执行一次回调，首次 `previous` 为 `undefined` |
 
-getter 源默认按值比较（`Object.is` + 浅层结构比较），所以 `form.status` 写入相同值不会触发回调。`deep` 的比较范围限于普通对象与数组，DOM 节点、类实例按引用比较。
+getter 源默认按值比较（`Object.is` + 对普通对象/数组的结构化递归比较），所以 `form.status` 写入相同内容不会触发回调；DOM 节点、类实例按引用比较。
 
 与 `effect()` 的区别：
 

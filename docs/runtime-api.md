@@ -45,7 +45,7 @@ onMount(() => {
 
 对应的实例字段形如 `protected accountMissing = createComputedAccessor(() => ...)`：
 
-- `this.accountMissing.value` 读取派生值，`this.accountMissing.peek()` 跳过调用直接取值。
+- `this.accountMissing.value` 读取派生值。
 - `this.accountMissing` 不调用时得到的是句柄，而不是布尔值，便于把计算属性当参数传递。
 - 句柄不缓存，每次读取都重新求值；模板 updater 的订阅依赖由编译期静态注入，不依赖运行时调度。
 
@@ -307,7 +307,7 @@ DOM 事件和组件事件统一使用 `onXxx`：
 单向 DOM 属性写入直接使用标准 JSX props：
 
 ```tsx
-<input value={draft()} />
+<input value={draft.value} />
 <input checked={checked()} />
 <input model={draft} />
 <input model={{ target: draft, modifiers: { trim: true } }} />
@@ -410,9 +410,9 @@ const { title, count } = props;
 一次声明多个属性，每个 key 展开成独立的属性绑定槽位。
 
 ```tsx
-<img attr={{ alt: alt(), 'data-state': state(), loading: 'lazy' }} />
+<img attr={{ alt: alt.value, 'data-state': state.value, loading: 'lazy' }} />
 
-<div attr={{ 'data-index': index, 'aria-label': label() }} />
+<div attr={{ 'data-index': index, 'aria-label': label.value }} />
 ```
 
 规则：
@@ -441,10 +441,10 @@ const { title, count } = props;
 ### 5.4 类名与样式
 
 ```tsx
-<section class="card" className={['panel', { active: visible() }]} />
+<section class="card" className={['panel', { active: visible.value }]} />
 <section
   style="color: red;"
-  style={['color: blue;', { width: `${width()}px` }]}
+  style={['color: blue;', { width: `${width.value}px` }]}
 />
 ```
 
@@ -472,7 +472,7 @@ const { title, count } = props;
 当前推荐直接使用增强组件表达结构语义：
 
 ```tsx
-<When value={visible()} fallback={<p>Hidden</p>}>
+<When value={visible.value} fallback={<p>Hidden</p>}>
   <p>Visible</p>
 </When>
 
@@ -530,7 +530,7 @@ export default Parent;
 在父组件模板里给子组件声明水合优先级：
 
 ```tsx
-<SearchBox client:visible query={this.query()} />
+<SearchBox client:visible query={this.query} />
 <HeavyChart client:idle />
 ```
 

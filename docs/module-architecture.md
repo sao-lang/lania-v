@@ -542,7 +542,7 @@ compiler error
 这是运行时最重要的一条执行链。
 
 ```text
-signal.set()
+signal 写入（.value =）
   -> signal 记录变更
   -> scheduler.scheduleSignal()
   -> 微任务 flush

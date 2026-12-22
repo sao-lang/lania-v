@@ -22,8 +22,8 @@ type LaniaJsxElement =
 
 ```tsx
 <p>Hello</p>
-<p>{name()}</p>
-<p>Hello, {name()}!</p>
+<p>{name.value}</p>
+<p>Hello, {name.value}!</p>
 ```
 
 插值会被转义为文本。要写入原始 HTML，必须显式使用 `html`。
@@ -35,7 +35,7 @@ type LaniaJsxElement =
 普通属性直接写在 JSX 上：
 
 ```tsx
-<input value={draft()} placeholder="type here" />
+<input value={draft.value} placeholder="type here" />
 <button disabled={!ready()}>submit</button>
 ```
 
@@ -56,7 +56,7 @@ type LaniaJsxElement =
   class={[
     'panel',
     { active: isActive(), disabled: !ready() },
-    tone() === 'danger' && 'panel--danger',
+    tone.value === 'danger' && 'panel--danger',
   ]}
 />
 ```
@@ -79,9 +79,9 @@ type LaniaJsxElement =
   style={[
     'margin-top: 12px;',
     {
-      width: `${width()}px`,
-      backgroundColor: tone() === 'violet' ? '#7c3aed' : '#059669',
-      '--accent': color(),
+      width: `${width.value}px`,
+      backgroundColor: tone.value === 'violet' ? '#7c3aed' : '#059669',
+      '--accent': color.value,
     },
   ]}
 />
@@ -370,8 +370,8 @@ registerDirective('watermark', {
 <div
   use={{
     watermark: {
-      text: label(),
-      tone: tone(),
+      text: label.value,
+      tone: tone.value,
     },
   }}
 />
@@ -390,11 +390,11 @@ registerDirective('watermark', {
 推荐使用增强组件：
 
 ```tsx
-<When when={visible()} fallback={<p>hidden</p>}>
+<When when={visible.value} fallback={<p>hidden</p>}>
   <p>visible</p>
 </When>
 
-<Each items={items()} key={(item) => item.id} fallback={<p>empty</p>}>
+<Each items={items.value} key={(item) => item.id} fallback={<p>empty</p>}>
   {(item) => <li>{item.title}</li>}
 </Each>
 ```

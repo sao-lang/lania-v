@@ -159,7 +159,7 @@ Slot 只负责写一个位置。Updater 只负责算值并写自己负责的 Slo
 ```text
 用户点击按钮
   → onClick handler
-  → count.set(1)
+  → count.value = 1
   → signal.updaters 中的 job 入队
   → scheduler.flush()
   → updater.run()

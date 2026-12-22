@@ -17,7 +17,7 @@
     → _renderAndMount()
 
 更新
-  signal.set()
+  signal 写入（.value =）
     → requestUpdate()
     → shouldUpdate()
     → willUpdate()
@@ -748,7 +748,7 @@ useFormValue(() => account());
 ```ts
 static formAssociated = true;
 // effect updater
-this._setFormValue(this.account());
+this._setFormValue(this.account.value);
 ```
 
 值归一化：

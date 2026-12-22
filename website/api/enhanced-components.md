@@ -70,7 +70,7 @@ isEnhancedDef(value);
 根据布尔条件切换内容，并可选保留或重建分支状态。
 
 ```tsx
-<When when={visible()} fallback={<p>hidden</p>} mode="retain">
+<When when={visible.value} fallback={<p>hidden</p>} mode="retain">
   <Panel />
 </When>
 ```
@@ -130,10 +130,10 @@ interface WhenProps {
 
 ```tsx
 <Switch mode="retain">
-  <Case when={status() === 'loading'}>
+  <Case when={status.value === 'loading'}>
     <Spinner />
   </Case>
-  <Case when={status() === 'error'}>
+  <Case when={status.value === 'error'}>
     <ErrorView />
   </Case>
   <Default>
@@ -210,7 +210,7 @@ interface EachProps<T> {
 **keyed**：
 
 ```tsx
-<Each items={rows()} key={(row) => row.id}>
+<Each items={rows.value} key={(row) => row.id}>
   {(row) => <Row row={row} />}
 </Each>
 ```
@@ -223,7 +223,7 @@ interface EachProps<T> {
 **unkeyed**：
 
 ```tsx
-<Each items={rows()}>{(row) => <Row row={row} />}</Each>
+<Each items={rows.value}>{(row) => <Row row={row} />}</Each>
 ```
 
 - 按下标协调；
@@ -537,7 +537,7 @@ interface TransitionProps {
     element.animate([{ opacity: 1 }, { opacity: 0 }], 120).finished
   }
 >
-  <Each items={rows()} key={(row) => row.id}>
+  <Each items={rows.value} key={(row) => row.id}>
     {(row) => <li>{row.title}</li>}
   </Each>
 </TransitionGroup>
@@ -777,7 +777,7 @@ interface AwaitProps<T = unknown> {
 
 ```tsx
 <Virtual
-  items={rows()}
+  items={rows.value}
   itemHeight={32}
   height={320}
   overscan={4}

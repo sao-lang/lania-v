@@ -239,8 +239,8 @@ Effect 排在当前轮普通更新之后，因此：
 
 ```ts
 batch(() => {
-  a.set(1);
-  b.set(2);
+  a.value = 1;
+  b.value = 2;
 });
 ```
 

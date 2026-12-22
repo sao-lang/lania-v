@@ -552,9 +552,9 @@ const panelRef = box<{ open(): void; close(): void }>();
    - 已声明的 prop 通过 getter 回读实例上的同名 prop signal，
      `bindProps()` 读取时仍能正常收集依赖；
    - 从原始入参继承 handler metadata。
-2. prop setter 同步写回 `this.props`，并改用 `signal.setValue()`：
+2. prop setter 同步写回 `this.props`，并通过 `.value =` 纯赋值更新 prop signal：
    - `bindProps()` / `bindHandlers()` 的 getter 视图能读到最新值；
-   - `onToggle` 这类函数值不会被误当成 signal 的 updater 回调执行。
+   - 写入语义是纯赋值，`onToggle` 这类函数值按原值存储，不会被误当成 updater 回调执行。
 3. 类上生成 `static handlerKeys`，`createComponentElement()` 在构造前挂 metadata：
    - `bindHandlers()` 即使当前 handler 为空也能拿到稳定的 key 集合。
 4. 编译器改写零参调用：

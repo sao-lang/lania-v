@@ -127,7 +127,7 @@ state.list[index].name; // 动态下标 → 截断到 list
   class={[
     'panel',
     { active: isActive(), disabled: !ready.value },
-    tone() === 'danger' && 'panel--danger',
+    tone.value === 'danger' && 'panel--danger',
   ]}
 />
 ```
@@ -139,7 +139,7 @@ state.list[index].name; // 动态下标 → 截断到 list
 ```tsx
 <div
   style="color: red;"
-  style={[{ width: `${width()}px` }, { '--accent': color() }]}
+  style={[{ width: `${width.value}px` }, { '--accent': color.value }]}
 />
 ```
 

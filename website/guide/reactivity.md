@@ -50,13 +50,13 @@ const handler = signal<() => void>(() => {});
 handler.value = () => console.log('new handler');
 ```
 
-### `peek()`
+### 非追踪读取
 
-`peek()` 读取当前值但不收集依赖：
+在追踪上下文里读取值但不建立订阅，用 `untrack()`：
 
 ```ts
 effect(() => {
-  const value = count.peek(); // 不会订阅 count
+  const value = untrack(() => count.value); // 不会订阅 count
 });
 ```
 
@@ -66,7 +66,7 @@ Signal 使用 `Object.is()` 比较新旧值。`NaN` 与 `NaN` 视为相等，因
 
 ## `computed()`
 
-`computed()` 创建派生 Signal。依赖变化时重新计算，并把结果写入内部 Signal：
+`computed()` 创建派生 Signal。依赖变化时标记为脏并通知下游，重新计算推迟到下一次读取（懒求值，依赖未变时命中缓存）：
 
 ```ts
 const first = signal('Ada');
@@ -78,7 +78,7 @@ fullName.value; // 'Ada Lovelace'
 
 几点语义：
 
-- 初始值用 `untrack()` 计算，不会把“创建时的外部依赖”误记为依赖；
+- 初始值在首次读取时计算，不会把“创建时的外部依赖”误记为依赖；
 - 每次重算都会重新收集依赖并重绑订阅；
 - 返回值是只读 Signal，没有写入通道；
 - 在编译组件中，`computed` 会被编译成实例上的 `createComputedAccessor`，模板依赖由编译器静态注入。
@@ -139,15 +139,14 @@ watch(
 );
 ```
 
-传入对象时，`deep: true` 会按值比较新旧快照，内容没变就不触发回调，`previous` 是上一次快照的深拷贝：
+getter 源默认按值比较（`Object.is` + 对普通对象/数组的结构化递归比较），内容没变就不触发回调：
 
 ```ts
 watch(
-  form,
+  () => ({ status: form.status, account: form.account }),
   (current, previous) => {
     console.log(previous, current);
-  },
-  { deep: true }
+  }
 );
 ```
 
@@ -165,7 +164,6 @@ const count = signal(0);
 const publicCount = readonly(count);
 
 publicCount.value; // 0
-publicCount.peek(); // 0
 // publicCount.value = 1 // 类型错误
 ```
 

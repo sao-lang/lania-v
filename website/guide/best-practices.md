@@ -77,7 +77,9 @@ const items = signal<Item[]>([]);
 const filter = signal<'all' | 'done'>('all');
 
 const visibleItems = computed(() =>
-  filter() === 'done' ? items().filter((item) => item.done) : items()
+  filter.value === 'done'
+    ? items.value.filter((item) => item.done)
+    : items.value
 );
 ```
 
@@ -85,7 +87,7 @@ const visibleItems = computed(() =>
 
 ```tsx
 // 不推荐：每次更新都可能重新计算
-<Each items={items().filter((item) => item.done)} />
+<Each items={items.value.filter((item) => item.done)} />
 
 // 推荐
 <Each items={visibleItems.value} />
@@ -96,7 +98,7 @@ const visibleItems = computed(() =>
 ### 总是提供 key
 
 ```tsx
-<Each items={rows()} key={(row) => row.id}>
+<Each items={rows.value} key={(row) => row.id}>
   {(row) => <Row row={row} />}
 </Each>
 ```
@@ -219,7 +221,7 @@ const ThemeContext = createContext<'light' | 'dark'>('light');
 ### 表单值参与原生提交
 
 ```tsx
-useFormValue(() => account());
+useFormValue(() => account.value);
 ```
 
 只有当组件需要出现在 `FormData` 中时才启用。不要给纯展示组件加 `formAssociated`。
@@ -243,8 +245,8 @@ const styles = css`
 ### 不要依赖数值自动补单位
 
 ```tsx
-style={{ width: `${width()}px` }}   // 正确
-style={{ width: width() }}          // 会输出 width: 300;，无效
+style={{ width: `${width.value}px` }}   // 正确
+style={{ width: width.value }}          // 会输出 width: 300;，无效
 ```
 
 ## SSR
@@ -252,7 +254,7 @@ style={{ width: width() }}          // 会输出 width: 300;，无效
 ### island props 必须可序列化
 
 ```tsx
-<SearchBox client:visible query={query()} />
+<SearchBox client:visible query={query.value} />
 ```
 
 `query` 最终会进入 `data-lania-island-props`。不要传函数、类实例、Symbol。
@@ -300,7 +302,7 @@ style={{ width: width() }}          // 会输出 width: 300;，无效
 
 ```tsx
 // 每次 item 渲染都会读取 total
-<Each items={items()}>{(item) => <Row total={total()} />}</Each>
+<Each items={items.value}>{(item) => <Row total={total.value} />}</Each>
 ```
 
 如果 `total` 只影响父级，提升到父级读取一次。

@@ -5,7 +5,7 @@
 ## `When`
 
 ```tsx
-<When when={visible()} fallback={<p>hidden</p>}>
+<When when={visible.value} fallback={<p>hidden</p>}>
   <p>visible</p>
 </When>
 ```
@@ -57,10 +57,10 @@ interface WhenProps {
 
 ```tsx
 <Switch mode="retain">
-  <Case when={status() === 'loading'}>
+  <Case when={status.value === 'loading'}>
     <Spinner />
   </Case>
-  <Case when={status() === 'error'}>
+  <Case when={status.value === 'error'}>
     <ErrorView />
   </Case>
   <Default>
@@ -112,7 +112,7 @@ interface EachProps<T> {
 ### 为什么需要 key
 
 ```tsx
-<Each items={rows()} key={(row) => row.id}>
+<Each items={rows.value} key={(row) => row.id}>
   {(row) => <Row row={row} />}
 </Each>
 ```

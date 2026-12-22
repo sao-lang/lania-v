@@ -98,7 +98,7 @@ const fade = (element: Element) =>
 ```tsx
 <TransitionGroup
   tag="ul"
-  keys={rows().map((row) => row.id)}
+  keys={rows.value.map((row) => row.id)}
   move={(element) => {
     element.animate([{ opacity: 0.6 }, { opacity: 1 }], { duration: 160 });
   }}
@@ -108,7 +108,7 @@ const fade = (element: Element) =>
     }).finished;
   }}
 >
-  <Each items={rows()} key={(row) => row.id}>
+  <Each items={rows.value} key={(row) => row.id}>
     {(row) => <li>{row.title}</li>}
   </Each>
 </TransitionGroup>
