@@ -331,7 +331,7 @@ button { padding: 4px 8px; }
 - 模板内容里不能出现**行首**的 `<script>` / `<style>` 元素（会被识别为块）；
   需要时缩进或在前面包一层根元素。
 - signal 裸读写与 `.lania.tsx` 同规则（可写信号用 `let`；`.value` 写法兼容；
-  `model={{ target: sig }}` 传句柄本身）；裸值类型来自
+  `model={ { target: sig } }` 传句柄本身）；裸值类型来自
   `@lania-v/runtime/reactivity-lania` 入口。
 - 产物与 `.lania.tsx` 汇合同一 IR 管线（signals / slotAllocation / updaterGeneration 等价）。
 
