@@ -629,9 +629,12 @@ export function watch<T>(
     );
   }
 
-  return () => {
+  const stop = () => {
     for (const entry of sources) {
       entry.unsubscribe(scheduleWatch);
     }
   };
+
+  onOwnerCleanup(stop);
+  return stop;
 }
