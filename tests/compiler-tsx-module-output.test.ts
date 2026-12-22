@@ -89,8 +89,10 @@ export default defineComponent(function AtomHost() {
 
     expect(moduleCode).toContain('reactive');
     expect(moduleCode).toContain('this.user');
-    // 对象状态句柄直接加入 updater，不再注入额外的依赖解析函数。
-    expect(moduleCode).not.toContain('__laniaInternal.');
+    // 路径版本号经 internal 入口的 pathVersionSignal 取（取代已删的句柄方法）。
+    expect(moduleCode).toContain(
+      '__laniaInternal.pathVersionSignal(this.user, ["name"])'
+    );
   });
 
   it('preserves aliased runtime/internal imports', () => {

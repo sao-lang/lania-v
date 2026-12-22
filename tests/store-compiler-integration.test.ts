@@ -50,7 +50,7 @@ export default defineComponent(function ReactiveWiring() {
     );
 
     expect(moduleCode).toContain(
-      'deps.add(this.form.pathVersion(["user","name"]))'
+      'deps.add(__laniaInternal.pathVersionSignal(this.form, ["user","name"]))'
     );
     expect(moduleCode).toContain('__laniaInternal');
   });

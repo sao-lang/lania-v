@@ -105,7 +105,7 @@ const extractStorePathRead = (
     return null;
   }
 
-  // `store.set(...)` / `store.peek()` / `store.value` 是句柄方法，不属于数据路径读取。
+  // `store.value` 是原始值形态的 ref 入口；裸 Proxy 上只有数据字段，无句柄方法。
   if (
     segments.length === 1 &&
     (segments[0] === 'set' || segments[0] === 'peek' || segments[0] === 'value')

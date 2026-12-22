@@ -277,24 +277,24 @@ import {
 深层对象状态从 runtime 内部入口使用，不再有独立的 `@lania-v/store` 包：
 
 ```ts
-import { reactive } from '@lania-v/runtime/internal';
+import { reactive, toRaw } from '@lania-v/runtime/internal';
 
 const state = reactive({ user: { name: 'Ada' }, list: [] });
-state.user.name;                  // 路径级订阅
-state.user.name = 'Grace';        // 按路径不可变更新
-state.snapshot(); / state.hydrate(next); / state.dispose();
+state.user.name; // 路径级订阅
+state.user.name = 'Grace'; // 按路径不可变更新
+toRaw(state); // 取原始对象
 ```
 
 `reactive` 不是公共业务 API：它走 `@lania-v/runtime/internal`，由编译器按对象状态句柄识别。
 
-| API                              | 作用                                                             |
-| -------------------------------- | ---------------------------------------------------------------- |
-| `reactive(initial)`              | 深层对象状态：`state.user.name = ...` 裸字段读写，按路径精确订阅 |
-| `isReactive(value)`              | 判断是否为对象状态句柄                                           |
-| `state.peek()` / `state.reset()` | 无订阅读取 / 恢复初始值                                          |
-| `state.snapshot()` / `hydrate()` | 整份快照 / 恢复                                                  |
-| `state.dispose()`                | 清空订阅与路径版本                                               |
-| `state.pathVersion(path)`        | 取某路径的版本号 signal；编译器生成的静态依赖即来自它            |
+| API                              | 作用                                                              |
+| -------------------------------- | ----------------------------------------------------------------- |
+| `reactive(initial)`              | 深层对象状态：`state.user.name = ...` 裸字段读写，按路径精确订阅  |
+| `isReactive(value)`              | 判断是否为 reactive 对象状态                                      |
+| `toRaw(state)`                   | 取原始对象（无订阅、无 Proxy 包装）                               |
+| `pathVersionSignal(state, path)` | 取某路径的版本号 signal；编译器生成的静态依赖即来自它（internal） |
+
+对象形态返回裸 Proxy，没有 `peek`/`reset`/`snapshot`/`hydrate`/`dispose`/`pathVersion` 等句柄方法；字段命名无保留字。原始值形态 `reactive(0)` 保留 `.value` 读写（等价 ref）。
 
 派生值用 `computed()`，批量写入用 `batch()`，状态的组织与共享用 `createContext()` / `provideContext()`。
 

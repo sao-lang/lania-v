@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { reactive, isReactive } from '@lania-v/runtime/internal';
+import { reactive, isReactive, toRaw } from '@lania-v/runtime/internal';
 import { batch, computed, isSignal, watch } from '@lania-v/runtime/reactivity';
 
 const flush = async (times = 3): Promise<void> => {
@@ -32,17 +32,10 @@ describe('reactive', () => {
 
   it('updates immutably along the changed path', () => {
     const state = reactive({ user: { name: 'Ada', age: 20 }, page: 1 });
-    const before = state.peek();
+    const before = toRaw(state);
     state.user.name = 'Grace';
-    expect(state.peek()).not.toBe(before);
-    expect(state.peek().page).toBe(1);
-  });
-
-  it('resets to the initial value', () => {
-    const count = reactive(0);
-    count.value = 9;
-    count.reset();
-    expect(count.value).toBe(0);
+    expect(toRaw(state)).not.toBe(before);
+    expect(toRaw(state).page).toBe(1);
   });
 
   it('is signal-like for watch / memo / isSignal', () => {
@@ -85,19 +78,6 @@ describe('memo', () => {
     count.value = 3;
     await flush();
     expect(total.value).toBe(300);
-  });
-});
-
-describe('snapshot', () => {
-  it('exports and hydrates a whole store', () => {
-    const state = reactive({ a: 1, b: { c: 2 } });
-    state.a = 9;
-    const snapshot = state.snapshot();
-    expect(snapshot.a).toBe(9);
-    state.a = 0;
-    expect(state.a).toBe(0);
-    state.hydrate(snapshot);
-    expect(state.a).toBe(9);
   });
 });
 

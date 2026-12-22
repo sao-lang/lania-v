@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { reactive, isReactive } from '@lania-v/runtime/internal';
+import { reactive, isReactive, toRaw } from '@lania-v/runtime/internal';
 import {
   batch,
   computed,
@@ -36,9 +36,9 @@ describe('reactive (path-subscribing object state)', () => {
       user: { name: 'Ada', age: 20 },
       page: 1,
     });
-    const before = state.peek();
+    const before = toRaw(state);
     state.user.name = 'Grace';
-    const after = state.peek();
+    const after = toRaw(state);
     expect(after).not.toBe(before);
     expect(after.page).toBe(before.page);
     expect(before.user.name).toBe('Ada');
@@ -113,20 +113,6 @@ describe('reactive (path-subscribing object state)', () => {
     });
     await tick();
     expect(runs).toBe(1);
-  });
-
-  it('resets, snapshots and hydrates the whole store', () => {
-    const state = reactive({ a: 1, b: { c: 2 } });
-    state.a = 9;
-    const snapshot = state.snapshot();
-    expect(snapshot.a).toBe(9);
-
-    state.a = 0;
-    state.hydrate(snapshot);
-    expect(state.a).toBe(9);
-
-    state.reset();
-    expect(state.a).toBe(1);
   });
 
   it('disposes its subscriptions', async () => {

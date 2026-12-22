@@ -32,9 +32,11 @@ export {
   reactive,
   isReactive,
   toRaw,
-  snapshot,
-  hydrate,
+  pathVersionSignal,
+  REACTIVE_STATE,
+  REACTIVE_PATH_VERSIONS,
   type Reactive,
+  type ReactiveInternals,
   type ReactivePathSegment,
   type ReactiveUpdater,
 } from './reactive';

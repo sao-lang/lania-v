@@ -155,6 +155,7 @@ const TSX_INTERNAL_RUNTIME_BINDINGS: readonly string[] = [
   'createComponentPropsSnapshot',
   'createBoundProps',
   'createBoundHandlers',
+  'pathVersionSignal',
 ];
 
 // 这一小步属于生成结果收口，不改业务语义，只修正打印器对对象字面量箭头函数的包裹形式。

@@ -53,8 +53,8 @@ const getPathExpression = (path: readonly number[]): string =>
 /**
  * `storeBindingMap` 的 value 形如 `this.form, ["a","b"]`：
  * 这份描述既被 payload 依赖收集（按源码访问链匹配）使用，也可能被依赖挂接
- * 直接用于生成 `updater.deps.add(...)`。后者需要的是「对象状态句柄上按路径
- * 取到的版本号 signal」，即 `this.form.pathVersion(["a","b"])`。
+ * 直接用于生成 `updater.deps.add(...)`。后者需要的是「对象状态按路径取到的
+ * 版本号 signal」，经 internal 入口的 `pathVersionSignal(this.form, ["a","b"])`。
  * 解析不了就返回 null，让调用方退回其它匹配。
  */
 const parseStoreBinding = (binding: string | undefined): string | null => {
@@ -78,7 +78,9 @@ const parseStoreBinding = (binding: string | undefined): string | null => {
     return null;
   }
 
-  return `${target}.pathVersion(${JSON.stringify(segments)})`;
+  return `__laniaInternal.pathVersionSignal(${target}, ${JSON.stringify(
+    segments
+  )})`;
 };
 
 export const generateRenderCode = ({

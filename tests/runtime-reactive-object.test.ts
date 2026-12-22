@@ -1,12 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { tick, watch } from '@lania-v/runtime/reactivity';
-import {
-  reactive,
-  isReactive,
-  toRaw,
-  snapshot,
-} from '@lania-v/runtime/internal';
+import { reactive, isReactive, toRaw } from '@lania-v/runtime/internal';
 
 /**
  * Vue 风格对象状态（2026-12-20 契约）：
@@ -21,7 +16,7 @@ describe('reactive() Vue-style object state', () => {
     state.user.name = 'Grace';
     expect(state.user.name).toBe('Grace');
     expect(isReactive(state)).toBe(true);
-    expect(snapshot(state)).toEqual({
+    expect(toRaw(state)).toEqual({
       user: { name: 'Grace', age: 20 },
       page: 1,
     });
@@ -47,9 +42,9 @@ describe('reactive() Vue-style object state', () => {
 
   it('updates immutably along the changed path (siblings keep identity)', () => {
     const state = reactive({ user: { name: 'Ada', age: 20 }, page: 1 });
-    const before = snapshot(state);
+    const before = toRaw(state);
     state.user.name = 'Grace';
-    const after = snapshot(state);
+    const after = toRaw(state);
     expect(after).not.toBe(before);
     expect(after.page).toBe(before.page);
     expect(before.user.name).toBe('Ada');
@@ -64,7 +59,7 @@ describe('reactive() Vue-style object state', () => {
   it('supports array element writes', () => {
     const state = reactive({ list: ['a', 'b'] });
     state.list[1] = 'c';
-    expect(snapshot(state).list).toEqual(['a', 'c']);
+    expect(toRaw(state).list).toEqual(['a', 'c']);
   });
 
   it('patches multiple fields via Object.assign in one call', () => {
@@ -80,7 +75,7 @@ describe('reactive() Vue-style object state', () => {
       remember: true,
     });
 
-    expect(snapshot(state)).toEqual({
+    expect(toRaw(state)).toEqual({
       mode: 'register',
       password: 'secret',
       remember: true,
@@ -100,7 +95,7 @@ describe('reactive() Vue-style object state', () => {
     await tick();
 
     expect(pages).toEqual([]);
-    expect(snapshot(state).page).toBe(1);
+    expect(toRaw(state).page).toBe(1);
   });
 
   it('Object.assign on nested sub-proxy commits the nested path', () => {
@@ -108,6 +103,6 @@ describe('reactive() Vue-style object state', () => {
 
     Object.assign(state.user, { name: 'Grace' });
 
-    expect(snapshot(state).user).toEqual({ name: 'Grace', age: 20 });
+    expect(toRaw(state).user).toEqual({ name: 'Grace', age: 20 });
   });
 });

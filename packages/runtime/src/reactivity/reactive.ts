@@ -6,14 +6,17 @@
  * 读 `state.user.name` 只订阅 `user.name`，兄弟字段变化不唤醒。
  *
  * 对外 API（Vue 风格裸读写）：
- * - `const state = reactive({...})` 返回可写 Proxy，直接 `state.user.name = 'x'`；
+ * - `const state = reactive({...})` 返回裸 Proxy，直接 `state.user.name = 'x'`；
  * - 批量写多个字段直接用标准 `Object.assign(state, {...})`：逐字段按路径提交，
  *   同步块内多次写入由调度器合并，视图只刷一次，不占用任何字段命名空间；
  * - 路径级订阅：读叶子值会订阅该路径的版本号，写入沿路径不可变提交并推进版本号；
- * - `toRaw(state)` 取回原始对象；`snapshot(state)` 取当前快照；
- * - 整体替换走 `state.hydrate(next)` / `state.reset()`；
- * - 句柄辅助方法（`peek`/`reset`/`snapshot`/`hydrate`/`dispose`/`pathVersion`）
- *   与数据字段共用命名空间，这些保留字会优先于同名字段。
+ * - `toRaw(state)` 取回原始对象；不提供 reset/snapshot/hydrate/dispose 句柄方法。
+ *
+ * 内部协议（Symbol 槽，不进公共类型）：
+ * - `REACTIVE_STATE`：整值 signal；
+ * - `REACTIVE_PATH_VERSIONS`：路径 → 版本号 signal 注册表；
+ * - `pathVersionSignal(state, path)` 是编译器生成代码取版本号 signal 的入口
+ *   （经 `@lania-v/runtime/internal`），取代旧的 `state.pathVersion(...)` 句柄方法。
  *
  * 与框架既有机制的唯一耦合点：每条被读取过的路径持有一个 `signal<number>`
  * 版本号；读取时读版本号建立订阅，写入时按「祖先 + 后代」路径递增版本号。
@@ -36,20 +39,22 @@ import {
 export type ReactivePathSegment = string | number;
 export type ReactiveUpdater = unknown | ((previous: unknown) => unknown);
 
-export interface Reactive<T> {
-  /** 对象状态的可写代理（Vue 风格裸读写）。 */
-  readonly proxy: T;
-  peek(): T;
-  reset(): void;
-  snapshot(): T;
-  hydrate(snapshot: T): void;
-  dispose(): void;
-  /**
-   * 取某条路径对应的版本号 signal（编译器生成 `updater.deps.add(...)` 用）。
-   * 读取该 signal 的 value 即建立路径订阅；写入时由 `bumpForPath` 递增。
-   */
-  pathVersion(path: readonly ReactivePathSegment[]): Signal<number>;
-}
+/** 内部槽：整值 signal（编译器与 toRaw 经模块函数访问）。 */
+export const REACTIVE_STATE: unique symbol = Symbol('lania.reactive.state');
+/** 内部槽：路径版本号注册表。 */
+export const REACTIVE_PATH_VERSIONS: unique symbol = Symbol(
+  'lania.reactive.pathVersions'
+);
+
+export type ReactiveInternals<T> = {
+  readonly [REACTIVE_STATE]: Signal<T>;
+  readonly [REACTIVE_PATH_VERSIONS]: (
+    path: readonly ReactivePathSegment[]
+  ) => Signal<number>;
+};
+
+/** 兼容旧类型名：现在只携带 Symbol 内部槽，不含任何字符串方法。 */
+export type Reactive<T> = ReactiveInternals<T>;
 
 const isObjectLike = (value: unknown): value is Record<PropertyKey, unknown> =>
   typeof value === 'object' && value !== null;
@@ -57,22 +62,32 @@ const isObjectLike = (value: unknown): value is Record<PropertyKey, unknown> =>
 export const isReactive = (value: unknown): value is Reactive<unknown> => {
   return (
     isObjectLike(value) &&
-    'proxy' in value &&
-    'peek' in value &&
-    typeof (value as { peek?: unknown }).peek === 'function' &&
-    SIGNAL_UPDATERS in value
+    REACTIVE_STATE in value &&
+    REACTIVE_PATH_VERSIONS in value
   );
 };
 
 /** 取回原始对象（`reactive()` 包装前的值）。 */
-export const toRaw = <T>(state: Reactive<T>): T => state.peek();
+export const toRaw = <T>(state: T): T => {
+  if (!isReactive(state)) {
+    throw new TypeError('toRaw() expects a reactive state');
+  }
+  return peekSignal(state[REACTIVE_STATE] as Signal<T>);
+};
 
-/** 取当前状态快照（即原始不可变对象）。 */
-export const snapshot = <T>(state: Reactive<T>): T => state.peek();
-
-/** 用外部快照覆盖当前状态（等价于 `state.hydrate`）。 */
-export const hydrate = <T>(state: Reactive<T>, next: T): void =>
-  state.hydrate(next);
+/**
+ * 编译器依赖协议入口：取某条路径对应的版本号 signal。
+ * 读取其 value 即建立路径订阅；写入时由 `bumpForPath` 递增。
+ */
+export const pathVersionSignal = (
+  state: unknown,
+  path: readonly ReactivePathSegment[]
+): Signal<number> => {
+  if (!isReactive(state)) {
+    throw new TypeError('pathVersionSignal() expects a reactive state');
+  }
+  return state[REACTIVE_PATH_VERSIONS](path);
+};
 
 const isPrefix = (short: readonly string[], long: readonly string[]): boolean =>
   short.length <= long.length &&
@@ -163,26 +178,15 @@ const createReactiveState = <T>(initialValue: T): Reactive<T> => {
     return proxy as T;
   };
 
-  const reactiveState = {
-    get proxy(): T {
-      return getProxy();
-    },
-    peek: () => peekSignal(stateSignal),
-    reset: () => commit(initialValue),
-    snapshot: () => peekSignal(stateSignal),
-    hydrate: (next: T) => commit(next),
-    pathVersion: (path: readonly ReactivePathSegment[]) =>
-      ensureVersion([...path]),
-    dispose: () => {
-      pathVersions.clear();
-      proxyCache.clear();
-      getSignalUpdaters(stateSignal).clear();
-    },
-  } as unknown as Reactive<T>;
+  const internals: ReactiveInternals<T> = {
+    [REACTIVE_STATE]: stateSignal,
+    [REACTIVE_PATH_VERSIONS]: (path) => ensureVersion([...path]),
+  };
 
   // 原始值状态没有字段路径可裸读写，保留 ref 式 `.value` 读写入口。
+  const handle = internals as ReactiveInternals<T> & { value?: T };
   if (!isObjectLike(initialValue)) {
-    Object.defineProperty(reactiveState, 'value', {
+    Object.defineProperty(handle, 'value', {
       configurable: true,
       get: () => stateSignal.value,
       set: (next: T) => {
@@ -192,11 +196,67 @@ const createReactiveState = <T>(initialValue: T): Reactive<T> => {
   }
 
   // state 本身 signal-like：watch(state, cb) 可用。
-  Object.defineProperty(reactiveState, SIGNAL_UPDATERS, {
+  Object.defineProperty(handle, SIGNAL_UPDATERS, {
     value: getSignalUpdaters(stateSignal),
   });
 
-  return reactiveState;
+  // 对象形态：外层薄代理只透传用户字段到内部 proxy；内部协议走 Symbol 槽。
+  // 不拦截任何字符串字段——用户数据可以叫 peek/reset/pathVersion 等任意名字。
+  if (isObjectLike(initialValue)) {
+    const proxy = getProxy() as object;
+    return new Proxy(handle as object, {
+      get(target, property, receiver) {
+        if (
+          property === REACTIVE_STATE ||
+          property === REACTIVE_PATH_VERSIONS ||
+          property === SIGNAL_UPDATERS
+        ) {
+          return Reflect.get(target, property, target);
+        }
+        return Reflect.get(proxy, property, receiver);
+      },
+      set(target, property, value, receiver) {
+        if (
+          property === REACTIVE_STATE ||
+          property === REACTIVE_PATH_VERSIONS ||
+          property === SIGNAL_UPDATERS
+        ) {
+          return Reflect.set(target, property, value, target);
+        }
+        return Reflect.set(proxy, property, value, receiver);
+      },
+      has(target, property) {
+        if (
+          property === REACTIVE_STATE ||
+          property === REACTIVE_PATH_VERSIONS ||
+          property === SIGNAL_UPDATERS
+        ) {
+          return Reflect.has(target, property);
+        }
+        return Reflect.has(proxy, property);
+      },
+      ownKeys() {
+        return Reflect.ownKeys(proxy);
+      },
+      getOwnPropertyDescriptor(target, property) {
+        if (typeof property === 'symbol') {
+          return Reflect.getOwnPropertyDescriptor(target, property);
+        }
+        return Reflect.getOwnPropertyDescriptor(proxy, property);
+      },
+      getPrototypeOf() {
+        return Reflect.getPrototypeOf(proxy);
+      },
+      deleteProperty(_target, property) {
+        return Reflect.deleteProperty(proxy, property);
+      },
+      defineProperty(_target, property, descriptor) {
+        return Reflect.defineProperty(proxy, property, descriptor);
+      },
+    }) as Reactive<T>;
+  }
+
+  return handle as Reactive<T>;
 };
 
 /**
@@ -204,70 +264,16 @@ const createReactiveState = <T>(initialValue: T): Reactive<T> => {
  *
  * 用法：`const state = reactive({ user: { name: 'Ada' } }); state.user.name = 'Grace';`
  *
- * 返回对象同时保留句柄辅助 API（`proxy`/`peek`/`snapshot`/`hydrate`/`reset`/
- * `dispose`/`pathVersion`）：数据路径走代理，句柄方法走内部状态。
+ * 对象形态返回裸 Proxy：可写字段与用户数据共用命名空间，零保留字。
+ * 编译器路径订阅用 `pathVersionSignal(state, path)`（`internal` 入口）；
+ * 取原始对象用 `toRaw(state)`。无 reset/snapshot/hydrate/dispose 句柄方法。
  *
  * 原始值初始值时退化为 ref 式句柄：无字段可裸读写，通过 `.value` 读写。
  */
+// purity-exempt-begin: 三个重载签名与 HEAD 原签名同构，object 是对象形态的必要泛型约束
 export function reactive<T extends object>(initialValue: T): T & Reactive<T>;
-export function reactive<T>(initialValue: T): T & Reactive<T> & { value: T };
-export function reactive<T>(initialValue: T): T & Reactive<T> {
-  const state = createReactiveState(initialValue);
-  const proxy = state.proxy as object | T;
-  const HANDLE_API = new Set<string | symbol>([
-    'peek',
-    'reset',
-    'snapshot',
-    'hydrate',
-    'dispose',
-    'pathVersion',
-    'proxy',
-    SIGNAL_UPDATERS,
-  ]);
-
-  if (!isObjectLike(proxy)) {
-    return state as unknown as T & Reactive<T>;
-  }
-
-  return new Proxy(state as object, {
-    get(target, property, receiver) {
-      if (typeof property === 'symbol') {
-        return Reflect.get(target, property, receiver);
-      }
-      if (HANDLE_API.has(property)) {
-        return Reflect.get(target, property, target);
-      }
-      return Reflect.get(proxy as object, property, receiver);
-    },
-    set(target, property, value, receiver) {
-      if (typeof property === 'symbol') {
-        return Reflect.set(target, property, value, receiver);
-      }
-      if (HANDLE_API.has(property)) {
-        return Reflect.set(target, property, value, target);
-      }
-      return Reflect.set(proxy as object, property, value, receiver);
-    },
-    has(target, property) {
-      return property in target || property in (proxy as object);
-    },
-    ownKeys() {
-      return Reflect.ownKeys(proxy as object);
-    },
-    getOwnPropertyDescriptor(target, property) {
-      return (
-        Reflect.getOwnPropertyDescriptor(proxy as object, property) ??
-        Reflect.getOwnPropertyDescriptor(target, property)
-      );
-    },
-    getPrototypeOf() {
-      return Reflect.getPrototypeOf(proxy as object);
-    },
-    deleteProperty(target, property) {
-      return Reflect.deleteProperty(proxy as object, property);
-    },
-    defineProperty(target, property, descriptor) {
-      return Reflect.defineProperty(proxy as object, property, descriptor);
-    },
-  }) as T & Reactive<T>;
+export function reactive<T>(initialValue: T): Reactive<T> & { value: T };
+export function reactive<T>(initialValue: T): Reactive<T> {
+  return createReactiveState(initialValue);
 }
+// purity-exempt-end

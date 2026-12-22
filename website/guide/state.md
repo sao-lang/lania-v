@@ -22,12 +22,12 @@
 ## 引入
 
 ```ts
-import { reactive } from '@lania-v/runtime/internal';
+import { reactive, toRaw } from '@lania-v/runtime/internal';
 ```
 
 `reactive()` 返回的对象本身就是 signal-like：`watch(state, cb)` 直接可用，编译器会把声明提升为组件实例字段，模板里 `state.x` 进入 updater 的依赖集合。
 
-编译器会静态识别对象状态句柄：模板 / computed / effect 里读到的路径会被记录，并通过 `state.pathVersion([...])` 生成的依赖直接挂到 updater 的 `deps` 上——不依赖运行时自动追踪。因此 `state.user.name` 这样的读取在编译期就决定了订阅粒度。
+编译器会静态识别对象状态句柄：模板 / computed / effect 里读到的路径会被记录，并通过 `pathVersionSignal(state, [...])` 生成的依赖直接挂到 updater 的 `deps` 上——不依赖运行时自动追踪。因此 `state.user.name` 这样的读取在编译期就决定了订阅粒度。
 
 > 早期版本的 `@lania-v/store` 包与 `createStore()` 已删除，对象状态并入 `@lania-v/runtime/internal` 的 `reactive()`。
 
@@ -42,8 +42,7 @@ state.user.name; // 读
 state.user.name = 'Grace'; // 写
 state.user.tags[0] = 'b'; // 数组元素
 state.page += 1; // 自增
-state.peek(); // 不建立订阅的读取
-state.reset(); // 回到初始值
+toRaw(state); // 取原始对象（无订阅、无 Proxy 包装）
 ```
 
 原始值初始值时退化为 ref 式句柄，通过 `.value` 读写：
@@ -52,8 +51,6 @@ state.reset(); // 回到初始值
 const count = reactive(0);
 count.value; // 读
 count.value = 5; // 写
-count.peek(); // 不建立订阅的读取
-count.reset(); // 回到初始值
 ```
 
 ### 不可变更新
@@ -61,7 +58,7 @@ count.reset(); // 回到初始值
 写入沿路径做**不可变更新**：只有路径上的对象被替换，兄弟字段保持原引用。
 
 ```ts
-const before = state.peek();
+const before = toRaw(state);
 state.user.name = 'Grace';
 before.user.name; // 'Ada'（旧快照不受影响）
 ```
@@ -88,7 +85,7 @@ state.user.age = 21; // 触发
 - 读对象本身（`state.user`）**不**订阅该路径，只有枚举（`Object.keys` / `JSON.stringify`）或读它的属性时才建立订阅；
 - 整体替换 `user`（`state.user = { ... }`）时，其下所有已订阅路径都会被唤醒。
 
-`state.pathVersion(['user', 'name'])` 返回该路径对应的版本号 signal——编译器生成的依赖就是它，也供需要在运行时手写路径订阅的场景使用。
+`pathVersionSignal(state, ['user', 'name'])`（`internal` 入口）返回该路径对应的版本号 signal——编译器生成的依赖就是它，也供需要在运行时手写路径订阅的场景使用。
 
 ### `watch` 监听
 
@@ -132,17 +129,16 @@ const reactiveOf = (id: string) => {
 };
 ```
 
-## 快照与恢复
+## 原始值与隔离
 
-每个 `reactive()` 是独立实例，SSR / 测试直接传引用即可：
+每个 `reactive()` 是独立实例，SSR / 测试直接传引用即可。字段命名没有任何保留字——`peek` / `reset` / `hydrate` 等都可以作为普通数据字段：
 
 ```ts
-const state = reactive({ a: 1 });
-const snapshot = state.snapshot();
-state.a = 2;
-state.hydrate(snapshot); // 恢复
-state.dispose(); // 清空订阅与路径版本
+const state = reactive({ peek: 1, reset: 2 });
+state.peek = 3;
 ```
+
+取原始对象用 `toRaw(state)`（无订阅、无 Proxy 包装）。需要「回到初始值」时自己保存初始对象并整体替换：`Object.assign(state, initial)`。
 
 ## 组合示例
 
