@@ -525,11 +525,100 @@ await tick();
 `tick()` 不等待 `setTimeout`、动画、网络请求或 transition 的 unit-of-work。
 :::
 
-## 状态管理
+## Reactive 对象状态
 
-深层对象与按路径订阅由 `@lania-v/runtime/internal` 的 `reactive()` 提供；派生值用 `computed()`，批量写入用 `batch()`。异步数据、延迟值与低优先级调度不是框架原语，用 `watch` + 用户态代码表达。
+`reactive()` 是响应式 API 的一员，提供按路径精确订阅的深层对象状态。它位于 `@lania-v/runtime/internal`：
 
-详见 [状态管理](/guide/state)。
+```ts
+import { reactive, toRaw } from '@lania-v/runtime/internal';
+```
+
+### `reactive()`
+
+对象形态返回 Vue 风格的裸 Proxy，直接读写字段：
+
+```ts
+const state = reactive({ user: { name: 'Ada', tags: ['a'] }, page: 1 });
+
+state.user.name; // 读
+state.user.name = 'Grace'; // 写
+state.user.tags[0] = 'b'; // 数组元素
+state.page += 1; // 自增
+toRaw(state); // 取原始对象（无订阅、无 Proxy 包装）
+```
+
+原始值初始值时退化为 ref 式句柄，通过 `.value` 读写：
+
+```ts
+const count = reactive(0);
+count.value; // 读
+count.value = 5; // 写
+```
+
+字段命名没有任何保留字——`peek` / `reset` / `hydrate` 等都可以作为普通数据字段：
+
+```ts
+const state = reactive({ peek: 1, reset: 2 });
+state.peek = 3;
+```
+
+#### 不可变更新
+
+写入沿路径做**不可变更新**：只有路径上的对象被替换，兄弟字段保持原引用。
+
+```ts
+const before = toRaw(state);
+state.user.name = 'Grace';
+before.user.name; // 'Ada'（旧快照不受影响）
+```
+
+#### 路径级精确订阅
+
+`state.user.name` 只登记 `['user', 'name']` 这一条路径的订阅。兄弟字段变化不会唤醒只关心该路径的 updater：
+
+```ts
+watch(
+  () => state.user.age,
+  (age) => console.log(age)
+);
+
+state.user.name = 'Grace'; // 不触发
+state.user.age = 21; // 触发
+```
+
+读取路径遵循“精确订阅”：
+
+- 读叶子值（`state.user.name`）订阅 `['user', 'name']`，兄弟字段变化不会唤醒；
+- 读对象本身（`state.user`）**不**订阅该路径，只有枚举（`Object.keys` / `JSON.stringify`）或读它的属性时才建立订阅；
+- 整体替换 `user`（`state.user = { ... }`）时，其下所有已订阅路径都会被唤醒。
+
+`pathVersionSignal(state, ['user', 'name'])`（`internal` 入口）返回该路径对应的版本号 signal——编译器生成的依赖就是它，也供需要运行时手写路径订阅的场景使用。
+
+#### 编译器中的依赖注入
+
+编译器会静态识别对象状态句柄：模板 / computed / effect 里读到的路径会被记录，并通过 `pathVersionSignal(state, [...])` 生成的依赖直接挂到 updater 的 `deps` 上——不依赖运行时自动追踪。因此 `state.user.name` 这样的读取在编译期就决定了订阅粒度。
+
+#### `watch` 监听
+
+对象状态本身是 signal-like，可直接作为 `watch` 源：
+
+```ts
+watch(state, (current, previous) => {
+  console.log(previous, '->', current);
+});
+
+// 只监听某个路径
+watch(
+  () => state.user.name,
+  (name) => console.log('name:', name)
+);
+```
+
+#### 隔离
+
+每个 `reactive()` 是独立实例，SSR / 测试直接传引用即可。需要“回到初始值”时自己保存初始对象并整体替换：`Object.assign(state, initial)`。
+
+> 早期版本的 `@lania-v/store` 包与 `createStore()` 已删除，对象状态并入 `reactive()`。
 
 ## `.lania.*` 的 signal 裸读写
 

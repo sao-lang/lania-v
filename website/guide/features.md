@@ -35,18 +35,18 @@
 
 ## 运行时
 
-| 能力                       | 说明                                                    | 文档                                      |
-| -------------------------- | ------------------------------------------------------- | ----------------------------------------- |
-| `signal()`                 | 最小响应式单元，带等值判断与 updater 订阅表             | [响应式 API](/api/reactivity#signal)      |
-| `computed()`               | 派生值，惰性求值，依赖变化才重算                        | [响应式 API](/api/reactivity#memo)        |
-| `effect()`                 | 副作用，由调度器按队列执行                              | [响应式 API](/api/reactivity#effect)      |
-| `watch()`                  | 监听单个或多个 source，回调拿到新旧值                   | [响应式基础](/guide/reactivity#watch)     |
-| `readonly()` / `untrack()` | 只读视图与脱轨读取                                      | [响应式基础](/guide/reactivity)           |
-| Scheduler                  | 分优先级队列、微任务 flush、批处理、`tick()`            | [更新链路](/advanced/update-pipeline)     |
-| `reactive()`               | 深层响应式状态，支持路径级订阅                          | [状态管理](/guide/state)                  |
-| `watch()` getter 源        | 按路径观察 reactive 状态变化                            | [状态管理](/guide/state)                  |
-| Owner / Scope              | 作用域清理，组件卸载时统一释放 effect                   | [响应式 API](/api/reactivity#owner-scope) |
-| Context                    | `createContext()` / `provideContext()` / `useContext()` | [上下文](/guide/context)                  |
+| 能力                       | 说明                                                    | 文档                                            |
+| -------------------------- | ------------------------------------------------------- | ----------------------------------------------- |
+| `signal()`                 | 最小响应式单元，带等值判断与 updater 订阅表             | [响应式 API](/api/reactivity#signal)            |
+| `computed()`               | 派生值，惰性求值，依赖变化才重算                        | [响应式 API](/api/reactivity#memo)              |
+| `effect()`                 | 副作用，由调度器按队列执行                              | [响应式 API](/api/reactivity#effect)            |
+| `watch()`                  | 监听单个或多个 source，回调拿到新旧值                   | [响应式基础](/guide/reactivity#watch)           |
+| `readonly()` / `untrack()` | 只读视图与脱轨读取                                      | [响应式基础](/guide/reactivity)                 |
+| Scheduler                  | 分优先级队列、微任务 flush、批处理、`tick()`            | [更新链路](/advanced/update-pipeline)           |
+| `reactive()`               | 深层响应式状态，支持路径级订阅                          | [响应式 API](/api/reactivity#reactive-对象状态) |
+| `watch()` getter 源        | 按路径观察 reactive 状态变化                            | [响应式 API](/api/reactivity#reactive-对象状态) |
+| Owner / Scope              | 作用域清理，组件卸载时统一释放 effect                   | [响应式 API](/api/reactivity#owner-scope)       |
+| Context                    | `createContext()` / `provideContext()` / `useContext()` | [上下文](/guide/context)                        |
 
 ## 模板与绑定
 

@@ -242,5 +242,5 @@ interface KeepAliveProps {
 ## 下一步
 
 - [增强组件 API](/api/enhanced-components)：完整 props 与 hook 类型。
-- [状态管理](/guide/state)：用 Signal / 对象状态驱动过渡。
+- [响应式 API](/api/reactivity)：用 Signal / 对象状态驱动过渡。
 - [更新链路](/advanced/update-pipeline)：过渡任务与调度器优先级。

@@ -108,7 +108,7 @@ template / tsx
 `packages/runtime` 负责：
 
 - `ReactiveElement`
-- `Signal / Computed / Effect / Store / Resource`
+- `Signal / Computed / Effect / Reactive`
 - `Scheduler`
 - `Updater`
 - `Slot`

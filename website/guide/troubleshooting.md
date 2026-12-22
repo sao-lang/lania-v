@@ -146,7 +146,7 @@ list.push(item); // ❌ 原地修改不改变 .value 引用，不触发更新
 items.value = [...items.value, item]; // ✅ 整体替换，触发更新
 ```
 
-写入语义是纯赋值（`Object.is` 比较），对象/数组的深层原地修改不会触发更新；需要路径级精确订阅的对象状态用 `reactive()`（见 [状态管理](/guide/state)）。
+写入语义是纯赋值（`Object.is` 比较），对象/数组的深层原地修改不会触发更新；需要路径级精确订阅的对象状态用 `reactive()`（见 [响应式 API](/api/reactivity#reactive-对象状态)）。
 
 ### 5. 存在两份运行时
 

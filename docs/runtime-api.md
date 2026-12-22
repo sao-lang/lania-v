@@ -152,7 +152,7 @@ const LazyPanel = lazy(() => import('./LazyPanel'));
 await LazyPanel.preload();
 ```
 
-## 3. Context / Ref / 状态容器
+## 3. Context / Ref
 
 ### `createContext()` / `useContext()`
 

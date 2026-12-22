@@ -21,7 +21,6 @@ const guideSidebar = [
       { text: '上下文', link: '/guide/context' },
       { text: '条件与列表', link: '/guide/control-flow' },
       { text: '异步与边界', link: '/guide/async-and-boundaries' },
-      { text: '状态管理', link: '/guide/state' },
       { text: '过渡与缓存', link: '/guide/transitions-and-cache' },
     ],
   },
